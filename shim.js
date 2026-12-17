@@ -31,7 +31,7 @@ window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 var ov=null;
-function show(html){if(!ov){ov=document.createElement("div");ov.style.cssText="position:fixed;inset:0;z-index:9999;background:#fff;color:#23302b;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif";(document.body||document.documentElement).appendChild(ov)}
+function show(html){if(!ov){ov=document.createElement("div");ov.id="gateov";ov.style.cssText="position:fixed;inset:0;z-index:9999;background:#fff;color:#23302b;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif";(document.body||document.documentElement).appendChild(ov)}
  ov.innerHTML='<div style="max-width:340px;width:90%;text-align:center"><img src="icon-192.png" width="96" height="96" alt="" style="margin-bottom:8px">'+html+'</div>';return ov}
 var IS='style="width:100%;box-sizing:border-box;padding:10px;font-size:22px;text-align:center;letter-spacing:6px;border:1px solid #bbb;border-radius:8px;margin:6px 0"',BS='style="padding:10px 18px;font-size:16px;border-radius:8px;border:1px solid #888;background:#eee;margin:4px"',BP='style="padding:10px 18px;font-size:16px;border-radius:8px;border:0;background:#2f5d50;color:#fff;margin:4px"',DS='style="width:100%;box-sizing:border-box;padding:10px;font-size:16px;border:1px solid #bbb;border-radius:8px;margin:6px 0"';
 function q(id){return ov.querySelector("#"+id)}
@@ -54,7 +54,7 @@ async function gate(){
 var released=false;
 window.__appReady=new Promise(function(ok){window.__appReadyOk=ok});
 function start(){
- var st=document.createElement("style");st.id="gatecss";st.textContent="body>*:not(#gatecover){visibility:hidden}";document.head.appendChild(st);
+ var st=document.createElement("style");st.id="gatecss";st.textContent="body>*:not(#gatecover):not(#gateov){visibility:hidden}";document.head.appendChild(st);
  var cv=document.createElement("div");cv.id="gatecover";cv.style.cssText="position:fixed;inset:0;background:#fff;z-index:9998";document.body.appendChild(cv);
  gate().then(function(){released=true;if(ov)ov.remove();cv.remove();st.remove();window.__appReadyOk()}).catch(function(e){show('<p>Stockage local indisponible sur ce navigateur.</p>')})}
 if("serviceWorker"in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
