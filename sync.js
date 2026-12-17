@@ -1,0 +1,43 @@
+/* Synchronisation avec Google Drive (dossier visible « Fiches ostéopathie » dans Mon Drive).
+   Droit demandé : drive.file = l'application ne voit que les fichiers qu'elle a créés elle-même. */
+(function(){
+"use strict";
+var CFG=window.OSTEO_CFG||{},SCOPE="https://www.googleapis.com/auth/drive.file",API="https://www.googleapis.com/drive/v3",UP="https://www.googleapis.com/upload/drive/v3";
+var tok=null,tokExp=0,client=null,fid=null,busy=false,again=false,timer=null,btn,lab;
+function set(t){if(lab)lab.textContent=t}
+function loadGsi(){return new Promise(function(ok,ko){if(window.google&&google.accounts&&google.accounts.oauth2)return ok();var s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=ok;s.onerror=function(){ko(new Error("Google indisponible (hors connexion ?)"))};document.head.appendChild(s)})}
+function token(interactive){return loadGsi().then(function(){return new Promise(function(ok,ko){
+ if(tok&&Date.now()<tokExp-60000)return ok(tok);
+ if(!client)client=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:SCOPE,callback:function(r){if(r&&r.access_token){tok=r.access_token;tokExp=Date.now()+(r.expires_in||3600)*1000;try{localStorage.setItem("gd_on","1")}catch(e){}ok(tok)}else ko(new Error(r&&r.error||"connexion refusée"))},error_callback:function(e){ko(new Error(e&&e.type||"connexion annulée"))}});
+ client.requestAccessToken({prompt:interactive?"consent":""})})})}
+function gj(path,opt){return token(false).then(function(t){opt=opt||{};opt.headers=Object.assign({Authorization:"Bearer "+t},opt.headers||{});return fetch(path,opt)}).then(function(r){if(!r.ok)return r.text().then(function(x){throw new Error("Drive "+r.status+" "+x.slice(0,120))});return r})}
+function folder(){if(fid)return Promise.resolve(fid);
+ var q=encodeURIComponent("name='"+CFG.dossier.replace(/'/g,"\\'")+"' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+ return gj(API+"/files?q="+q+"&fields=files(id)").then(function(r){return r.json()}).then(function(j){if(j.files&&j.files.length){fid=j.files[0].id;return fid}
+  return gj(API+"/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:CFG.dossier,mimeType:"application/vnd.google-apps.folder"})}).then(function(r){return r.json()}).then(function(f){fid=f.id;return fid})})}
+function listRemote(){var out={};function page(tk){var q=encodeURIComponent("'"+fid+"' in parents and trashed=false");
+ return gj(API+"/files?q="+q+"&pageSize=1000&fields=nextPageToken,files(id,name,appProperties)"+(tk?"&pageToken="+tk:"")).then(function(r){return r.json()}).then(function(j){(j.files||[]).forEach(function(f){out[f.name]={id:f.id,t:+((f.appProperties||{}).t||0)}});return j.nextPageToken?page(j.nextPageToken):out})}return page()}
+var fname=function(r){return (r.c+"__"+r.id).replace(/[\\/:*?"<>|]/g,"_")+".json"};
+function upload(r,ex){var meta={name:fname(r),appProperties:{t:String(r.t)}};if(!ex)meta.parents=[fid];
+ var b="osteo"+Date.now(),body="--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+"\r\n--"+b+"\r\nContent-Type: application/json\r\n\r\n"+JSON.stringify({c:r.c,id:r.id,d:r.d,t:r.t,del:r.del||0})+"\r\n--"+b+"--";
+ return gj(UP+"/files"+(ex?"/"+ex.id:"")+"?uploadType=multipart&fields=id",{method:ex?"PATCH":"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body:body})}
+function pool(items,n,fn){var i=0,err=null;return new Promise(function(ok){var run=0;function next(){if(i>=items.length&&run==0)return ok(err);while(run<n&&i<items.length){(function(it){run++;fn(it).catch(function(e){err=e}).then(function(){run--;next()})})(items[i++])}}next()})}
+function sync(){if(busy){again=true;return Promise.resolve()}busy=true;set("Synchronisation…");var up=0,down=0;
+ return folder().then(function(){return Promise.all([listRemote(),window.__osteo.raw().then(function(r){return r.filter(function(x){return x.c!="cfg"})})])}).then(function(a){var remote=a[0],rows=a[1],local={};
+  var ups=[],downs=[];rows.forEach(function(r){var n=fname(r);local[n]=1;var x=remote[n];if(!x||(r.t||0)>x.t)ups.push([r,x])});
+  var byName={};rows.forEach(function(r){byName[fname(r)]=r});
+  Object.keys(remote).forEach(function(n){var r=byName[n];if(!r||remote[n].t>(r.t||0))downs.push([n,remote[n]])});
+  var e1=null;return pool(ups,4,function(u){up++;return upload(u[0],u[1])}).then(function(x){e1=x;return pool(downs,4,function(d){down++;return gj(API+"/files/"+d[1].id+"?alt=media").then(function(r){return r.json()}).then(function(o){if(!o||!o.c||!o.id||o.c=="cfg")return;return window.__osteo.put({p:o.c+"/"+o.id,c:o.c,id:o.id,d:o.d,t:o.t||d[1].t,del:o.del?1:undefined})})})}).then(function(e2){if(e1||e2)throw (e1||e2)})})
+ .then(function(){set("Drive à jour ✓ "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+(up||down?" (↑"+up+" ↓"+down+")":""))})
+ .catch(function(e){set("Drive : "+(e&&e.message||e))}).then(function(){busy=false;if(again){again=false;return sync()}})}
+function schedule(){if(!tok)return;clearTimeout(timer);timer=setTimeout(function(){sync()},4000)}
+window.__osteoChanged=schedule;
+function connect(interactive){return token(interactive).then(function(){return sync()}).catch(function(e){set("Drive : "+(e&&e.message||e));if(btn)btn.style.display=""})}
+function ui(){var st=document.getElementById("st");if(!st)return;var w=document.createElement("div");w.style.cssText="display:flex;gap:6px;align-items:center;flex-wrap:wrap";btn=document.createElement("button");btn.textContent="☁ Connecter Google Drive";btn.style.fontSize="13px";lab=document.createElement("span");lab.style.cssText="font-size:12px";w.append(btn,lab);st.parentNode.insertBefore(w,st);
+ if(!CFG.clientId){btn.textContent="☁ Google Drive : à configurer";btn.onclick=function(){set("Il manque l’identifiant client Google (fichier config.js).")};return}
+ btn.onclick=function(){connect(true).then(function(){if(tok)btn.textContent="☁ Synchroniser maintenant"})};
+ var on=false;try{on=localStorage.getItem("gd_on")=="1"}catch(e){}
+ if(on)window.__appReady.then(function(){connect(false).then(function(){if(tok)btn.textContent="☁ Synchroniser maintenant"})});
+ setInterval(function(){if(tok&&document.visibilityState=="visible")sync()},120000)}
+if(document.readyState=="loading")document.addEventListener("DOMContentLoaded",ui);else ui();
+})();
