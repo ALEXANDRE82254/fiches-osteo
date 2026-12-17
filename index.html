@@ -727,7 +727,7 @@ function habHtml(d){return'<div class="card"><details data-fd="'+d.id+'_h"'+(FOP
  +'<div class="hgr">'+hd("sp","Sport")+R6(4,i=>hsf("sp"+i,"Sport…",HSP)+'<span data-spv="'+i+'">'+hsf("sp"+i+"_v","Vitesse de marche…",HVIT)+'</span>'+hsf("sp"+i+"_f","Fréquence…",HFRQ)+htf("sp"+i+"_n","Précision"))+'</div>'
  +'<div class="grid">'+fld(["autre","Autres antécédents, remarques","a",0,6,3])+'</div></details></div>'}
 function hCons(d,c,i){const id=c.id;if(c.pay===true)c.pay="Payé";
- return'<article class="card" id="'+id+'"><header><b>Consultation '+(i+1)+'</b><button data-delc="'+id+'">Supprimer</button></header><p class="sm2" id="sn_'+id+'" style="font-size:13px">'+sinceHtml(d,c)+'</p>'
+ return'<article class="card" id="'+id+'"><header><b>Consultation '+(i+1)+'</b><button class="pri" data-fact="'+id+'">🧾 Facture PDF</button><button data-delc="'+id+'">Supprimer</button></header><p class="sm2" id="sn_'+id+'" style="font-size:13px">'+sinceHtml(d,c)+'</p>'
  +'<div class="grid">'+fld(["date","Date","d"],id)+'</div>'
  +(i==0?'<div class="inl hrow"><b class="sm2">ATCD ostéo :</b>'+hsf("ao","—",["Jamais","Déjà vu un ostéo"],id)+htf("ao_n","Adressé par (nom de l’ostéo)",id)+'</div>':"")
  +'<div class="inl hrow resl" id="rs_'+id+'" style="'+(hasPrev(d,c)?"":"display:none")+'"><b class="sm2">% de douleur restante :</b>'+hsf("pct","—",HPCT,id)+htf("pct_loc","Localisation",id)+'</div>'
@@ -782,7 +782,7 @@ function pedAnt(d){return'<div class="card"><details data-fd="'+d.id+'_h"'+(FOPE
  +'<div class="grid">'+fld(["vacc","Vaccins","a",0,6,2])+fld(["divers","Divers","a",0,6,3])+'</div></details></div>'}
 function jarRow(id){return'<div class="inl hrow"><b class="sm2">Test d’ostéopathie Dejarnette K</b>'+hsf("dj_k","—",["1","2","3"],id)+hsf("dj_c","Côté…",["Gauche","Droite"],id)+hsf("dj_r","Réduction…",["1 cm","1,5 cm","2 cm"],id)+htf("dj_n","Précisions",id)+'</div><div class="sm2" data-djs style="margin:0 0 6px"></div>'}
 function pCons(d,c,i){if(c.pay===true)c.pay="Payé";const id=c.id,L=(...a)=>'<div class="inl hrow">'+a.join("")+'</div>';
- return'<article class="card" id="'+id+'"><header><b>Consultation '+(i+1)+'</b><button data-delc="'+id+'">Supprimer</button></header><p class="sm2" id="sn_'+id+'" style="font-size:13px">'+sinceHtml(d,c)+'</p>'
+ return'<article class="card" id="'+id+'"><header><b>Consultation '+(i+1)+'</b><button class="pri" data-fact="'+id+'">🧾 Facture PDF</button><button data-delc="'+id+'">Supprimer</button></header><p class="sm2" id="sn_'+id+'" style="font-size:13px">'+sinceHtml(d,c)+'</p>'
  +'<div class="grid">'+fld(["date","Date","d"],id)+'</div>'
  +(i==0?L('<b class="sm2">ATCD ostéo :</b>',hsf("ao","—",["Jamais","Déjà vu un ostéo"],id),htf("ao_n","Adressé par (nom de l’ostéo)",id)):"")
  +'<details'+(i==0?" open":"")+'><summary style="cursor:pointer;font-weight:700">Motifs de la consultation (cases à cocher)</summary>'
