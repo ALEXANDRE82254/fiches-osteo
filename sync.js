@@ -31,6 +31,19 @@ function sync(){if(busy){again=true;return Promise.resolve()}busy=true;set("Sync
  .then(function(){set("Drive à jour ✓ "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+(up||down?" (↑"+up+" ↓"+down+")":""))})
  .catch(function(e){set("Drive : "+(e&&e.message||e))}).then(function(){busy=false;if(again){again=false;return sync()}})}
 function schedule(){if(!tok)return;clearTimeout(timer);timer=setTimeout(function(){sync()},4000)}
+
+/* Copie des PDF (comptes rendus, factures) dans le Drive : PDF / client / animal */
+var fcache={};
+function safe(x){return (x||"").replace(/[\\\/:*?"<>|]/g," ").replace(/\s+/g," ").trim().slice(0,80)}
+function sub(parent,name){var key=parent+"/"+name;if(fcache[key])return Promise.resolve(fcache[key]);
+ var q=encodeURIComponent("name='"+name.replace(/'/g,"\\'")+"' and mimeType='application/vnd.google-apps.folder' and '"+parent+"' in parents and trashed=false");
+ return gj(API+"/files?q="+q+"&fields=files(id)").then(function(r){return r.json()}).then(function(j){if(j.files&&j.files.length)return j.files[0].id;
+  return gj(API+"/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:name,mimeType:"application/vnd.google-apps.folder",parents:[parent]})}).then(function(r){return r.json()}).then(function(f){return f.id})}).then(function(id){fcache[key]=id;return id})}
+window.__drivePdf=function(blob,name,info){if(!tok)return Promise.resolve(false);info=info||{};
+ return folder().then(function(){return sub(fid,"PDF")}).then(function(a){return sub(a,safe(info.c)||"Sans client")}).then(function(b){return info.a?sub(b,safe(info.a)):b}).then(function(par){
+  var bd="osteopdf"+Date.now(),meta=JSON.stringify({name:name,parents:[par],mimeType:"application/pdf"});
+  var body=new Blob(["--"+bd+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+meta+"\r\n--"+bd+"\r\nContent-Type: application/pdf\r\n\r\n",blob,"\r\n--"+bd+"--"]);
+  return gj(UP+"/files?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+bd},body:body})}).then(function(){set("PDF copié dans le Drive ✓");return true}).catch(function(e){set("PDF non copié : "+(e&&e.message||e));return false})};
 window.__osteoChanged=schedule;
 function connect(interactive){return token(interactive).then(function(){return sync()}).catch(function(e){set("Drive : "+(e&&e.message||e));if(btn)btn.style.display=""})}
 function ui(){var st=document.getElementById("st");if(!st)return;var w=document.createElement("div");w.style.cssText="display:flex;gap:6px;align-items:center;flex-wrap:wrap";btn=document.createElement("button");btn.textContent="☁ Connecter Google Drive";btn.style.fontSize="13px";lab=document.createElement("span");lab.style.cssText="font-size:12px";w.append(btn,lab);st.parentNode.insertBefore(w,st);
