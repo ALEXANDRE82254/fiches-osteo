@@ -522,7 +522,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  else if(b.dataset.pdf){{window._pcid=b.dataset.pdf;const t=document.getElementById("ta_"+b.dataset.pdf);try{const dd=obj(),cc=dd&&dd.consults&&dd.consults.find(x=>x.id==b.dataset.pdf);$("#pt").innerHTML=pdfHtml(t.value,t.dataset.lang||"fr",cc&&cc.tgo,cc&&cc.lines,cc)}catch(er){$("#pt").textContent=t.value}};document.body.classList.add("pdfmode");try{window.scrollTo(0,0);$("#pa").scrollTop=0}catch(er){}}
  else if(b.id=="pprint"){try{window.print()}catch(e){}}
  else if(b.id=="pdfsave"||b.id=="pdfshare"){const msg=document.getElementById("pmsg"),share=b.id=="pdfshare";msg.textContent="Préparation du PDF…";b.disabled=true;
-  makePdf().then(async blob=>{const name=pdfName();
+  makePdf().then(async blob=>{const name=pdfName();try{if(window.__drivePdf){const dd=obj()||{};window.__drivePdf(blob,name,{c:(pContact().nom||"").trim(),a:(kind()=="horse"||kind()=="dog"?dd.nom:"")||"",k:kind()})}}catch(e){}
    if(share){const f=new File([blob],name,{type:"application/pdf"});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});msg.textContent="Partagé.";return}msg.textContent="Le partage direct n’est pas disponible ici : enregistre le PDF puis joins-le dans WhatsApp."}
    const dl=await claude.use("downloads");if(!dl){msg.textContent="Enregistrement impossible ici : ouvre l’application dans Chrome.";return}
    await dl.save({filename:name,data:blob});msg.textContent="PDF enregistré : "+name}).catch(er=>{msg.textContent=er&&er.code=="declined"?"Enregistrement annulé.":"Échec : "+((er&&er.message)||er||"PDF non généré")}).finally(()=>{b.disabled=false})}
