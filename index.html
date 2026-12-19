@@ -827,6 +827,18 @@ renderMain=function(){renderMain0();try{const k=kind(),d=obj(),m=document.getEle
 document.addEventListener("change",async e=>{const i=e.target;if(!i.matches||!i.matches("#oldadd,#oldcam"))return;const k=kind(),d=obj(),fl=[...(i.files||[])];if(!d||!fl.length)return;const m=document.getElementById("oldm");let n=0;
  for(const f of fl){try{m.textContent="Enregistrement "+(n+1)+"/"+fl.length+"…";const u=await shrinkW(f,1600),id="o"+Date.now().toString(36)+n;await db.doc("photos/old_"+id).set({d:u,p:d.id,old:1});PH["old_"+id]=u;d.docs=(d.docs||[]).concat({id,note:new Date().toISOString().slice(0,10)});n++}catch(er){m.textContent="Photo non enregistrée : "+er.message}}
  i.value="";if(n){touch(k,d);const old=document.getElementById("olddocs");if(old){const w=document.createElement("div");w.innerHTML=oldBlock(d);old.replaceWith(w.firstChild);oldFill();document.getElementById("oldm").textContent=n+" feuille(s) ajoutée(s) ✓"}}});
+document.addEventListener("click",e=>{const i=e.target;if(!i||!i.matches||!i.matches("#oldcam"))return;if(i.dataset.fb){delete i.dataset.fb;return}
+ const md=navigator.mediaDevices;if(!md||!md.getUserMedia||!window.DataTransfer||(window.matchMedia&&matchMedia("(pointer:coarse)").matches))return;
+ e.preventDefault();const fb=()=>{i.dataset.fb=1;i.click()};
+ md.getUserMedia({video:{facingMode:"environment",width:{ideal:1920}},audio:false}).then(st=>{
+  const o=document.createElement("div");o.id="camov";o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px";
+  o.innerHTML='<video autoplay playsinline muted style="max-width:94vw;max-height:70vh;border-radius:8px;background:#000"></video><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center"><button class="btn pri" id="camsnap" style="font-size:18px;padding:10px 18px">📸 Prendre la photo</button><button class="btn" id="camx" style="font-size:18px;padding:10px 18px">Terminer</button></div><div id="camn" style="color:#fff"></div>';
+  document.body.appendChild(o);const v=o.querySelector("video");v.srcObject=st;let n=0;
+  const stop=()=>{st.getTracks().forEach(t=>t.stop());o.remove()};
+  o.querySelector("#camx").onclick=stop;
+  o.querySelector("#camsnap").onclick=()=>{if(!v.videoWidth)return;const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);
+   c.toBlob(b=>{if(!b)return;const f=new File([b],"feuille.jpg",{type:"image/jpeg"}),dt=new DataTransfer();dt.items.add(f);i.files=dt.files;i.dispatchEvent(new Event("change",{bubbles:true}));n++;o.querySelector("#camn").textContent=n+" photo(s) prise(s) ✓ — reprenez-en une ou touchez Terminer"},"image/jpeg",.92)}
+ }).catch(()=>fb())});
 document.addEventListener("input",e=>{const t=e.target;if(!t.dataset||!t.dataset.oldnote)return;const d=obj();if(!d)return;const x=(d.docs||[]).find(y=>y.id==t.dataset.oldnote);if(x){x.note=t.value;touch(kind(),d)}});
 document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-oldimg],[data-olddel]");if(!t)return;const d=obj();if(!d)return;
  if(t.dataset.oldimg){const u=await phLoad("old_"+t.dataset.oldimg);if(!u)return;const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;overflow:auto";o.innerHTML='<img src="'+u+'" alt="" style="max-width:100%;max-height:100%"><button style="position:fixed;top:12px;right:12px;font-size:18px;padding:8px 14px">Fermer ✕</button>';o.onclick=()=>o.remove();document.body.appendChild(o);return}
