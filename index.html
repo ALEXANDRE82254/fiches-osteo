@@ -28,7 +28,7 @@ label{display:block}label span{display:block;font-size:13px;color:var(--mu);marg
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:0 0 14px}
 .card header,summary{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 details>summary{cursor:pointer;margin-bottom:0;display:block}details[open]>summary{margin-bottom:10px}
-.mic{padding:1px 7px;margin-left:6px}.mic.live{background:#c0392b;color:#fff;border-color:#c0392b}.nomic .mic{display:none}
+.mic{padding:1px 7px;margin-left:6px}.mic.live{background:#c0392b;color:#fff;border-color:#c0392b}.nomic .mic,.nomic #memomic{display:none}#memomic.live{background:#c0392b;color:#fff;border-color:#c0392b}
 .regs{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;margin-bottom:14px}
 .alertred{color:#c0392b!important;font-weight:700;border-color:#c0392b!important}
 .tgoCol{grid-column:2;grid-row:1;position:relative;height:0;align-self:start}.tgoCol .tv{position:absolute;left:0;font-size:12px;padding:2px 9px;margin:0;line-height:1.15;border:1px solid #1e5ac8;border-radius:6px;background:#fff;color:#1e5ac8}.tgoCol .tv.on{background:#1e5ac8;color:#fff}
@@ -54,7 +54,7 @@ body.pdfmode .app>aside,body.pdfmode .app>main{display:none}body.pdfmode #pa{dis
 </style></head><body>
 <div class="app">
 <aside><div class="row" id="top"><button data-top="chien">🐕 Chiens</button><button data-top="cheval">🐴 Chevaux</button><button data-top="humain">👤 Humains</button><button id="memob" title="À faire (mémos)" aria-label="À faire" style="flex:0 0 auto">📝</button><button id="gear" title="Réglages, sauvegarde, coordonnées bancaires…" aria-label="Réglages" style="flex:0 0 auto">⚙</button></div>
-<div class="row" id="finnav"><button data-fin="pay">⚠ Impayés</button><button data-fin="agenda">📅 Agenda</button><button data-fin="rec">💶 Recettes</button><button data-fin="math">🏇 MATH®</button></div>
+<div class="row" id="finnav"><button data-fin="pay">⚠ Impayés</button><button data-fin="agenda">📅 Agenda</button><button data-fin="rec">💶 Recettes</button><button data-fin="math">🏇 MATH®</button></div><div id="memoban" style="display:none;cursor:pointer;margin:6px 0;padding:6px 8px;border-radius:8px;background:rgba(240,180,60,.18);border:1px solid rgba(200,140,20,.5);font-size:14px"></div>
 <div class="row" id="subnav"><button data-sub="horse">Chevaux</button><button data-sub="client">Clients</button><button data-sub="ecurie">Écuries</button></div>
 <div class="row" id="hsubnav" style="display:none"><button data-hsub="adulte">Ostéo humaine</button><button data-hsub="ped">Pédiatrique</button></div>
 <input id="q" type="search" placeholder="Rechercher : nom, propriétaire, écurie…"><select id="fe" style="display:none"></select><button class="pri" id="new">+ Nouveau</button><div id="list"></div><div id="tools"><div class="row"><b style="flex:1;align-self:center">⚙ Réglages et outils</b><button id="toolsx" class="pri">Fermer ✕</button></div><button id="expall" style="font-size:13px">📦 Exporter tous les dossiers (chevaux, chiens, humains)</button><label class="btn" id="imp" style="text-align:center;font-size:13px">📇 Importer mes contacts (.vcf ou .csv)<input type="file" id="impf" accept=".vcf,.csv,text/vcard,text/csv,text/x-vcard" multiple hidden></label><button id="ibset" style="font-size:13px">🏦 Coordonnées bancaires (factures)</button><button id="bkx" style="font-size:13px">💾 Sauvegarde complète (fichier)</button><label class="btn" id="bki" style="text-align:center;font-size:13px">📥 Restaurer une sauvegarde<input type="file" id="bkf" accept=".json,application/json" hidden></label><div id="st"></div></div></aside>
@@ -371,21 +371,25 @@ document.addEventListener("click",e=>{const sv=e.target.closest&&e.target.closes
  if(mode=="l"){if(!sv._p){sv._p={x,y};sv.innerHTML=tgoInner(c,sv._p);return}c.lines=c.lines||[];if((sv._p.x-x)**2+(sv._p.y-y)**2>400)c.lines.push({x1:sv._p.x,y1:sv._p.y,x2:x,y2:y});sv._p=null}
  else if(mode=="r")tog("rouge");else if(mode.startsWith("a:"))tog("ann",{t:mode.slice(2)});else tog("tgo");
  sv.innerHTML=tgoInner(c);const t=document.getElementById("tgol_"+c.id);if(t)t.textContent=tgoTxt(c);const L=document.getElementById("lnl_"+c.id);if(L)L.innerHTML=lnList(c);const ph=document.getElementById("ph_"+c.id);if(ph)ph.textContent=phTxt(c);touch(k,d)});
-let MEMO=[],MEMOauto=false;
+let MEMO=[],MEMOauto=false,SMP=null;
 const memoToday=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-function memoBadge(){const b=document.getElementById("memob");if(!b)return;const n=MEMO.filter(m=>!m.done).length;b.textContent="📝"+(n?" "+n:"")}
+function memoBadge(){const ba=document.getElementById("memoban"),P=MEMO.filter(m=>!m.done);if(ba){if(!P.length)ba.style.display="none";else{ba.style.display="";ba.innerHTML="<b>📝 À faire</b>"+P.slice(0,4).map(m=>'<div style="margin-top:2px">• '+esc(m.t)+"</div>").join("")+(P.length>4?'<div class="sm2">… et '+(P.length-4)+" autre"+(P.length>5?"s":"")+"</div>":"")}}const b=document.getElementById("memob");if(!b)return;const n=P.length;b.textContent="📝"+(n?" "+n:"")}
+let memoOrig="";
+async function memoSyn(){const i=document.getElementById("memoin"),m=document.getElementById("memomsg");if(!i||!SMP)return;const t=i.value.trim();if(t.length<25)return;memoOrig=t;if(m)m.textContent="Mise en forme en cours…";try{const r=await SMP("Tu reçois une note dictée à voix haute, en français, par un ostéopathe équin (le texte peut contenir des erreurs de transcription). Reformule-la en une note courte et claire (une à trois lignes, à l’infinitif ou en style télégraphique), SANS perdre aucune information : conserve tous les noms de chevaux, de personnes, d’écuries, les chiffres, dates, heures et lieux. Supprime seulement les hésitations et les répétitions. Réponds uniquement par la note, sans commentaire.\n\nNote dictée :\n"+t,{modelTier:"quick",cache:false});const x=(r.text||"").trim();if(!x)throw 0;i.value=x;if(m){m.innerHTML="Résumé fait. <a href='#' id='memoundo'>↩ remettre le texte dicté</a>"}}catch(e){if(m)m.textContent="Résumé impossible pour le moment : le texte dicté est gardé."}}
 function memoList(){const L=document.getElementById("memol");if(!L)return;L.innerHTML="";const A=MEMO.filter(m=>!m.done).concat(MEMO.filter(m=>m.done));
  if(!A.length){const e=document.createElement("p");e.className="sm2";e.textContent="Rien à faire pour le moment.";L.append(e)}
  A.forEach(m=>{const r=document.createElement("div");r.style.cssText="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd,#ddd)";const c=document.createElement("input");c.type="checkbox";c.checked=!!m.done;c.dataset.memoDone=m.id;c.style.cssText="width:24px;height:24px;flex:0 0 auto";const t=document.createElement("span");t.textContent=m.t;t.style.cssText="flex:1;font-size:17px"+(m.done?";text-decoration:line-through;opacity:.55":"");const x=document.createElement("button");x.type="button";x.textContent="✕";x.title="Supprimer";x.dataset.memoDel=m.id;r.append(c,t,x);L.append(r)})}
 function memoClose(){const o=document.getElementById("memoov");if(o)o.remove()}
 function memoOpen(){if(document.getElementById("memoov"))return;const o=document.createElement("div");o.id="memoov";o.style.cssText="position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:14px";
- o.innerHTML='<div style="background:var(--card,#fff);color:var(--tx,#23302b);border-radius:12px;max-width:520px;width:100%;max-height:85vh;overflow:auto;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.35)"><div style="display:flex;align-items:center;gap:8px"><b style="font-size:19px;flex:1">📝 À faire</b><button type="button" id="memox" style="font-size:16px">Fermer</button></div><div id="memol"></div><div style="display:flex;gap:6px;margin-top:10px"><input id="memoin" placeholder="Ex. : envoyer les factures à Equisud" style="flex:1;font-size:16px"><button type="button" class="pri" id="memoadd" style="font-size:16px">Ajouter</button></div></div>';
- document.body.append(o);memoList()}
-function memoAdd(){const i=document.getElementById("memoin");if(!i)return;const t=i.value.trim();if(!t||!db)return;const id="m"+Date.now().toString(36);const m={id,t,done:false,t0:Date.now()};MEMO.push(m);i.value="";memoList();memoBadge();db.doc("memos/"+id).set(m).catch(()=>{});i.focus()}
+ o.innerHTML='<div style="background:var(--card,#fff);color:var(--tx,#23302b);border-radius:12px;max-width:520px;width:100%;max-height:85vh;overflow:auto;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.35)"><div style="display:flex;align-items:center;gap:8px"><b style="font-size:19px;flex:1">📝 À faire</b><button type="button" id="memox" style="font-size:16px">Fermer</button></div><div id="memol"></div><div style="display:flex;gap:6px;margin-top:10px"><input id="memoin" placeholder="Ex. : envoyer les factures à Equisud" style="flex:1;font-size:16px"><button type="button" id="memomic" title="Dicter" style="font-size:16px">🎤</button><button type="button" class="pri" id="memoadd" style="font-size:16px">Ajouter</button></div><div id="memomsg" class="sm2" style="margin-top:4px"></div></div>';
+ document.body.append(o);memoList();if(!dict){const mm=document.getElementById("memomic");if(mm)mm.style.display="none"}}
+function memoAdd(){const i=document.getElementById("memoin");if(!i)return;const t=i.value.trim();if(!t||!db)return;const id="m"+Date.now().toString(36);const m={id,t,done:false,t0:Date.now()};MEMO.push(m);i.value="";const mg=document.getElementById("memomsg");if(mg)mg.textContent="";memoList();memoBadge();db.doc("memos/"+id).set(m).catch(()=>{});i.focus()}
 function memoStart(){try{db.collection("memos").onSnapshot(s=>{MEMO=s.docs.map(x=>x.data()).filter(Boolean).sort((a,b)=>(a.t0||0)-(b.t0||0));memoBadge();memoList();
   if(!MEMOauto){MEMOauto=true;let last="";try{last=localStorage.getItem("memoJour")||""}catch(e){}if(MEMO.some(m=>!m.done)&&last!=memoToday()){try{localStorage.setItem("memoJour",memoToday())}catch(e){}memoOpen()}}},()=>{})}catch(e){}}
-document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("#memob,#memox,#memoadd,[data-memo-del]");if(!t)return;
- if(t.id=="memob"){memoOpen();return}if(t.id=="memox"){memoClose();return}if(t.id=="memoadd"){memoAdd();return}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("#memob,#memoban,#memox,#memoadd,#memomic,#memoundo,[data-memo-del]");if(!t)return;
+ if(t.id=="memoundo"){e.preventDefault();const i=document.getElementById("memoin");if(i&&memoOrig)i.value=memoOrig;const m=document.getElementById("memomsg");if(m)m.textContent="";return}
+ if(t.id=="memomic"){if(!dict)return;const i=document.getElementById("memoin");if(mic===t){dict.stop();return}tgt=i;if(mic)mic.classList.remove("live");mic=t;t.classList.add("live");i.focus();if(!live)dict.start({language:"fr"}).catch(()=>{t.classList.remove("live");mic=null});return}
+ if(t.id=="memob"||t.id=="memoban"){memoOpen();return}if(t.id=="memox"){memoClose();return}if(t.id=="memoadd"){memoAdd();return}
  const id=t.dataset.memoDel,m=MEMO.find(x=>x.id==id);if(!m)return;MEMO=MEMO.filter(x=>x.id!=id);memoList();memoBadge();try{db.doc("memos/"+id).delete()}catch(er){}});
 document.addEventListener("change",e=>{const c=e.target;if(!c.dataset||!c.dataset.memoDone)return;const m=MEMO.find(x=>x.id==c.dataset.memoDone);if(!m)return;m.done=c.checked;memoList();memoBadge();try{db.doc("memos/"+m.id).set(m)}catch(er){}});
 document.addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target&&e.target.id=="memoin"){e.preventDefault();memoAdd()}});
@@ -1188,6 +1192,7 @@ renderSide();renderMain();focusLbl();
 (async()=>{
  try{db=await claude.use("db")}catch(e){}
  try{dict=await claude.use("dictation")}catch(e){}
+ try{SMP=await claude.use("sample")}catch(e){}
  const FILL=/(^|[\s,;.!?])(?:e+u+h+m*|h+e+u+h*|h+u+m+|h+m+|m+h+m+|e+u+h?)(?=$|[\s,;.!?])/gi;
 function cleanDict(t,prev){let x=(" "+t+" ").replace(/\s+/g," ");
  for(let i=0;i<3;i++){x=x.replace(FILL,"$1").replace(/(^|\s)[eE](?=\s|[,.;!?]|$)/g,"$1")}
@@ -1196,7 +1201,7 @@ function cleanDict(t,prev){let x=(" "+t+" ").replace(/\s+/g," ");
  if(x&&(!prev||/[.!?]\s*$/.test(prev)))x=x[0].toUpperCase()+x.slice(1);
  return x}
 if(dict){dict.onFinal(({text})=>{if(tgt){const cl=cleanDict(text,tgt.value);if(!cl)return;tgt.value+=(tgt.value&&!/\s$/.test(tgt.value)?" ":"")+cl;tgt.dispatchEvent(new Event("input",{bubbles:true}))}});
-  dict.onState(({state})=>{live=state=="listening"||state=="starting";if(state=="idle"){mic&&mic.classList.remove("live");mic=null}})}
+  dict.onState(({state})=>{live=state=="listening"||state=="starting";if(state=="idle"){const was=mic;mic&&mic.classList.remove("live");mic=null;if(was&&was.id=="memomic")setTimeout(memoSyn,700)}})}
  else document.body.classList.add("nomic");
  if(!db){st("Stockage indisponible : les données ne seront pas conservées");return}
  st("Chargement…");const to=setTimeout(()=>st("Chargement long…"),10000);
