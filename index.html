@@ -827,8 +827,9 @@ const agHm=m=>{m=((Math.round(m)%1440)+1440)%1440;return agP(Math.floor(m/60))+"
 const agMin=s=>{const m=/^(\d{1,2}):(\d{2})$/.exec(s||"");return m?(+m[1])*60+(+m[2]):null};
 const agDur=m=>{const h=Math.floor(m/60),r=Math.round(m%60);return(h?h+" h":"")+(r?(h?" ":"")+r+" min":(h?"":"0 min"))};
 const agList=iso=>AG.filter(x=>x.date==iso).sort((a,b)=>(a.ord||0)-(b.ord||0));
-const agSave=x=>{try{db.doc("agenda/"+x.id).set(x)}catch(e){}};
-function agStart(){try{db.collection("agenda").onSnapshot(s=>{AG=s.docs.map(x=>x.data()).filter(Boolean);if(fin=="agenda"&&!(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)))renderMain()},()=>{})}catch(e){}}
+const agPend={},agGone={};
+const agSave=x=>{agPend[x.id]=Date.now();try{db.doc("agenda/"+x.id).set(x)}catch(e){}};
+function agStart(){try{db.collection("agenda").onSnapshot(s=>{{const now=Date.now(),mp=new Map();s.docs.map(x=>x.data()).filter(Boolean).forEach(x=>mp.set(x.id,x));AG.forEach(x=>{if(agPend[x.id]&&now-agPend[x.id]<8000)mp.set(x.id,x)});Object.keys(agGone).forEach(i=>{if(now-agGone[i]<8000)mp.delete(i)});AG=[...mp.values()]}if(fin=="agenda"&&!(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)))renderMain()},()=>{})}catch(e){}}
 function agResolve(x){const v=nz((x.who||"").replace(/^🐴\s*/,"").trim());x.horses=x.horses||[];if(!v){x.ec="";return}
  let e=D.ecurie.find(y=>nz(y.nom)==v);if(e){x.ec=e.id;return}
  const dg=D.dog.find(y=>nz(y.nom)==v);
@@ -899,7 +900,7 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
  if(t.dataset.agDay){agDay=t.dataset.agDay;renderMain();return}
  if(t.hasAttribute("data-ag-pause")){const L=agList(agDay),x={id:"a"+Date.now().toString(36),date:agDay,ord:(L.length?L[L.length-1].ord:0)+1,pause:true,dur:"15",start:""};AG.push(x);agSave(x);renderMain();return}
  if(t.hasAttribute("data-ag-add")){const L=agList(agDay),x={id:"a"+Date.now().toString(36),date:agDay,ord:(L.length?L[L.length-1].ord:0)+1,who:"",ec:"",horses:[],nbch:"",chiens:"",humains:"",start:"",note:""};AG.push(x);agSave(x);renderMain();return}
- if(t.dataset.agDel){if(!confirm("Effacer cette écurie de la journée ?"))return;const id=t.dataset.agDel;AG=AG.filter(x=>x.id!=id);try{db.doc("agenda/"+id).delete()}catch(er){}renderMain();return}
+ if(t.dataset.agDel){if(!confirm("Effacer cette écurie de la journée ?"))return;const id=t.dataset.agDel;AG=AG.filter(x=>x.id!=id);agGone[id]=Date.now();try{db.doc("agenda/"+id).delete()}catch(er){}renderMain();return}
  if(t.dataset.agUp||t.dataset.agDn){const id=t.dataset.agUp||t.dataset.agDn,L=agList(agDay),i=L.findIndex(x=>x.id==id),j=t.dataset.agUp?i-1:i+1;if(i<0||j<0||j>=L.length)return;const a=L[i],b=L[j],o=a.ord;a.ord=b.ord;b.ord=o;if(a.ord==b.ord)b.ord=a.ord+(t.dataset.agUp?1:-1);agSave(a);agSave(b);renderMain();return}
  if(t.dataset.agRmh){const[id,hid]=t.dataset.agRmh.split(":"),x=AG.find(y=>y.id==id);if(x){x.horses=(x.horses||[]).filter(q=>q!=hid);agSave(x);renderMain()}}});
 document.addEventListener("change",e=>{const el=e.target;if(fin!="agenda"||!el.dataset)return;
