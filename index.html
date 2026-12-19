@@ -748,8 +748,8 @@ function agCalc(L){let pos=MONTB,end=null;const rows=[];
 const agSel=(id,v)=>{let o='<option value="">--:--</option>',seen=!v;for(let m=480;m<=1140;m+=15){const t=agHm(m);if(t==v)seen=true;o+='<option value="'+t+'"'+(t==v?" selected":"")+'>'+t.replace(":","h")+'</option>'}if(!seen)o+='<option value="'+esc(v)+'" selected>'+esc(v)+'</option>';return'<select data-ag="start" data-id="'+id+'" style="width:auto">'+o+'</select>'};
 const agLoc=x=>{const e=x.ec?byId("ecurie",x.ec):null;return e?eq(e):(x.addr||x.who||"")};
 const agAddrPos=a=>{const m=/\b\d{5}\s+([^,\n]+)/.exec(a||"");return m?(TOWNS[tk(m[1])]||null):null};
-function agTL(C){const R=C.rows.filter(r=>r.arr!=null);if(!R.length)return'<p class="sm2">Saisis l’heure d’arrivée de la première écurie pour voir la journée en tableau.</p>';
- let a0=480,a1=1140;R.forEach(r=>{const st=r.arr-(r.leg||0);if(st<a0)a0=Math.floor(st/60)*60;if(r.end>a1)a1=Math.ceil(r.end/60)*60});const sc=.85,H=(a1-a0)*sc;
+function agTL(C){const R=C.rows.filter(r=>r.arr!=null);const hint=R.length?"":'<p class="sm2">Choisis l’heure d’arrivée de la première écurie : elle se place ici, et les suivantes s’enchaînent.</p>';
+ let a0=480,a1=1200;R.forEach(r=>{const st=r.arr-(r.leg||0);if(st<a0)a0=Math.floor(st/60)*60;if(r.end>a1)a1=Math.ceil(r.end/60)*60});const sc=.85,H=(a1-a0)*sc;
  let h='<div style="position:relative;height:'+H+'px;margin:8px 0 8px 46px;border-left:2px solid var(--bd,#bbb);background:repeating-linear-gradient(to bottom,transparent 0,transparent '+(60*sc-1)+'px,var(--bd,#ccc) '+(60*sc-1)+'px,var(--bd,#ccc) '+(60*sc)+'px)">';
  for(let m=a0;m<=a1;m+=60)h+='<div class="sm2" style="position:absolute;left:-46px;top:'+((m-a0)*sc-7)+'px;width:40px;text-align:right">'+agP(m/60)+'h</div>';
  const blk=(t,hh,bg,txt,bd)=>'<div style="position:absolute;left:4px;right:4px;top:'+t+'px;height:'+Math.max(hh,14)+'px;overflow:hidden;border-radius:6px;padding:1px 6px;font-size:12px;line-height:1.25;background:'+bg+';border:1px solid '+bd+'">'+txt+'</div>';
@@ -757,7 +757,7 @@ function agTL(C){const R=C.rows.filter(r=>r.arr!=null);if(!R.length)return'<p cl
   if(r.leg){h+=blk((r.arr-r.leg-a0)*sc,r.leg*sc,"repeating-linear-gradient(45deg,rgba(120,120,120,.15),rgba(120,120,120,.15) 6px,transparent 6px,transparent 12px)","🚗 "+agDur(r.leg),"rgba(120,120,120,.5)")}
   const nm=(r.e?r.e.nom:x.who)||"à choisir",det=[r.n?r.n+" ch.":"",r.ch?r.ch+" chien":"",r.hu?r.hu+" hum.":""].filter(Boolean).join(" · ");
   h+=blk((r.arr-a0)*sc,r.dur*sc,x.dog?"rgba(70,130,200,.25)":"rgba(45,122,95,.25)",'<b>'+agHm(r.arr)+'</b> '+(x.dog?"🏠 ":"")+esc(nm)+(det?'<br>'+det:"")+' <span class="sm2">→ '+agHm(r.end)+'</span>',x.dog?"rgba(70,130,200,.7)":"rgba(45,122,95,.7)")});
- return h+'</div>'}
+ return hint+h+'</div>'}
 function agView(){if(!agDay)agDay=agToday();const L=agList(agDay),C=agCalc(L),CAB=GEO?GEO.lat+","+GEO.lon:"494 rue des Falbas 82700 Montbartier";
  const kmL=e=>{const q=ecPos(e);return q?Math.round(km(MONTB,q)*1.3):null},freq={};AG.forEach(x=>{if(x.ec)freq[x.ec]=(freq[x.ec]||0)+1});D.horse.forEach(hh=>{const c=byId("client",hh.cl),ee=hh.ec||(c&&c.ec);if(ee)freq[ee]=(freq[ee]||0)+1});
  const known=D.ecurie.filter(e=>e.nom).map(e=>({nom:e.nom,ville:e.ville,k:kmL(e),f:freq[e.id]||0,vu:1})).sort((a,b)=>b.f-a.f||String(a.nom).localeCompare(b.nom));
