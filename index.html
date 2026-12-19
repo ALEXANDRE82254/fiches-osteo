@@ -315,12 +315,13 @@ const anCirc=(m,placed)=>{const a=ANN[m.t]||ANN.sens,L=a[2].split(" qui "),lines
 const annAll=arr=>{const P=[];return(arr||[]).map(m=>anCirc(m,P)).join("")};
 const LC={"atm":[163,54],"c0":[166,18],"c1":[194,51],"c2":[215,80],"c3":[227,102],"c4":[247,125],"c5":[254,151],"c6":[263,170],"c7":[277,182],"cote1":[281,206],"cotes":[440,235],"sh":[279,240],"rch":[334,305],"carpe":[334,409],"tend":[349,447],"ses_a":[358,488],"mcp":[343,487],"p12a":[331,508],"p23a":[321,520],"nav":[333,526],"ilium":[601,186],"sacrum":[626,156],"cocc":[695,163],"coxo":[640,218],"fp":[625,282],"ft":[648,310],"men":[645,314],"tarse":[714,385],"ses_p":[751,477],"mtp":[736,477],"p12p":[734,499],"p23p":[726,512],"t4":[352,137],"t5":[361,141],"t6":[370,144],"t7":[377,149],"t8":[383,154],"t9":[390,159],"t10":[396,164],"t11":[405,164],"t12":[414,163],"t13":[424,163],"t14":[434,163],"t15":[450,162],"t16":[465,161],"t17":[478,162],"t18l1":[490,162],"l1":[505,160],"l2":[521,158],"l3":[536,156],"l4":[548,155],"l5":[559,154],"l6":[571,153]};
 
+const LCD={"carpe":[362,409],"tend":[377,447],"ses_a":[386,488],"mcp":[371,487],"p12a":[359,508],"p23a":[349,520],"nav":[361,526],"fp":[565,282],"ft":[588,310],"men":[585,314],"tarse":[655,385],"ses_p":[668,484],"mtp":[654,484],"p12p":[650,503],"p23p":[640,515]};
 const TGOP={mcp:{lbl:"TGO antérieurs : métacarpo-phalangiennes + P1/P2",x:337,y:497,s:"GD",keys:["mcp","p12a"],name:"Métacarpo-phalangiennes et P1/P2 antérieures"},
  gar:{lbl:"TGO garrot",x:365,y:143,keys:["t4","t5","t6","t7"],name:"Garrot (T4 à T7)"},
  mtp:{lbl:"TGO postérieurs : métatarso-phalangiennes + P1/P2",x:735,y:488,s:"GD",keys:["mtp","p12p"],name:"Métatarso-phalangiennes et P1/P2 postérieures"}};
 const lesDot=m=>'<circle cx="'+m.x+'" cy="'+m.y+'" r="9" fill="#e07b00" stroke="#fff" stroke-width="2.5"/><path d="M'+(m.x-4.5)+' '+m.y+' l3.2 3.4 l6 -6.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
 const lesMarks=c=>{const out=[],cov=new Set();(c.tgo||[]).forEach(m=>{(m.keys||keysFor(m,nearRg(m.x,m.y),"tgo")).forEach(k=>cov.add(k))});
- Object.keys(c.les||{}).forEach(k=>{const r=c.les[k],p=LC[k];if(!p||!r||cov.has(k))return;const d=!!r.d,g=!!r.g;if(!(d||g||r.m))return;out.push({x:p[0],y:p[1],k:k})});return out};
+ Object.keys(c.les||{}).forEach(k=>{const r=c.les[k],p=LC[k];if(!p||!r||cov.has(k))return;const d=!!r.d,g=!!r.g;if(!(d||g||r.m))return;if(LCD[k]){if(g)out.push({x:p[0],y:p[1],k:k});if(d)out.push({x:LCD[k][0],y:LCD[k][1],k:k+'_d'})}else out.push({x:p[0],y:p[1],k:k})});return out};
 function presetTick(c,m,on){(m.keys||[]).forEach(k=>{c.les=c.les||{};const r=c.les[k]=c.les[k]||{},v=VT.test(k);if(v)r.m=on;else{r.d=on;r.g=on}
   const set=(s,val)=>{const i=document.querySelector('input[data-rk="'+k+'"][data-s="'+s+'"][data-c="'+c.id+'"]');if(i)i.checked=val};if(v)set("m",on);else{set("d",on);set("g",on)}
   if(!on&&!r.o&&!r.d&&!r.g&&!r.m)delete c.les[k]})}
