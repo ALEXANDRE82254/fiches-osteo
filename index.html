@@ -763,11 +763,12 @@ function modal(){const old=document.getElementById("aimod");if(old)old.remove();
  [sv,ts,cl,fm].forEach(x=>row.appendChild(x));c.appendChild(row);c.appendChild(msg);
  c.appendChild(mk("p","font-size:12px;opacity:.8;margin-top:8px","La clé reste uniquement sur cet appareil. Le texte que tu fais résumer est envoyé à Anthropic : pour les fiches humaines, évite les noms de famille et les détails qui identifient la personne."));
  document.body.appendChild(w)}
+window.aiAuto=function(t){if(!t||t.tagName!="TEXTAREA"||!t.dataset||!t.dataset.c)return;if((t.value||"").trim().length<25)return;if(!gk()&&!(window.claude&&window.claude.use))return;cur=t;const b=ensureBtn();t.insertAdjacentElement("afterend",b);b._auto=true;b.click()};
 document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-ai]");if(!b)return;
  if(b.dataset.ai=="set"){modal();return}
  if(b.dataset.ai=="go"&&cur){const txt=cur.value.trim();if(!txt){b.textContent="✨ Écris ou dicte d'abord un texte";setTimeout(()=>b.textContent="✨ Corriger / résumer",2500);return}
-  b.disabled=true;b.textContent="✨ Claude réfléchit…";
-  try{const r=await ask(txt);showBox(parse(r))}catch(er){if(er.nokey)modal();else alert("Ça n'a pas marché ("+(er.http||"réseau")+"). Vérifie ta connexion et ta clé dans ⚙ Réglages.")}
+  const au=b._auto;b._auto=false;b.disabled=true;b.textContent="✨ Claude réfléchit…";
+  try{const r=await ask(txt);showBox(parse(r))}catch(er){if(au){b.disabled=false;b.textContent="✨ Résumé indisponible, toucher pour réessayer";return}if(er.nokey)modal();else alert("Ça n'a pas marché ("+(er.http||"réseau")+"). Vérifie ta connexion et ta clé dans ⚙ Réglages.")}
   b.disabled=false;b.textContent="✨ Corriger / résumer"}});
 })();
 
@@ -1378,7 +1379,7 @@ function cleanDict(t,prev){let x=(" "+t+" ").replace(/\s+/g," ");
  if(x&&(!prev||/[.!?]\s*$/.test(prev)))x=x[0].toUpperCase()+x.slice(1);
  return x}
 if(dict){dict.onFinal(({text})=>{if(tgt){const cl=cleanDict(text,tgt.value);if(!cl)return;tgt.value+=(tgt.value&&!/\s$/.test(tgt.value)?" ":"")+cl;tgt.dispatchEvent(new Event("input",{bubbles:true}))}});
-  dict.onState(({state})=>{live=state=="listening"||state=="starting";if(state=="idle"){const was=mic;mic&&mic.classList.remove("live");mic=null;if(was&&was.id=="memomic")setTimeout(memoSyn,700)}})}
+  dict.onState(({state})=>{live=state=="listening"||state=="starting";if(state=="idle"){const was=mic;mic&&mic.classList.remove("live");mic=null;if(was&&was.id=="memomic")setTimeout(memoSyn,700);else if(was){const tt=tgt;setTimeout(()=>{try{window.aiAuto&&window.aiAuto(tt)}catch(e){}},900)}}})}
  else document.body.classList.add("nomic");
  if(!db){st("Stockage indisponible : les données ne seront pas conservées");return}
  st("Chargement…");const to=setTimeout(()=>st("Chargement long…"),10000);
