@@ -1466,13 +1466,14 @@ if(dict){dict.onFinal(({text})=>{if(tgt){const cl=cleanDict(text,tgt.value);if(!
 
 <script>
 /* Retour arrière (bouton « retour » du téléphone) : revient à l'écran d'avant dans l'appli */
+function updBk(){document.querySelectorAll(".bkbar").forEach(b=>b.style.display=(window._navN||0)>0?"":"none")}
 (function(){
  let last="",restoring=false;
  const B=()=>document.body.classList;
  const snap=()=>({sec:sec,sub:sub,hsub:hsub,cur:cur,fin:fin,agDay:(typeof agDay!=="undefined"?agDay:null),pdf:B().contains("pdfmode"),agedit:B().contains("agedit"),pcid:window._pcid||null});
  const key=o=>JSON.stringify([o.sec,o.sub,o.hsub,o.cur,o.fin,o.agDay,o.pdf,o.agedit]);
- const chk=()=>{if(restoring)return;try{const o=snap(),k=key(o);if(k===last)return;if(!last){history.replaceState(o,"");last=k;return}history.pushState(o,"");last=k}catch(er){}};
- const later=()=>setTimeout(chk,60);
+ const chk=()=>{if(restoring)return;try{const o=snap(),k=key(o);if(k===last)return;if(!last){o.n=0;window._navN=0;history.replaceState(o,"");last=k;updBk();return}o.n=(window._navN||0)+1;window._navN=o.n;history.pushState(o,"");last=k;updBk()}catch(er){}};
+ const later=()=>setTimeout(chk,60);window._navLater=later;
  document.addEventListener("click",later,true);document.addEventListener("touchend",later,true);document.addEventListener("change",later,true);
  try{new MutationObserver(later).observe(document.body,{attributes:true,attributeFilter:["class"]})}catch(er){}
  window.addEventListener("popstate",e=>{const o=e.state;if(!o||typeof o!=="object"||!("sec" in o))return;restoring=true;
@@ -1480,7 +1481,7 @@ if(dict){dict.onFinal(({text})=>{if(tgt){const cl=cleanDict(text,tgt.value);if(!
    B().toggle("pdfmode",!!o.pdf);B().toggle("agedit",!!o.agedit);
    $("#q").value="";renderSide();renderMain();B().toggle("agedit",!!o.agedit);B().toggle("pdfmode",!!o.pdf);
    try{window.scrollTo(0,0)}catch(er){}}catch(er){}
-  last=key(o);setTimeout(()=>{restoring=false},120)});
+  last=key(o);window._navN=o.n||0;updBk();setTimeout(()=>{restoring=false},120)});
  setTimeout(()=>{try{last="";chk()}catch(er){}},1500);
 })();
 </script>
@@ -1506,5 +1507,15 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
  if(d.race&&race&&race.value!==d.race)d.race="";if(d.a_type&&at&&at.value!==d.a_type)d.a_type="";
  if(v=="Chat"){d.a_type_d="";d.act=""}
  try{touch("dog",d)}catch(er){}try{renderList()}catch(er){}},true);
+</script>
+<script>
+/* Boutons « ← Retour » en haut et en bas de chaque page */
+(function(){const st=document.createElement("style");st.textContent=".bkbar{margin:6px 0}.bkbar button{font-size:14px;padding:6px 14px;border-radius:16px}";document.head.appendChild(st);
+ const mk=()=>{const d=document.createElement("div");d.className="bkbar np";const b=document.createElement("button");b.type="button";b.dataset.bk="1";b.textContent="← Retour";d.appendChild(b);d.style.display=(window._navN||0)>0?"":"none";return d};
+ const add=()=>{const m=document.getElementById("main");if(!m)return;m.querySelectorAll(".bkbar").forEach(x=>x.remove());m.insertBefore(mk(),m.firstChild);m.appendChild(mk())};
+ const rm0=renderMain;renderMain=function(){const r=rm0.apply(this,arguments);try{add()}catch(er){}return r};
+ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-bk]");if(!b)return;e.preventDefault();e.stopPropagation();if((window._navN||0)>0)history.back()},true);
+ try{add()}catch(er){}
+})();
 </script>
 </body></html>
