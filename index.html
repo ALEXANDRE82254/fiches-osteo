@@ -1464,4 +1464,24 @@ if(dict){dict.onFinal(({text})=>{if(tgt){const cl=cleanDict(text,tgt.value);if(!
 })();
 </script></body></html>
 
+<script>
+/* Retour arrière (bouton « retour » du téléphone) : revient à l'écran d'avant dans l'appli */
+(function(){
+ let last="",restoring=false;
+ const B=()=>document.body.classList;
+ const snap=()=>({sec:sec,sub:sub,hsub:hsub,cur:cur,fin:fin,agDay:(typeof agDay!=="undefined"?agDay:null),pdf:B().contains("pdfmode"),agedit:B().contains("agedit"),pcid:window._pcid||null});
+ const key=o=>JSON.stringify([o.sec,o.sub,o.hsub,o.cur,o.fin,o.agDay,o.pdf,o.agedit]);
+ const chk=()=>{if(restoring)return;try{const o=snap(),k=key(o);if(k===last)return;if(!last){history.replaceState(o,"");last=k;return}history.pushState(o,"");last=k}catch(er){}};
+ const later=()=>setTimeout(chk,60);
+ document.addEventListener("click",later,true);document.addEventListener("touchend",later,true);document.addEventListener("change",later,true);
+ try{new MutationObserver(later).observe(document.body,{attributes:true,attributeFilter:["class"]})}catch(er){}
+ window.addEventListener("popstate",e=>{const o=e.state;if(!o||typeof o!=="object"||!("sec" in o))return;restoring=true;
+  try{sec=o.sec;sub=o.sub;hsub=o.hsub;cur=o.cur;fin=o.fin;if(typeof agDay!=="undefined")agDay=o.agDay;
+   B().toggle("pdfmode",!!o.pdf);B().toggle("agedit",!!o.agedit);
+   $("#q").value="";renderSide();renderMain();B().toggle("agedit",!!o.agedit);B().toggle("pdfmode",!!o.pdf);
+   try{window.scrollTo(0,0)}catch(er){}}catch(er){}
+  last=key(o);setTimeout(()=>{restoring=false},120)});
+ setTimeout(()=>{try{last="";chk()}catch(er){}},1500);
+})();
+</script>
 </body></html>
