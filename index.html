@@ -163,14 +163,14 @@ const MZ={horse:{Antérieur:["Épaule","Coude","Carpe","Métacarpo-phalangienne"
 const zAll=k=>[...new Set(Object.values(MZ[k]).flat())];
 const DEPUIS=["Quelques jours","1 semaine","2 semaines","3 semaines","4 semaines","5 semaines","1 mois","2 mois","3 mois","6 mois","Plus de 6 mois"],TRAIT=["Anti-inflammatoire","Cortisone","Repos"],DUR=["5 jours","7 jours","10 jours"];
 const mbo=(k,a,ph,st)=>'<select data-'+k+' style="width:auto"'+(st?' hidden':'')+'><option value="">'+ph+'</option>'+a.map(x=>'<option>'+x+'</option>').join("")+'</select>';
-const motifBuilder=(id,kd)=>{kd=kd||"horse";return'<div class="w6 inl mrow" data-mb="'+id+'" data-kd="'+kd+'"><b class="sm2">Ajouter un motif :</b>'+mbo("mm",MOT[kd],"Motif…")+mbo("mmem",["Antérieur","Postérieur"],"Membre…",1)+mbo("mcote",["Gauche","Droite","Gauche et droite"],"Côté…",1)+mbo("mzone",zAll(kd),"Zone…",1)+'<button type="button" data-madd="'+id+'">+ Ajouter</button></div><div class="w6 inl mrow"><b class="sm2">Précisions :</b>'+mbo("mdep",DEPUIS,"Depuis…")+mbo("mvet",["A vu un vétérinaire"],"Vétérinaire…")+mbo("mtr",TRAIT,"Traitement…")+mbo("mdur",DUR,"Durée…")+'<button type="button" data-mprec="'+id+'">+ Ajouter</button></div>'};
+const motifBuilder=(id,kd)=>{kd=kd||"horse";return'<div class="w6 inl mrow" data-mb="'+id+'" data-kd="'+kd+'"><b class="sm2">Ajouter un motif :</b>'+mbo("mm",MOT[kd],"Motif…")+mbo("mmem",["Antérieur","Postérieur"],"Membre…",1)+mbo("mcote",["Gauche","Droite","Gauche et droite","Centré"],"Côté…",1)+mbo("mzone",zAll(kd),"Zone…",1)+'<button type="button" data-madd="'+id+'">+ Ajouter</button></div><div class="w6 inl mrow"><b class="sm2">Précisions :</b>'+mbo("mdep",DEPUIS,"Depuis…")+mbo("mvet",["A vu un vétérinaire"],"Vétérinaire…")+mbo("mtr",TRAIT,"Traitement…")+mbo("mdur",DUR,"Durée…")+'<button type="button" data-mprec="'+id+'">+ Ajouter</button></div>'};
 document.addEventListener("change",e=>{const z=e.target;if(!z.matches)return;
  if(z.matches("select[data-mm]")){const r=z.closest("[data-mb]"),v=z.value,bo=v=="Boîterie",cd=bo||v=="Tension cervicale"||v=="Difficulté d’incurvation";r.querySelector("[data-mmem]").hidden=!bo;r.querySelector("[data-mzone]").hidden=!bo;r.querySelector("[data-mcote]").hidden=!cd}
  else if(z.matches("select[data-mmem]")){const r=z.closest("[data-mb]"),kd=r.dataset.kd,L=z.value?MZ[kd][z.value]:zAll(kd),zs=r.querySelector("[data-mzone]");zs.replaceChildren(new Option("Zone…",""),...L.map(x=>new Option(x)))}});
 function motifTxt(r){const m=r.querySelector("[data-mm]").value;if(!m)return"";const mem=r.querySelector("[data-mmem]").value,co=r.querySelector("[data-mcote]").value,zo=r.querySelector("[data-mzone]").value,cl=co.toLowerCase();
  if(m=="Boîterie")return"Boîterie"+(mem=="Antérieur"?" antérieure":mem=="Postérieur"?" postérieure":"")+(co?" "+cl:"")+(zo?" ("+zo.toLowerCase()+")":"");
- if(m=="Tension cervicale")return m+(co?" "+cl:"");
- if(m=="Difficulté d’incurvation")return m+(co=="Gauche"?" à gauche":co=="Droite"?" à droite":co?" à gauche et à droite":"");
+ if(m=="Tension cervicale")return m+(co=="Centré"?" centrée":co?" "+cl:"");
+ if(m=="Difficulté d’incurvation")return m+(co=="Gauche"?" à gauche":co=="Droite"?" à droite":co=="Centré"?" centrée":co?" à gauche et à droite":"");
  return m}
 function precTxt(r){const g=k=>r.querySelector("[data-"+k+"]").value,dep=g("mdep"),vet=g("mvet"),tr=g("mtr"),du=g("mdur"),P=[];
  if(dep)P.push("depuis "+dep.toLowerCase());
