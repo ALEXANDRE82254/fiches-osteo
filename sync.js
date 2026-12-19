@@ -16,7 +16,7 @@ function folder(){if(fid)return Promise.resolve(fid);
  return gj(API+"/files?q="+q+"&fields=files(id)").then(function(r){return r.json()}).then(function(j){if(j.files&&j.files.length){fid=j.files[0].id;return fid}
   return gj(API+"/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:CFG.dossier,mimeType:"application/vnd.google-apps.folder"})}).then(function(r){return r.json()}).then(function(f){fid=f.id;return fid})})}
 function listRemote(){var out={};function page(tk){var q=encodeURIComponent("'"+fid+"' in parents and trashed=false");
- return gj(API+"/files?q="+q+"&pageSize=1000&fields=nextPageToken,files(id,name,appProperties)"+(tk?"&pageToken="+tk:"")).then(function(r){return r.json()}).then(function(j){(j.files||[]).forEach(function(f){out[f.name]={id:f.id,t:+((f.appProperties||{}).t||0)}});return j.nextPageToken?page(j.nextPageToken):out})}return page()}
+ return gj(API+"/files?q="+q+"&pageSize=1000&fields=nextPageToken,files(id,name,mimeType,appProperties)"+(tk?"&pageToken="+tk:"")).then(function(r){return r.json()}).then(function(j){(j.files||[]).forEach(function(f){if(f.mimeType=="application/vnd.google-apps.folder"||!/\.json$/.test(f.name))return;out[f.name]={id:f.id,t:+((f.appProperties||{}).t||0)}});return j.nextPageToken?page(j.nextPageToken):out})}return page()}
 var fname=function(r){return (r.c+"__"+r.id).replace(/[\\/:*?"<>|]/g,"_")+".json"};
 function upload(r,ex){var meta={name:fname(r),appProperties:{t:String(r.t)}};if(!ex)meta.parents=[fid];
  var b="osteo"+Date.now(),body="--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+"\r\n--"+b+"\r\nContent-Type: application/json\r\n\r\n"+JSON.stringify({c:r.c,id:r.id,d:r.d,t:r.t,del:r.del||0})+"\r\n--"+b+"--";
@@ -44,6 +44,13 @@ window.__drivePdf=function(blob,name,info){if(!tok)return Promise.resolve(false)
   var bd="osteopdf"+Date.now(),meta=JSON.stringify({name:name,parents:[par],mimeType:"application/pdf"});
   var body=new Blob(["--"+bd+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+meta+"\r\n--"+bd+"\r\nContent-Type: application/pdf\r\n\r\n",blob,"\r\n--"+bd+"--"]);
   return gj(UP+"/files?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+bd},body:body})}).then(function(){set("PDF copié dans le Drive ✓");return true}).catch(function(e){set("PDF non copié : "+(e&&e.message||e));return false})};
+window.__driveLink=function(blob,name,info){if(!tok)return Promise.resolve(null);info=info||{};
+ return folder().then(function(){return sub(fid,"PDF")}).then(function(a){return sub(a,safe(info.c)||"Sans client")}).then(function(b){return info.a?sub(b,safe(info.a)):b}).then(function(par){
+  var bd="osteolnk"+Date.now(),meta=JSON.stringify({name:name,parents:[par],mimeType:"application/pdf"});
+  var body=new Blob(["--"+bd+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+meta+"\r\n--"+bd+"\r\nContent-Type: application/pdf\r\n\r\n",blob,"\r\n--"+bd+"--"]);
+  return gj(UP+"/files?uploadType=multipart&fields=id,webViewLink",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+bd},body:body}).then(function(r){return r.json()})}).then(function(f){
+  return gj(API+"/files/"+f.id+"/permissions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role:"reader",type:"anyone"})}).then(function(){set("Lien Drive créé ✓");return f.webViewLink||("https://drive.google.com/file/d/"+f.id+"/view")})}).catch(function(e){set("Lien non créé : "+(e&&e.message||e));return null})};
+try{document.documentElement.classList.add("hasdrive")}catch(e){}
 window.__osteoChanged=schedule;
 function connect(interactive){return token(interactive).then(function(){return sync()}).catch(function(e){set("Drive : "+(e&&e.message||e));if(btn)btn.style.display=""})}
 function ui(){var st=document.getElementById("st");if(!st)return;var w=document.createElement("div");w.style.cssText="display:flex;gap:6px;align-items:center;flex-wrap:wrap";btn=document.createElement("button");btn.textContent="☁ Connecter Google Drive";btn.style.fontSize="13px";lab=document.createElement("span");lab.style.cssText="font-size:12px";w.append(btn,lab);st.parentNode.insertBefore(w,st);
