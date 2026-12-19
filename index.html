@@ -1617,5 +1617,25 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 })();
 (function(){const rm=renderMain;renderMain=function(){const r=rm.apply(this,arguments);try{document.body.classList.toggle("ficheopen",innerWidth<=760&&!!cur&&!fin&&!document.body.classList.contains("agph"))}catch(e){}return r};
 window.addEventListener("resize",()=>{try{if(innerWidth>760)document.body.classList.remove("ficheopen")}catch(e){}})})();
+(function(){
+ const CFG={horse:{n:"own",t:"ctel",x:d=>d.nom},dog:{n:null,t:"tel",x:d=>d.nom}};
+ const val=(m,k)=>{const e=m.querySelector('[data-f="'+k+'"]:not([data-c])');return e?(e.value||"").trim():""};
+ const intl=t=>{let n=String(t||"").replace(/[^\d+]/g,"");if(n.startsWith("+"))return n.slice(1);if(n.startsWith("00"))return n.slice(2);if(n.startsWith("0"))return "33"+n.slice(1);return n};
+ function ownBar(){try{
+  const m=document.getElementById("main");if(!m)return;const k=kind(),c=CFG[k];let b=document.getElementById("ownact");
+  if(!c||fin){if(b)b.remove();return}
+  const f=m.querySelector('[data-f="'+c.t+'"]:not([data-c])');if(!f){if(b)b.remove();return}
+  const d=obj()||{},tel=(f.value||"").trim(),nom=c.n?val(m,c.n):[val(m,"pn"),val(m,"pp")].filter(Boolean).join(" ");
+  if(!b){b=document.createElement("div");b.id="ownact";b.className="np";b.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px;grid-column:1/-1";const L=f.closest("label")||f;L.insertAdjacentElement("afterend",b)}
+  const num=intl(tel);if(num.length<8){b.style.display="none";return}b.style.display="flex";
+  const bt="text-decoration:none;padding:6px 10px;font-size:14px";
+  const cap=x=>x.replace(/\s+/g," ").trim();
+  const vc="BEGIN:VCARD\nVERSION:3.0\nFN:"+cap(nom||"Propriétaire")+(c.x(d)?" (propriétaire de "+cap(c.x(d))+")":"")+"\nTEL;TYPE=CELL:+"+num+"\nEND:VCARD";
+  b.innerHTML='<a class="btn" style="'+bt+'" href="tel:+'+num+'">📞 Appeler</a><a class="btn" style="'+bt+'" target="_blank" rel="noopener" href="https://wa.me/'+num+'">💬 WhatsApp</a><a class="btn" style="'+bt+'" href="sms:+'+num+'">✉ SMS</a><a class="btn" style="'+bt+'" download="'+cap((nom||"contact").replace(/[^\wÀ-ÿ -]/g,""))+'.vcf" href="data:text/vcard;charset=utf-8,'+encodeURIComponent(vc)+'">📇 Enregistrer dans mes contacts</a>'
+ }catch(e){}}
+ const rm=renderMain;renderMain=function(){const r=rm.apply(this,arguments);ownBar();setTimeout(ownBar,150);setTimeout(ownBar,700);return r};
+ document.addEventListener("input",e=>{const t=e.target;if(t&&t.matches&&t.matches('[data-f="ctel"],[data-f="own"],[data-f="tel"],[data-f="pn"],[data-f="pp"]'))ownBar()},true);
+ setTimeout(ownBar,300);window._ownBar=ownBar;
+})();
 </script>
 </body></html>
