@@ -57,7 +57,7 @@ body.pdfmode .app>aside,body.pdfmode .app>main{display:none}body.pdfmode #pa{dis
 <div class="row" id="finnav"><button data-fin="pay">⚠ Impayés</button><button data-fin="agenda">📅 Agenda</button><button data-fin="rec">💶 Recettes</button><button data-fin="math">🏇 MATH®</button></div><div id="geoban" style="display:none;margin:6px 0;padding:8px;border-radius:8px;background:rgba(70,130,200,.15);border:1px solid rgba(70,130,200,.5);font-size:14px"><b>📍 Où travailles-tu ?</b><div style="margin:4px 0">Je peux chercher les écuries et les vétérinaires dans un rayon de 50 km autour de toi, pour remplir tes listes.</div><button type="button" class="pri" id="geoyes">📍 Me localiser</button> <button type="button" id="geono">Plus tard</button><div class="geomsg sm2" style="margin-top:4px"></div></div><div id="memoban" style="display:none;cursor:pointer;margin:6px 0;padding:6px 8px;border-radius:8px;background:rgba(240,180,60,.18);border:1px solid rgba(200,140,20,.5);font-size:14px"></div>
 <div class="row" id="subnav"><button data-sub="horse">Chevaux</button><button data-sub="client">Clients</button><button data-sub="ecurie">Écuries</button></div>
 <div class="row" id="hsubnav" style="display:none"><button data-hsub="adulte">Ostéo humaine</button><button data-hsub="ped">Pédiatrique</button></div>
-<input id="q" type="search" placeholder="Rechercher : nom, propriétaire, écurie…"><select id="fe" style="display:none"></select><button class="pri" id="new">+ Nouveau</button><div id="list"></div><div id="tools"><div class="row"><b style="flex:1;align-self:center">⚙ Réglages et outils</b><button id="toolsx" class="pri">Fermer ✕</button></div><button id="geoset" data-geo="1" style="font-size:13px">📍 Ma zone de travail (écuries, vétos, médecins autour de moi)</button><div class="geomsg sm2"></div><button id="expall" style="font-size:13px">📦 Exporter tous les dossiers (chevaux, chiens, humains)</button><label class="btn" id="imp" style="text-align:center;font-size:13px">📇 Importer mes contacts (.vcf ou .csv)<input type="file" id="impf" accept=".vcf,.csv,text/vcard,text/csv,text/x-vcard" multiple hidden></label><button id="ibset" style="font-size:13px">🏦 Coordonnées bancaires (factures)</button><button id="bkx" style="font-size:13px">💾 Sauvegarde complète (fichier)</button><label class="btn" id="bki" style="text-align:center;font-size:13px">📥 Restaurer une sauvegarde<input type="file" id="bkf" accept=".json,application/json" hidden></label><div id="st"></div></div></aside>
+<input id="q" type="search" placeholder="Rechercher : nom, propriétaire, écurie…"><select id="fe" style="display:none"></select><button class="pri" id="new">+ Nouveau</button><div id="list"></div><div id="tools"><div class="row"><b style="flex:1;align-self:center">⚙ Réglages et outils</b><button id="toolsx" class="pri">Fermer ✕</button></div><button id="geoset" data-geo="1" style="font-size:13px">📍 Ma zone de travail (écuries, vétos, médecins autour de moi)</button><div class="geomsg sm2"></div><button id="aiset" data-ai="set" style="font-size:13px">✨ Résumé et correction par Claude (clé personnelle)…</button><button id="expall" style="font-size:13px">📦 Exporter tous les dossiers (chevaux, chiens, humains)</button><label class="btn" id="imp" style="text-align:center;font-size:13px">📇 Importer mes contacts (.vcf ou .csv)<input type="file" id="impf" accept=".vcf,.csv,text/vcard,text/csv,text/x-vcard" multiple hidden></label><button id="ibset" style="font-size:13px">🏦 Coordonnées bancaires (factures)</button><button id="bkx" style="font-size:13px">💾 Sauvegarde complète (fichier)</button><label class="btn" id="bki" style="text-align:center;font-size:13px">📥 Restaurer une sauvegarde<input type="file" id="bkf" accept=".json,application/json" hidden></label><div id="st"></div></div></aside>
 <main id="main"></main><div id="pa"><p class="np"><button id="pback">← Retour</button> <button id="pdfsave" class="pri">⬇ Exporter le PDF</button> <button id="pdfshare">📤 Partager (WhatsApp…)</button> <button id="pdflink" class="pri">🔗 Lien Drive (WhatsApp)</button> <button id="pwa" class="pri">💬 WhatsApp au client</button> <button id="pmail">✉ E-mail</button> <button id="pprint">Imprimer</button> <span id="pmsg" class="sm2"></span></p><div id="pt"></div></div><button id="fab" title="Dicter dans le champ sélectionné" aria-label="Dicter">🎤</button><datalist id="contlist"></datalist><datalist id="cliniques"></datalist><datalist id="ecuries"></datalist><datalist id="owners"></datalist><datalist id="vetsp"></datalist><datalist id="dentl"></datalist><datalist id="maternl"></datalist><datalist id="obstl"></datalist><datalist id="marl"></datalist>
 </div>
 <script>
@@ -717,6 +717,55 @@ function geoLocate(){
 function geoCheck(){let seen="";try{seen=localStorage.getItem("geoSeen")||""}catch(e){}if(seen||GEO)return;if(D.dog.length||D.horse.length||D.client.length||D.human.length)return;const b=document.getElementById("geoban");if(b)b.style.display=""}
 setTimeout(geoCheck,5000);
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("#geoyes,#geono,[data-geo]");if(!t)return;if(t.id=="geono"){try{localStorage.setItem("geoSeen","1")}catch(er){}const b=document.getElementById("geoban");if(b)b.style.display="none";return}geoLocate()});
+
+
+/* ===== Résumé / correction par Claude ===== */
+(function(){
+const KEY="aiKey";
+const gk=()=>{try{return localStorage.getItem(KEY)||""}catch(e){return ""}};
+const sk=v=>{try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch(e){}};
+const SYS="Tu aides un ostéopathe équin, canin et humain. Le texte vient d'une dictée vocale, avec des erreurs de transcription. Vocabulaire fréquent : enrênement, MATH®, TGO, lésion ostéopathique, sacrum, coxo-fémorale, ATM, métacarpo-phalangienne. Règles : ne rien inventer, ne rien supprimer d'important, garder les chiffres et les noms. Réponds EXACTEMENT sous cette forme, sans rien d'autre :\nCORRIGE:\n(le texte complet corrigé : orthographe, mots mal transcrits, ponctuation, majuscules)\nESSENTIEL:\n(la synthèse en lignes courtes commençant par un tiret)";
+async function ask(text){
+ try{if(window.claude&&window.claude.use){const sm=await window.claude.use("sample");if(sm){const r=await sm(SYS+"\n\nTEXTE DICTÉ :\n"+text);return r.text||""}}}catch(e){}
+ const k=gk();if(!k)throw {nokey:1};
+ const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":k,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-haiku-5-5",max_tokens:1500,system:SYS,messages:[{role:"user",content:text}]})});
+ if(!r.ok){let m="";try{m=(await r.json()).error.message}catch(e){}throw {http:r.status,msg:m}}
+ const j=await r.json();return(j.content||[]).map(x=>x.text||"").join("")}
+function parse(t){const i=t.indexOf("CORRIGE:"),j=t.indexOf("ESSENTIEL:");if(i<0||j<0)return{c:t.trim(),e:""};return{c:t.slice(i+8,j).trim(),e:t.slice(j+10).trim()}}
+function mk(tag,css,txt){const e=document.createElement(tag);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;return e}
+const BTN="font-size:12px;padding:3px 8px;margin:4px 4px 0 0";
+let btn=null,box=null,cur=null;
+function ensureBtn(){if(btn)return btn;btn=mk("button",BTN,"✨ Corriger / résumer");btn.type="button";btn.dataset.ai="go";return btn}
+document.addEventListener("focusin",e=>{const t=e.target;if(!t||t.tagName!="TEXTAREA"||!t.dataset||!t.dataset.c)return;cur=t;if(box){box.remove();box=null}const b=ensureBtn();t.insertAdjacentElement("afterend",b)});
+function showBox(res){if(box)box.remove();box=mk("div","border:2px solid #6b46c1;border-radius:8px;padding:8px;margin:6px 0;background:var(--card);font-size:13px");
+ const add=(lab,txt,key)=>{box.appendChild(mk("b","display:block;margin-top:4px",lab));box.appendChild(mk("div","white-space:pre-wrap;margin:2px 0 4px",txt||"(vide)"));if(txt){const x=mk("button",BTN,"Remplacer mon texte par "+key);x.type="button";x.onclick=()=>{cur.value=txt;cur.dispatchEvent(new Event("input",{bubbles:true}));cur.dispatchEvent(new Event("change",{bubbles:true}));box.remove();box=null};box.appendChild(x)}};
+ add("Texte corrigé",res.c,"le texte corrigé");add("L'essentiel",res.e,"l'essentiel");
+ const f=mk("button",BTN,"Fermer");f.type="button";f.onclick=()=>{box.remove();box=null};box.appendChild(f);btn.insertAdjacentElement("afterend",box)}
+function modal(){const old=document.getElementById("aimod");if(old)old.remove();
+ const w=mk("div","position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px");w.id="aimod";
+ const c=mk("div","background:var(--card,#fff);color:var(--fg,#111);max-width:520px;width:100%;max-height:92vh;overflow:auto;border-radius:12px;padding:16px;font-size:14px;line-height:1.45");w.appendChild(c);
+ c.appendChild(mk("h3","margin:0 0 8px","✨ Résumé et correction par Claude"));
+ c.appendChild(mk("p",null,"Tu dictes comme d'habitude. Le bouton « Corriger / résumer » (sous un champ de consultation) envoie ton texte à Claude, qui corrige les fautes de la dictée et en tire l'essentiel. Il faut pour cela une clé personnelle."));
+ c.appendChild(mk("b",null,"Comment obtenir ta clé (une fois seulement) :"));
+ const ol=document.createElement("ol");["Clique sur le bouton vert ci-dessous et crée ton compte (avec Google ou ton e-mail).","Dans le compte, va dans « Facturation » (Billing) et ajoute un petit crédit, 5 € suffisent pour très longtemps. Mets aussi une limite de dépense.","Va dans « Clés API » (API keys), clique sur « Créer une clé » et copie-la.","Reviens ici et colle-la dans la case ci-dessous."].forEach(x=>ol.appendChild(mk("li",null,x)));c.appendChild(ol);
+ const a=mk("a","display:block;text-align:center;background:#2e7d32;color:#fff;padding:10px;border-radius:8px;text-decoration:none;margin:8px 0","🌐 Ouvrir Anthropic pour créer mon compte");a.href="https://platform.claude.com/";a.target="_blank";a.rel="noopener";c.appendChild(a);
+ const inp=mk("input","width:100%;margin:6px 0");inp.type="password";inp.placeholder="Colle ta clé ici";inp.autocomplete="off";inp.value=gk();c.appendChild(inp);
+ const msg=mk("div","min-height:20px;font-size:13px","");
+ const row=mk("div");
+ const sv=mk("button",BTN,"Enregistrer");sv.type="button";sv.onclick=()=>{sk(inp.value.trim());msg.textContent=inp.value.trim()?"✓ Clé enregistrée sur cet appareil.":"Clé effacée."};
+ const ts=mk("button",BTN,"Tester");ts.type="button";ts.onclick=async()=>{sk(inp.value.trim());msg.textContent="Test en cours…";try{const t=await ask("bonjour test");msg.textContent="✓ Ça marche."}catch(er){msg.textContent=er.nokey?"Colle d'abord ta clé.":"Ça ne marche pas : "+(er.http||"")+" "+(er.msg||"vérifie la clé, le crédit et la connexion.")}};
+ const cl=mk("button",BTN,"Effacer la clé");cl.type="button";cl.onclick=()=>{inp.value="";sk("");msg.textContent="Clé effacée."};
+ const fm=mk("button",BTN,"Fermer");fm.type="button";fm.onclick=()=>w.remove();
+ [sv,ts,cl,fm].forEach(x=>row.appendChild(x));c.appendChild(row);c.appendChild(msg);
+ c.appendChild(mk("p","font-size:12px;opacity:.8;margin-top:8px","La clé reste uniquement sur cet appareil. Le texte que tu fais résumer est envoyé à Anthropic : pour les fiches humaines, évite les noms de famille et les détails qui identifient la personne."));
+ document.body.appendChild(w)}
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-ai]");if(!b)return;
+ if(b.dataset.ai=="set"){modal();return}
+ if(b.dataset.ai=="go"&&cur){const txt=cur.value.trim();if(!txt){b.textContent="✨ Écris ou dicte d'abord un texte";setTimeout(()=>b.textContent="✨ Corriger / résumer",2500);return}
+  b.disabled=true;b.textContent="✨ Claude réfléchit…";
+  try{const r=await ask(txt);showBox(parse(r))}catch(er){if(er.nokey)modal();else alert("Ça n'a pas marché ("+(er.http||"réseau")+"). Vérifie ta connexion et ta clé dans ⚙ Réglages.")}
+  b.disabled=false;b.textContent="✨ Corriger / résumer"}});
+})();
 
 /* ===== Agenda : colonne de gauche = journées de travail ===== */
 function agWdGet(){try{const v=JSON.parse(localStorage.getItem("agWd")||"null");if(Array.isArray(v))return v}catch(e){}return[2,4]}
