@@ -744,7 +744,7 @@ async function ask(text){
 function parse(t){const i=t.indexOf("CORRIGE:"),j=t.indexOf("ESSENTIEL:");if(i<0||j<0)return{c:t.trim(),e:""};return{c:t.slice(i+8,j).trim(),e:t.slice(j+10).trim()}}
 function mk(tag,css,txt){const e=document.createElement(tag);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;return e}
 const BTN="font-size:12px;padding:3px 8px;margin:4px 4px 0 0";
-let btn=null,box=null,cur=null;
+let btn=null,box=null,cur=null;window.aiModal=()=>modal();window.aiKey=gk;
 function ensureBtn(){if(btn)return btn;btn=mk("button",BTN,"✨ Corriger / résumer");btn.type="button";btn.dataset.ai="go";return btn}
 document.addEventListener("focusin",e=>{const t=e.target;if(!t||t.tagName!="TEXTAREA"||!t.dataset||!t.dataset.c)return;cur=t;if(box){box.remove();box=null}const b=ensureBtn();t.insertAdjacentElement("afterend",b)});
 function showBox(res){if(box)box.remove();box=mk("div","border:2px solid #6b46c1;border-radius:8px;padding:8px;margin:6px 0;background:var(--card);font-size:13px");
@@ -1545,5 +1545,66 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
   x.ec=ec.id}
  AG.push(x);agSave(x);window._agNew=false;renderMain();
  setTimeout(()=>{const c=document.querySelector('[data-agcard="'+x.id+'"]');if(c&&c.scrollIntoView)c.scrollIntoView({block:"center"})},80)},true);
+</script>
+<script>
+/* ===== Remplir une fiche depuis la photo d'un ancien dossier papier ===== */
+(function(){
+ const L=(k,l,o,req)=>({k,l,o,req});
+ const SCH={
+  dog:[L("nom","Nom de l’animal",0,1),L("sexe","Sexe",S.sexe,1),L("age","Âge",0,1),L("race","Race",0,0),L("pn","Propriétaire : nom",0,1),L("pp","Propriétaire : prénom",0,0),L("tel","Téléphone",0,1),L("email","E-mail",0,0),L("adr","Adresse",0,0),L("clinique","Vétérinaire / clinique",0,0),L("elev","Élevage d’origine",0,0),L("chir","ATCD (opérations, stérilisation…)",0,0),L("med","Médicaments",0,0),L("autre","Divers",0,0)],
+  horse:[L("nom","Nom du cheval",0,1),L("sexe","Sexe",S.hsexe,1),L("age","Âge",0,1),L("own","Propriétaire",0,1),L("ctel","Téléphone du propriétaire",0,1),L("ecin","Écurie ou élevage",0,1),L("disc","Activité principale",DISC,0),L("race","Race",HRACE,0),L("cmail","E-mail du propriétaire",0,0),L("vet","Vétérinaire",0,0),L("dent","Dentiste",0,0),L("mar","Maréchal-ferrant",0,0),L("chir","Opérations chirurgicales",0,0),L("meds","Médicaments",0,0)],
+  human:[L("nom","Nom",0,1),L("pre","Prénom",0,1),L("naiss","Date de naissance (AAAA-MM-JJ)",0,1),L("tel","Téléphone",0,1),L("email","E-mail",0,0),L("adr","Adresse",0,0)],
+  ped:[L("nom","Nom de famille de l’enfant",0,1),L("pre","Prénom de l’enfant",0,1),L("naiss","Date de naissance (AAAA-MM-JJ)",0,1),L("par","Nom des parents",0,1),L("tel","Téléphone",0,1),L("email","E-mail",0,0),L("adr","Adresse",0,0)]};
+ const nzz=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+ const css=document.createElement("style");css.textContent=".aimiss{outline:2px solid #d33!important;background:rgba(220,50,50,.10)!important}.aiph{margin:6px 0}";document.head.appendChild(css);
+ const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.style.cssText=c;if(x!=null)e.textContent=x;return e};
+ const SYSV=k=>"Tu lis la photo d’un ancien dossier papier (écriture souvent manuscrite) d’un ostéopathe. Fiche : "+({dog:"chien ou chat",horse:"cheval",human:"patient adulte",ped:"enfant"})[k]+".\nRègles : ne rien inventer ; si une information est absente ou illisible, mets une chaîne vide. Dates au format AAAA-MM-JJ (jj/mm/aa = 20aa). Téléphone français avec espaces (06 12 34 56 78). Pour les champs à choix, réponds exactement avec un des choix. Réponds UNIQUEMENT par un JSON valide, sans texte autour, de la forme :\n{\"champs\":{"+SCH[k].map(f=>'\"'+f.k+'\":\"\"').join(",")+"},\"consultation\":{\"date\":\"\",\"motif\":\"\",\"traitement\":\"\"}}\nChamps :\n"+SCH[k].map(f=>"- "+f.k+" : "+f.l+(f.o?" (choix : "+f.o.join(" | ")+")":"")).join("\n")+"\nconsultation = ce que la page raconte de la séance (date, motif et signes cliniques, traitement réalisé).";
+ async function askVision(k,dataUrl){
+  const sys=SYSV(k),b64=dataUrl.split(",")[1];
+  try{if(window.claude&&window.claude.use){const sm=await window.claude.use("sample");if(sm&&sm.limits&&(await sm.limits()).images){const blob=await (await fetch(dataUrl)).blob();const r=await sm(sys+"\n\nLis la photo jointe.",{images:[blob]});return r.text||""}}}catch(e){}
+  const key=window.aiKey?window.aiKey():"";if(!key)throw {nokey:1};
+  const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:2000,system:sys,messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:"image/jpeg",data:b64}},{type:"text",text:"Lis cette photo et remplis le JSON."}]}]})});
+  if(!r.ok){let m="";try{m=(await r.json()).error.message}catch(e){}throw {http:r.status,msg:m}}
+  const j=await r.json();return(j.content||[]).map(x=>x.text||"").join("")}
+ const parseJ=t=>{const i=t.indexOf("{"),j=t.lastIndexOf("}");if(i<0||j<0)throw new Error("réponse illisible");return JSON.parse(t.slice(i,j+1))};
+ const clean=(f,v)=>{v=String(v==null?"":v).trim();if(!v)return"";if(f.o){const q=nzz(v),o=f.o.find(x=>nzz(x)==q)||f.o.find(x=>nzz(x).includes(q)||q.includes(nzz(x)));return o||""}return v};
+ window._aiMiss=window._aiMiss||{};
+ function mark(){const d=obj();if(!d)return;const miss=window._aiMiss[d.id]||[];const m=document.getElementById("main");if(!m)return;
+  miss.forEach(k=>{const e=m.querySelector('[data-f="'+k+'"]:not([data-c])');if(e&&!e.value)e.classList.add("aimiss")})}
+ document.addEventListener("input",e=>{const el=e.target;if(el.classList&&el.classList.contains("aimiss")&&el.value)el.classList.remove("aimiss")},true);
+ document.addEventListener("change",e=>{const el=e.target;if(el.classList&&el.classList.contains("aimiss")&&el.value)el.classList.remove("aimiss")},true);
+ const bar=()=>{const m=document.getElementById("main");if(!m)return;m.querySelectorAll(".aiph").forEach(x=>x.remove());const k=kind(),d=obj();if(!d||!SCH[k]){return}
+  const w=mk("div",null);w.className="aiph np";const b=mk("button","font-size:14px;padding:6px 14px;border-radius:16px","📷 Remplir depuis une photo d’ancien dossier");b.type="button";b.dataset.aiph="1";const fi=mk("input");fi.type="file";fi.accept="image/*";fi.style.display="none";fi.dataset.aiphf="1";w.append(b,fi);
+  const t=m.querySelector(".bkbar");if(t)t.insertAdjacentElement("afterend",w);else m.insertBefore(w,m.firstChild);mark()};
+ const rm1=renderMain;renderMain=function(){const r=rm1.apply(this,arguments);try{bar()}catch(er){}return r};
+ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-aiph]");if(!b)return;e.preventDefault();b.parentNode.querySelector("[data-aiphf]").click()},true);
+ function modal(content){const old=document.getElementById("aiphm");if(old)old.remove();const w=mk("div","position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px");w.id="aiphm";const c=mk("div","background:var(--card,#fff);color:var(--tx,#111);max-width:560px;width:100%;max-height:92vh;overflow:auto;border-radius:12px;padding:16px;font-size:14px;line-height:1.45");w.appendChild(c);content(c,()=>w.remove());document.body.appendChild(w)}
+ function fire(el,v){el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}))}
+ async function apply(k,d,res){const miss=[],m=()=>document.getElementById("main");
+  for(const f of SCH[k]){const v=clean(f,(res.champs||{})[f.k]);const el=m().querySelector('[data-f="'+f.k+'"]:not([data-c])');
+   if(!el){continue}
+   if(v&&!el.value){fire(el,v);await new Promise(r=>setTimeout(r,60))}
+   if(f.req&&!(m().querySelector('[data-f="'+f.k+'"]:not([data-c])')||{}).value)miss.push(f.k)}
+  const cs=res.consultation||{},date=String(cs.date||"").trim(),mo=String(cs.motif||"").trim(),tr=String(cs.traitement||"").trim();
+  if(date||mo||tr){const id="c"+Date.now().toString(36);const c={id,date:/^\d{4}-\d{2}-\d{2}$/.test(date)?date:""};
+   if(k=="horse"){c.motif=[mo,tr&&"Traitement : "+tr].filter(Boolean).join("\n")}else{c.motif=mo;c.trait=tr}
+   c.ancien=true;d.consults.push(c);touch(k,d)}
+  window._aiMiss[d.id]=miss;renderMain();setTimeout(()=>{mark();const x=document.querySelector(".aimiss");if(x&&x.scrollIntoView)x.scrollIntoView({block:"center"})},100);return miss}
+ document.addEventListener("change",async e=>{const fi=e.target;if(!fi.dataset||!fi.dataset.aiphf)return;const file=fi.files&&fi.files[0];fi.value="";if(!file)return;const k=kind(),d=obj();if(!d||!SCH[k])return;
+  modal((c,close)=>{c.appendChild(mk("h3","margin:0 0 8px","📷 Lecture de la photo…"));c.appendChild(mk("p",null,"Claude lit le dossier. Cela prend quelques secondes."))});
+  try{const url=await shrinkW(file,1800);const txt=await askVision(k,url);const res=parseJ(txt);
+   modal((c,close)=>{c.appendChild(mk("h3","margin:0 0 8px","📷 Ce que Claude a lu"));
+    const ul=mk("ul","margin:4px 0 8px;padding-left:18px");let n=0;SCH[k].forEach(f=>{const v=clean(f,(res.champs||{})[f.k]);const ex=(document.querySelector('#main [data-f="'+f.k+'"]:not([data-c])')||{}).value;
+     const li=mk("li",null);li.appendChild(mk("b",null,f.l+" : "));if(v){li.appendChild(document.createTextNode(v+(ex&&ex!==v?"  (déjà rempli : « "+ex+" », je ne le change pas)":"")));n++}else{const sp=mk("span","color:#d33",ex?"déjà rempli":"non trouvé");li.appendChild(sp)}ul.appendChild(li)});c.appendChild(ul);
+    const cs=res.consultation||{};if(cs.date||cs.motif||cs.traitement){c.appendChild(mk("b",null,"Ancienne consultation (sera ajoutée) :"));c.appendChild(mk("div","white-space:pre-wrap;margin:2px 0 8px",[cs.date&&"Date : "+cs.date,cs.motif&&"Motif : "+cs.motif,cs.traitement&&"Traitement : "+cs.traitement].filter(Boolean).join("\n")))}
+    c.appendChild(mk("p","font-size:13px","Je ne remplis que les cases vides. Ce qui manque ensuite apparaît entouré en rouge. Relis avant de continuer."));
+    const ok=mk("button","font-size:14px;padding:6px 14px;margin-right:8px","✔ Remplir la fiche");ok.type="button";ok.className="pri";ok.onclick=async()=>{ok.disabled=true;ok.textContent="Remplissage…";const miss=await apply(k,d,res);close()};
+    const no=mk("button","font-size:14px;padding:6px 14px","Annuler");no.type="button";no.onclick=close;c.append(ok,no)})
+  }catch(er){modal((c,close)=>{c.appendChild(mk("h3","margin:0 0 8px","📷 Ça n’a pas marché"));
+    c.appendChild(mk("p",null,er&&er.nokey?"Il faut d’abord enregistrer ta clé Claude sur cet appareil (la même que pour le résumé avec le micro).":"Lecture impossible : "+((er&&(er.http||"")+" "+(er&&er.msg||er&&er.message||""))||"vérifie la connexion et la clé")+"."));
+    if(er&&er.nokey&&window.aiModal){const kb=mk("button","font-size:14px;padding:6px 14px;margin-right:8px","🔑 Enregistrer ma clé");kb.type="button";kb.onclick=()=>{close();window.aiModal()};c.appendChild(kb)}
+    const no=mk("button","font-size:14px;padding:6px 14px","Fermer");no.type="button";no.onclick=close;c.appendChild(no)})}},true);
+ try{bar()}catch(er){}
+})();
 </script>
 </body></html>
