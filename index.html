@@ -905,7 +905,7 @@ function agView(){try{document.body.classList.add("agph")}catch(er){}if(!agDay)a
    +'<p class="sm2" style="margin:6px 0 0">'+(r.leg!=null?'🚗 Trajet depuis '+(pj>=0?'l’étape précédente':'le cabinet')+' : <b>'+agDur(r.leg)+'</b>'+(r.dist!=null?' · '+Math.round(r.dist)+' km':'')+(r.real?' · <span style="color:var(--ac)">temps routier réel</span>':' · <span class="sm2">estimation</span>')+(x.legOk?' · <b style="color:var(--ac)">✔ intégré</b>':''):'🚗 Trajet inconnu (lieu non localisé)')+' <button type="button" data-ag-leg="'+id+'" style="font-size:12px">'+(r.leg!=null?'✔ Valider le trajet':'📍 Indiquer le lieu')+'</button></p>'
    +'<p style="margin:6px 0"><b>'+(r.arr!=null?(r.auto?"Arrivée estimée ":"Arrivée ")+agHm(r.arr)+" → fin "+agHm(r.end):"Heure d’arrivée à saisir")+'</b> · soins : '+agDur(r.dur)+(parts.length?' ('+esc(parts.join(", "))+')':"")+'</p>'+(r.over?'<p class="sm2" style="color:#c0392b;margin:2px 0">⚠ Arrivée avant la fin de l’écurie précédente + trajet (fin estimée '+agHm(r.prevEnd)+' + '+agDur(r.leg)+').</p>':"")
    +'<div class="inl" style="gap:6px;flex-wrap:wrap">'+gc+(agLoc(x)?'<a class="btn" target="_blank" rel="noopener" href="https://waze.com/ul?q='+encodeURIComponent(agLoc(x))+'&navigate=yes">🚗 Y aller avec Waze</a>':"")+'</div><input data-ag="note" data-id="'+id+'" placeholder="Note (facultatif)" value="'+esc(x.note||"")+'" style="width:100%;margin-top:6px"></div>'});
- h+='<p><button type="button" class="pri" data-ag-add>+ Ajouter une écurie ou un cheval</button> <button type="button" data-ag-pause>🍽 + Pause repas</button></p>';
+ h+=(window._agNew?agNewHtml():"")+'<p><button type="button" class="pri" data-ag-add>+ Ajouter une écurie ou un cheval</button> <button type="button" data-ag-pause>🍽 + Pause repas</button></p>';
  if(C.rows.some(r=>!r.pause))h+='<p style="margin:6px 0"><button type="button" class="pri" data-ag-valid style="background:#1e5ac8;border-color:#1e5ac8">✔ Valider la journée : adresses et temps de trajet</button><span id="agvmsg" class="sm2" style="display:block;margin-top:4px">'+esc(window._agvm||"")+'</span></p>';
   if(C.rows.length){const R=C.rows.filter(r=>!r.pause),nh=R.reduce((a,r)=>a+r.n,0),sd=R.reduce((a,r)=>a+r.dur,0),tr=R.reduce((a,r)=>a+(r.leg||0),0);h+='<div class="card"><b>Résumé du jour</b><p style="margin:4px 0">'+R.length+' écurie'+(R.length>1?"s":"")+' · '+nh+(nh>1?' chevaux':' cheval')+' · soins : '+agDur(sd)+' · trajets entre écuries et depuis le cabinet : environ '+agDur(tr)+(C.fin!=null?'<br>Fin de la dernière écurie : <b>'+agHm(C.fin)+'</b>'+(C.back!=null?' · retour au cabinet vers <b>'+agHm(C.fin+C.back)+'</b>':""):"")+'</p></div>'}
  {let ov='',t0=agToday();for(let k=0;k<15;k++){const dd=agShift(t0,k),L2=AG.filter(x=>x.date==dd&&!x.pause),wd=new Date(dd+'T12:00:00').getDay();if(!L2.length&&wd!=2&&wd!=4)continue;const nh=L2.reduce((a,x)=>a+Math.max(parseInt(x.nbch)||0,(x.horses||[]).length||(x.nbch?0:1)),0);ov+='<button type="button" data-ag-day="'+dd+'" style="margin:2px;'+(dd==agDay?'font-weight:700;outline:2px solid var(--ac,#2d7a5f)':'')+'">'+new Date(dd+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+(L2.length?' · '+L2.length+' écurie'+(L2.length>1?'s':'')+' · '+nh+' ch.':' · libre')+'</button>'}h=h.replace('<div id="agov" class="sm2" style="margin-top:8px"></div>','');window._agOv=ov}
@@ -935,7 +935,7 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
  if(t.dataset.agLeg){const x=AG.find(y=>y.id==t.dataset.agLeg);if(!x)return;const L=agList(agDay),r=agCalc(L).rows.find(q=>q.x===x);if(r&&r.leg!=null){x.legOk=true;agSave(x);renderMain();return}
   let v=null;try{v=prompt("Où se trouve ce lieu ? Tape la ville ou le code postal et la ville (ex. 82700 Montbartier).","")}catch(er){}if(!v)return;const p=(/\d{5}/.test(v)?agAddrPos(v):null)||TOWNS[tk(v)];if(!p){alert("Ville non trouvée. Essaie avec le code postal puis la ville.");return}x.pos=p;x.legOk=true;agSave(x);renderMain();return}
  if(t.hasAttribute("data-ag-pause")){const L=agList(agDay),x={id:"a"+Date.now().toString(36),date:agDay,ord:(L.length?L[L.length-1].ord:0)+1,pause:true,dur:"15",start:""};AG.push(x);agSave(x);renderMain();return}
- if(t.hasAttribute("data-ag-add")){const L=agList(agDay),x={id:"a"+Date.now().toString(36),date:agDay,ord:(L.length?L[L.length-1].ord:0)+1,who:"",ec:"",horses:[],nbch:"",chiens:"",humains:"",start:"",note:""};AG.push(x);agSave(x);renderMain();return}
+ if(t.hasAttribute("data-ag-add")){window._agNew=true;window._agNv={save:true};if(window.innerWidth<=760&&window._agToMain)window._agToMain();renderMain();setTimeout(()=>{const b=document.getElementById("agnew");if(b){if(b.scrollIntoView)b.scrollIntoView({block:"center"});const f=b.querySelector("input");if(f)f.focus()}},80);return}
  if(t.dataset.agDel){if(!confirm("Effacer cette écurie de la journée ?"))return;const id=t.dataset.agDel;AG=AG.filter(x=>x.id!=id);agGone[id]=Date.now();try{db.doc("agenda/"+id).delete()}catch(er){}renderMain();return}
  if(t.dataset.agUp||t.dataset.agDn){const id=t.dataset.agUp||t.dataset.agDn,L=agList(agDay),i=L.findIndex(x=>x.id==id),j=t.dataset.agUp?i-1:i+1;if(i<0||j<0||j>=L.length)return;const a=L[i],b=L[j],o=a.ord;a.ord=b.ord;b.ord=o;if(a.ord==b.ord)b.ord=a.ord+(t.dataset.agUp?1:-1);agSave(a);agSave(b);renderMain();return}
  if(t.dataset.agRmh){const[id,hid]=t.dataset.agRmh.split(":"),x=AG.find(y=>y.id==id);if(x){x.horses=(x.horses||[]).filter(q=>q!=hid);agSave(x);renderMain()}}});
@@ -1517,5 +1517,33 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-bk]");if(!b)return;e.preventDefault();e.stopPropagation();if((window._navN||0)>0)history.back()},true);
  try{add()}catch(er){}
 })();
+</script>
+<script>
+/* Encart « nouvelle écurie » dans l'agenda : écurie, propriétaire (contacts), téléphone, adresse */
+function agNewHtml(){const v=window._agNv||{},e=x=>esc(x||"");
+ return '<div class="card" id="agnew" style="margin:8px 0;border:2px solid var(--ac,#2d7a5f)"><b>➕ Nouvelle écurie ou nouveau lieu</b>'
+ +'<label class="sm2" style="display:block;margin-top:6px">Écurie ou lieu <input data-agn="who" list="agwho" placeholder="Nom de l’écurie (ou propriétaire, cheval…)" value="'+e(v.who)+'" style="width:100%"></label>'
+ +'<div class="inl" style="gap:8px;flex-wrap:wrap;margin-top:6px"><label class="sm2" style="flex:1;min-width:160px">Propriétaire <input data-agn="contact" list="contlist" placeholder="Nom : tape ou choisis dans tes contacts" value="'+e(v.contact)+'" style="width:100%"></label>'
+ +'<label class="sm2" style="flex:1;min-width:130px">Téléphone <input type="tel" inputmode="tel" data-agn="tel" placeholder="06 …" value="'+e(v.tel)+'" style="width:100%"></label></div>'
+ +'<label class="sm2" style="display:block;margin-top:6px">Adresse (facultatif) <input data-agn="addr" placeholder="ex. 12 chemin de la Ferme, 82700 Montbartier" value="'+e(v.addr)+'" style="width:100%"></label>'
+ +'<label class="sm2" style="display:block;margin-top:6px"><input type="checkbox" data-agn="save"'+(v.save===false?"":" checked")+'> Enregistrer cette écurie pour la retrouver ensuite</label>'
+ +'<p class="inl" style="margin:8px 0 0"><button type="button" class="pri" data-agn-ok>✔ Ajouter à la journée</button><button type="button" data-agn-no>Annuler</button></p></div>'}
+document.addEventListener("input",e=>{const el=e.target;if(!el.dataset||!el.dataset.agn)return;window._agNv=window._agNv||{};window._agNv[el.dataset.agn]=el.type=="checkbox"?el.checked:el.value});
+document.addEventListener("change",e=>{const el=e.target;if(!el.dataset||!el.dataset.agn)return;const nv=window._agNv=window._agNv||{};
+ if(el.type=="checkbox"){nv[el.dataset.agn]=el.checked;return}nv[el.dataset.agn]=el.value;
+ if(el.dataset.agn=="contact"){try{const ct=findCt(el.value);if(ct&&!ct.many){nv.contact=cn(ct);const c=document.querySelector('#agnew [data-agn="contact"]');if(c)c.value=nv.contact;if(ct.t&&!nv.tel){nv.tel=ct.t;const t=document.querySelector('#agnew [data-agn="tel"]');if(t)t.value=ct.t}}}catch(er){}}
+ if(el.dataset.agn=="who"){try{const q=nz(el.value),ec=D.ecurie.find(y=>nz(y.nom)==q);if(ec&&!nv.addr){nv.addr=[ec.adr,ec.ville].filter(Boolean).join(", ");const a=document.querySelector('#agnew [data-agn="addr"]');if(a)a.value=nv.addr}}catch(er){}}},true);
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-agn-ok],[data-agn-no]");if(!b||fin!="agenda")return;
+ if(b.hasAttribute("data-agn-no")){window._agNew=false;renderMain();return}
+ const nv=window._agNv||{},who=(nv.who||"").trim(),contact=(nv.contact||"").trim(),tel=(nv.tel||"").trim(),addr=(nv.addr||"").trim();
+ if(!who&&!contact){alert("Tape au moins le nom de l’écurie ou du propriétaire.");return}
+ const L=agList(agDay),x={id:"a"+Date.now().toString(36),date:agDay,ord:(L.length?L[L.length-1].ord:0)+1,who:who||contact,ec:"",horses:[],nbch:"",chiens:"",humains:"",start:"",note:""};
+ try{agResolve(x)}catch(er){}
+ if(!x.who)x.who=who||contact;x.contact=contact;x.tel=tel;x.telAuto=false;if(addr)x.addr=addr;
+ if(nv.save!==false&&who&&!x.ec&&!x.dog){const m=/\b(\d{5})\s+(.+)$/.exec(addr),en=nz(who);let ec=D.ecurie.find(y=>nz(y.nom)==en);
+  if(!ec){ec={id:"e"+Date.now().toString(36),nom:who,ville:m?m[1]+" "+m[2].trim():"",adr:m?addr.slice(0,m.index).replace(/[,\s]+$/,""):addr,notes:[contact&&"Propriétaire : "+contact,tel&&"Tél : "+tel].filter(Boolean).join(" – ")};D.ecurie.push(ec);try{touch("ecurie",ec)}catch(er){}}
+  x.ec=ec.id}
+ AG.push(x);agSave(x);window._agNew=false;renderMain();
+ setTimeout(()=>{const c=document.querySelector('[data-agcard="'+x.id+'"]');if(c&&c.scrollIntoView)c.scrollIntoView({block:"center"})},80)},true);
 </script>
 </body></html>
