@@ -49,7 +49,7 @@ body.pdfmode .app>aside,body.pdfmode .app>main{display:none}body.pdfmode #pa{dis
 @media print{.np{display:none}aside,button,.mic{display:none!important}.app{display:block}main{overflow:visible}.card{break-inside:avoid}}
 </style></head><body>
 <div class="app">
-<aside><div class="row" id="top"><button data-top="chien">🐕 Chiens</button><button data-top="cheval">🐴 Chevaux</button><button data-top="humain">👤 Humains</button><button id="gear" title="Réglages, sauvegarde, coordonnées bancaires…" aria-label="Réglages" style="flex:0 0 auto">⚙</button></div>
+<aside><div class="row" id="top"><button data-top="chien">🐕 Chiens</button><button data-top="cheval">🐴 Chevaux</button><button data-top="humain">👤 Humains</button><button id="memob" title="À faire (mémos)" aria-label="À faire" style="flex:0 0 auto">📝</button><button id="gear" title="Réglages, sauvegarde, coordonnées bancaires…" aria-label="Réglages" style="flex:0 0 auto">⚙</button></div>
 <div class="row" id="finnav"><button data-fin="pay">⚠ Impayés</button><button data-fin="rec">💶 Recettes</button><button data-fin="math">🏇 MATH®</button></div>
 <div class="row" id="subnav"><button data-sub="horse">Chevaux</button><button data-sub="client">Clients</button><button data-sub="ecurie">Écuries</button></div>
 <div class="row" id="hsubnav" style="display:none"><button data-hsub="adulte">Ostéo humaine</button><button data-hsub="ped">Pédiatrique</button></div>
@@ -351,6 +351,24 @@ document.addEventListener("click",e=>{const sv=e.target.closest&&e.target.closes
  if(mode=="l"){if(!sv._p){sv._p={x,y};sv.innerHTML=tgoInner(c,sv._p);return}c.lines=c.lines||[];if((sv._p.x-x)**2+(sv._p.y-y)**2>400)c.lines.push({x1:sv._p.x,y1:sv._p.y,x2:x,y2:y});sv._p=null}
  else if(mode=="r")tog("rouge");else if(mode.startsWith("a:"))tog("ann",{t:mode.slice(2)});else tog("tgo");
  sv.innerHTML=tgoInner(c);const t=document.getElementById("tgol_"+c.id);if(t)t.textContent=tgoTxt(c);const L=document.getElementById("lnl_"+c.id);if(L)L.innerHTML=lnList(c);const ph=document.getElementById("ph_"+c.id);if(ph)ph.textContent=phTxt(c);touch(k,d)});
+let MEMO=[],MEMOauto=false;
+const memoToday=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function memoBadge(){const b=document.getElementById("memob");if(!b)return;const n=MEMO.filter(m=>!m.done).length;b.textContent="📝"+(n?" "+n:"")}
+function memoList(){const L=document.getElementById("memol");if(!L)return;L.innerHTML="";const A=MEMO.filter(m=>!m.done).concat(MEMO.filter(m=>m.done));
+ if(!A.length){const e=document.createElement("p");e.className="sm2";e.textContent="Rien à faire pour le moment.";L.append(e)}
+ A.forEach(m=>{const r=document.createElement("div");r.style.cssText="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd,#ddd)";const c=document.createElement("input");c.type="checkbox";c.checked=!!m.done;c.dataset.memoDone=m.id;c.style.cssText="width:24px;height:24px;flex:0 0 auto";const t=document.createElement("span");t.textContent=m.t;t.style.cssText="flex:1;font-size:17px"+(m.done?";text-decoration:line-through;opacity:.55":"");const x=document.createElement("button");x.type="button";x.textContent="✕";x.title="Supprimer";x.dataset.memoDel=m.id;r.append(c,t,x);L.append(r)})}
+function memoClose(){const o=document.getElementById("memoov");if(o)o.remove()}
+function memoOpen(){if(document.getElementById("memoov"))return;const o=document.createElement("div");o.id="memoov";o.style.cssText="position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:14px";
+ o.innerHTML='<div style="background:var(--card,#fff);color:var(--tx,#23302b);border-radius:12px;max-width:520px;width:100%;max-height:85vh;overflow:auto;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.35)"><div style="display:flex;align-items:center;gap:8px"><b style="font-size:19px;flex:1">📝 À faire</b><button type="button" id="memox" style="font-size:16px">Fermer</button></div><div id="memol"></div><div style="display:flex;gap:6px;margin-top:10px"><input id="memoin" placeholder="Ex. : envoyer les factures à Equisud" style="flex:1;font-size:16px"><button type="button" class="pri" id="memoadd" style="font-size:16px">Ajouter</button></div></div>';
+ document.body.append(o);memoList()}
+function memoAdd(){const i=document.getElementById("memoin");if(!i)return;const t=i.value.trim();if(!t||!db)return;const id="m"+Date.now().toString(36);const m={id,t,done:false,t0:Date.now()};MEMO.push(m);i.value="";memoList();memoBadge();db.doc("memos/"+id).set(m).catch(()=>{});i.focus()}
+function memoStart(){try{db.collection("memos").onSnapshot(s=>{MEMO=s.docs.map(x=>x.data()).filter(Boolean).sort((a,b)=>(a.t0||0)-(b.t0||0));memoBadge();memoList();
+  if(!MEMOauto){MEMOauto=true;let last="";try{last=localStorage.getItem("memoJour")||""}catch(e){}if(MEMO.some(m=>!m.done)&&last!=memoToday()){try{localStorage.setItem("memoJour",memoToday())}catch(e){}memoOpen()}}},()=>{})}catch(e){}}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("#memob,#memox,#memoadd,[data-memo-del]");if(!t)return;
+ if(t.id=="memob"){memoOpen();return}if(t.id=="memox"){memoClose();return}if(t.id=="memoadd"){memoAdd();return}
+ const id=t.dataset.memoDel,m=MEMO.find(x=>x.id==id);if(!m)return;MEMO=MEMO.filter(x=>x.id!=id);memoList();memoBadge();try{db.doc("memos/"+id).delete()}catch(er){}});
+document.addEventListener("change",e=>{const c=e.target;if(!c.dataset||!c.dataset.memoDone)return;const m=MEMO.find(x=>x.id==c.dataset.memoDone);if(!m)return;m.done=c.checked;memoList();memoBadge();try{db.doc("memos/"+m.id).set(m)}catch(er){}});
+document.addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target&&e.target.id=="memoin"){e.preventDefault();memoAdd()}});
 function lesRefresh(cid){const d=obj();if(!d||kind()!="horse")return;const c=d.consults.find(x=>x.id==cid),sv=document.querySelector('svg[data-tgo="'+cid+'"]');if(c&&sv&&!sv._p)sv.innerHTML=tgoInner(c)}
 document.addEventListener("input",e=>{const el=e.target;if(el&&el.dataset&&el.dataset.rk&&el.dataset.c&&["d","g","m"].includes(el.dataset.s)){const cid=el.dataset.c;setTimeout(()=>lesRefresh(cid),0)}});
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-lesclr]");if(b){const cid=b.dataset.lesclr;setTimeout(()=>lesRefresh(cid),60)}
@@ -1084,6 +1102,7 @@ if(dict){dict.onFinal(({text})=>{if(tgt){const cl=cleanDict(text,tgt.value);if(!
  else document.body.classList.add("nomic");
  if(!db){st("Stockage indisponible : les données ne seront pas conservées");return}
  st("Chargement…");const to=setTimeout(()=>st("Chargement long…"),10000);
+ memoStart();
  db.collection("contacts").onSnapshot(s=>{CONT=[].concat(...s.docs.map(x=>(x.data()||{}).l||[])).filter(Boolean);updOwn()},()=>{});
  Object.keys(K).forEach(k=>db.collection(K[k]).onSnapshot(s=>{clearTimeout(to);const loc=D[k].filter(d=>pend.has(k+d.id));
   D[k]=s.docs.map(x=>x.data()).filter(Boolean).filter(d=>!pend.has(k+d.id)).map(d=>({consults:[],...JSON.parse(JSON.stringify(d))})).concat(loc);
