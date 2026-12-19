@@ -54,7 +54,7 @@ body.pdfmode .app>aside,body.pdfmode .app>main{display:none}body.pdfmode #pa{dis
 </style></head><body>
 <div class="app">
 <aside><div class="row" id="top"><button data-top="chien">🐕 Chiens</button><button data-top="cheval">🐴 Chevaux</button><button data-top="humain">👤 Humains</button><button id="memob" title="À faire (mémos)" aria-label="À faire" style="flex:0 0 auto">📝</button><button id="gear" title="Réglages, sauvegarde, coordonnées bancaires…" aria-label="Réglages" style="flex:0 0 auto">⚙</button></div>
-<div class="row" id="finnav"><button data-fin="pay">⚠ Impayés</button><button data-fin="rec">💶 Recettes</button><button data-fin="math">🏇 MATH®</button></div>
+<div class="row" id="finnav"><button data-fin="pay">⚠ Impayés</button><button data-fin="agenda">📅 Agenda</button><button data-fin="rec">💶 Recettes</button><button data-fin="math">🏇 MATH®</button></div>
 <div class="row" id="subnav"><button data-sub="horse">Chevaux</button><button data-sub="client">Clients</button><button data-sub="ecurie">Écuries</button></div>
 <div class="row" id="hsubnav" style="display:none"><button data-hsub="adulte">Ostéo humaine</button><button data-hsub="ped">Pédiatrique</button></div>
 <input id="q" type="search" placeholder="Rechercher : nom, propriétaire, écurie…"><select id="fe" style="display:none"></select><button class="pri" id="new">+ Nouveau</button><div id="list"></div><div id="tools"><div class="row"><b style="flex:1;align-self:center">⚙ Réglages et outils</b><button id="toolsx" class="pri">Fermer ✕</button></div><button id="expall" style="font-size:13px">📦 Exporter tous les dossiers (chevaux, chiens, humains)</button><label class="btn" id="imp" style="text-align:center;font-size:13px">📇 Importer mes contacts (.vcf ou .csv)<input type="file" id="impf" accept=".vcf,.csv,text/vcard,text/csv,text/x-vcard" multiple hidden></label><button id="ibset" style="font-size:13px">🏦 Coordonnées bancaires (factures)</button><button id="bkx" style="font-size:13px">💾 Sauvegarde complète (fichier)</button><label class="btn" id="bki" style="text-align:center;font-size:13px">📥 Restaurer une sauvegarde<input type="file" id="bkf" accept=".json,application/json" hidden></label><div id="st"></div></div></aside>
@@ -637,11 +637,70 @@ function updVetp(){const L=$("#vetsp");if(!L)return;const h=kind()=="horse"&&obj
  const all=PP.map(plab).concat(CC);if(keep&&!all.includes(keep))all.unshift(keep);
  L.replaceChildren(...all.map(x=>{const o=document.createElement("option");o.value=x;const i=near.indexOf(x.includes(" – ")&&CK2(x));return o}))}
 const CK2=x=>{const p=people().find(q=>plab(q)==x);return p?p.cl:x};
+
+/* ===== Agenda des tournées ===== */
+let AG=[],agDay=null;
+const agP=n=>String(n).padStart(2,"0");
+const agISO=t=>t.getFullYear()+"-"+agP(t.getMonth()+1)+"-"+agP(t.getDate());
+const agToday=()=>agISO(new Date());
+const agShift=(iso,n)=>{const t=new Date(iso+"T12:00:00");t.setDate(t.getDate()+n);return agISO(t)};
+const agNext=wd=>{const t=new Date();t.setHours(12,0,0,0);do t.setDate(t.getDate()+1);while(t.getDay()!=wd);return agISO(t)};
+const agFr=iso=>{try{return new Date(iso+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}catch(e){return iso}};
+const agHm=m=>{m=((Math.round(m)%1440)+1440)%1440;return agP(Math.floor(m/60))+":"+agP(m%60)};
+const agMin=s=>{const m=/^(\d{1,2}):(\d{2})$/.exec(s||"");return m?(+m[1])*60+(+m[2]):null};
+const agDur=m=>{const h=Math.floor(m/60),r=Math.round(m%60);return(h?h+" h":"")+(r?(h?" ":"")+r+" min":(h?"":"0 min"))};
+const agList=iso=>AG.filter(x=>x.date==iso).sort((a,b)=>(a.ord||0)-(b.ord||0));
+const agSave=x=>{try{db.doc("agenda/"+x.id).set(x)}catch(e){}};
+function agStart(){try{db.collection("agenda").onSnapshot(s=>{AG=s.docs.map(x=>x.data()).filter(Boolean);if(fin=="agenda"&&!(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)))renderMain()},()=>{})}catch(e){}}
+function agResolve(x){const v=nz((x.who||"").replace(/^🐴\s*/,"").trim());x.horses=x.horses||[];if(!v){x.ec="";return}
+ let e=D.ecurie.find(y=>nz(y.nom)==v);if(e){x.ec=e.id;return}
+ const h=D.horse.find(y=>nz(y.nom)==v);
+ if(h){const c=byId("client",h.cl),ee=byId("ecurie",h.ec||(c&&c.ec));x.ec=ee?ee.id:"";if(x.horses.indexOf(h.id)<0)x.horses.push(h.id);if(ee)x.who=ee.nom;else x.who="";return}
+ const t=STAB.find(y=>nz(y.nom)==v);if(t){e={id:"e"+Date.now().toString(36),nom:t.nom,ville:t.ville};D.ecurie.push(e);touch("ecurie",e);x.ec=e.id;x.who=e.nom;return}
+ x.ec=""}
+function agCalc(L){let pos=MONTB,end=null;const rows=[];
+ L.forEach(x=>{const e=x.ec?byId("ecurie",x.ec):null,p=ecPos(e),d=p&&pos?km(pos,p)*1.3:null,leg=d!=null?Math.round(d*60/55):null,nh=Math.max(parseInt(x.nbch)||0,(x.horses||[]).length),ch=parseInt(x.chiens)||0,hu=parseInt(x.humains)||0,unk=!nh&&!ch&&!hu,n=unk?1:nh,dur=40*n+30*ch+40*hu,man=agMin(x.start);
+  let arr=man,auto=false;if(arr==null&&end!=null&&leg!=null){arr=end+leg;auto=true}
+  rows.push({x,e,leg,dist:d,arr,dur,end:arr!=null?arr+dur:null,n,ch,hu,unk,auto,over:man!=null&&end!=null&&leg!=null&&man<end+leg,prevEnd:end});
+  if(arr!=null)end=arr+dur;if(p)pos=p});
+ const back=pos&&end!=null&&rows.length?Math.round(km(pos,MONTB)*1.3*60/55):null;return{rows,back,fin:end}}
+const agLoc=x=>{const e=x.ec?byId("ecurie",x.ec):null;return e?eq(e):(x.who||"")};
+function agView(){if(!agDay)agDay=agToday();const L=agList(agDay),C=agCalc(L),CAB="17 place du Centre Commercial 82710 Bressols";
+ const opts=D.ecurie.filter(e=>e.nom).map(e=>'<option value="'+esc(e.nom)+'" label="'+esc(e.ville||"écurie")+'"></option>').join("")+D.horse.filter(h=>h.nom).map(h=>{const c=byId("client",h.cl),e=byId("ecurie",h.ec||(c&&c.ec));return'<option value="'+esc(h.nom)+'" label="'+esc("cheval"+(e?" · "+e.nom:""))+'"></option>'}).join("")+STAB.filter(t=>!D.ecurie.some(e=>nz(e.nom)==nz(t.nom))).map(t=>'<option value="'+esc(t.nom)+'" label="'+esc(t.ville)+'"></option>').join("");
+ let h='<div class="card"><h3>📅 Agenda des tournées</h3><p class="sm2">Ajoute les arrêts du jour : une écurie ou le nom d’un cheval, et le nombre de chevaux (même approximatif). Je compte 40 min par cheval, 30 min par chien, 40 min par humain. Le trajet est estimé d’après la position de l’écurie (départ du cabinet à Bressols).</p><datalist id="agwho">'+opts+'</datalist><div class="inl" style="flex-wrap:wrap;gap:6px"><button type="button" data-ag-go="-1">◀</button><input type="date" data-ag-date value="'+agDay+'" style="width:auto"><button type="button" data-ag-go="1">▶</button><button type="button" data-ag-nx="2">Prochain mardi</button><button type="button" data-ag-nx="4">Prochain jeudi</button></div><p style="margin:8px 0"><b>'+esc(agFr(agDay))+'</b></p></div>';
+ C.rows.forEach((r,i)=>{const x=r.x,e=r.e,id=x.id;
+  const prevLoc=i?agLoc(C.rows[i-1].x):CAB;
+  if(r.leg!=null)h+='<p class="sm2" style="margin:2px 0 2px 10px">🚗 environ <b>'+agDur(r.leg)+'</b> (≈ '+Math.round(r.dist)+' km) '+(i?"depuis l’arrêt précédent":"depuis le cabinet")+' · <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(prevLoc)+'&destination='+encodeURIComponent(agLoc(x))+'">itinéraire exact</a></p>';
+  else if(x.who||x.ec)h+='<p class="sm2" style="margin:2px 0 2px 10px">🚗 trajet inconnu : renseigne la ville de l’écurie · <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(prevLoc)+'&destination='+encodeURIComponent(agLoc(x))+'">voir sur Google Maps</a></p>';
+  const chips=(x.horses||[]).map(hid=>{const hh=byId("horse",hid);return hh?'<span class="inl" style="gap:2px;border:1px solid var(--bd);border-radius:12px;padding:1px 8px">🐴 '+esc(hh.nom||"cheval")+' <button type="button" data-ag-rmh="'+id+':'+hid+'" style="padding:0 4px">✕</button></span>':""}).join(" ");
+  const parts=[];if(r.n)parts.push(r.n+(r.n>1?" chevaux":" cheval")+(r.unk?" (nombre inconnu, compté 1)":""));if(r.ch)parts.push(r.ch+" chien"+(r.ch>1?"s":""));if(r.hu)parts.push(r.hu+" humain"+(r.hu>1?"s":""));
+  let gc="";if(r.arr!=null){const ds=agDay.replace(/-/g,""),t1=ds+"T"+agHm(r.arr).replace(":","")+"00",t2=ds+"T"+agHm(r.end).replace(":","")+"00",nm=(e?e.nom:x.who)||"Tournée";gc='<a class="btn" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent("Écurie "+nm+" – "+parts.join(", "))+"&dates="+t1+"/"+t2+"&details="+encodeURIComponent(parts.join(", ")+(x.note?"\n"+x.note:"")+((x.horses||[]).length?"\nChevaux : "+(x.horses||[]).map(q=>(byId("horse",q)||{}).nom).filter(Boolean).join(", "):""))+"&location="+encodeURIComponent(agLoc(x))+'&ctz=Europe/Paris">📅 Ajouter à Google Agenda</a>'}else gc='<span class="sm2">Saisis une heure d’arrivée pour l’ajouter à Google Agenda.</span>';
+  h+='<div class="card" style="margin:6px 0"><div class="inl" style="gap:6px;flex-wrap:wrap"><b>Arrêt '+(i+1)+'</b><input data-ag="who" data-id="'+id+'" list="agwho" placeholder="Écurie ou nom d’un cheval" value="'+esc(x.who||"")+'" style="flex:1;min-width:200px"><button type="button" data-ag-up="'+id+'"'+(i?"":" disabled")+'>↑</button><button type="button" data-ag-dn="'+id+'"'+(i<C.rows.length-1?"":" disabled")+'>↓</button><button type="button" data-ag-del="'+id+'">✕</button></div>'+(chips?'<div class="inl" style="gap:6px;flex-wrap:wrap;margin-top:4px">'+chips+'</div>':"")
+   +'<div class="inl" style="gap:10px;flex-wrap:wrap;margin-top:6px"><label class="sm2">Chevaux <input type="number" min="0" data-ag="nbch" data-id="'+id+'" placeholder="?" value="'+esc(x.nbch||"")+'" style="width:72px"></label><label class="sm2">Chiens <input type="number" min="0" data-ag="chiens" data-id="'+id+'" value="'+esc(x.chiens||"")+'" style="width:72px"></label><label class="sm2">Humains <input type="number" min="0" data-ag="humains" data-id="'+id+'" value="'+esc(x.humains||"")+'" style="width:72px"></label><label class="sm2">Arrivée <input type="time" data-ag="start" data-id="'+id+'" value="'+esc(x.start||"")+'" style="width:auto"></label></div>'
+   +'<p style="margin:6px 0"><b>'+(r.arr!=null?(r.auto?"Arrivée estimée ":"Arrivée ")+agHm(r.arr)+" → fin "+agHm(r.end):"Heure d’arrivée à saisir")+'</b> · soins : '+agDur(r.dur)+(parts.length?' ('+esc(parts.join(", "))+')':"")+'</p>'+(r.over?'<p class="sm2" style="color:#c0392b;margin:2px 0">⚠ Arrivée avant la fin de l’arrêt précédent + trajet (fin estimée '+agHm(r.prevEnd)+' + '+agDur(r.leg)+').</p>':"")
+   +'<div class="inl" style="gap:6px;flex-wrap:wrap">'+gc+'</div><input data-ag="note" data-id="'+id+'" placeholder="Note (facultatif)" value="'+esc(x.note||"")+'" style="width:100%;margin-top:6px"></div>'});
+ h+='<p><button type="button" class="pri" data-ag-add>+ Ajouter un arrêt</button></p>';
+ if(C.rows.length){const nh=C.rows.reduce((a,r)=>a+r.n,0),sd=C.rows.reduce((a,r)=>a+r.dur,0),tr=C.rows.reduce((a,r)=>a+(r.leg||0),0);h+='<div class="card"><b>Résumé du jour</b><p style="margin:4px 0">'+C.rows.length+' arrêt'+(C.rows.length>1?"s":"")+' · '+nh+(nh>1?' chevaux':' cheval')+' · soins : '+agDur(sd)+' · trajets entre arrêts et depuis le cabinet : environ '+agDur(tr)+(C.fin!=null?'<br>Fin du dernier arrêt : <b>'+agHm(C.fin)+'</b>'+(C.back!=null?' · retour au cabinet vers <b>'+agHm(C.fin+C.back)+'</b>':""):"")+'</p></div>'}
+ return h}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-ag-go],[data-ag-nx],[data-ag-add],[data-ag-del],[data-ag-up],[data-ag-dn],[data-ag-rmh]");if(!t||fin!="agenda")return;
+ if(t.dataset.agGo){agDay=agShift(agDay||agToday(),+t.dataset.agGo);renderMain();return}
+ if(t.dataset.agNx){agDay=agNext(+t.dataset.agNx);renderMain();return}
+ if(t.hasAttribute("data-ag-add")){const L=agList(agDay),x={id:"a"+Date.now().toString(36),date:agDay,ord:(L.length?L[L.length-1].ord:0)+1,who:"",ec:"",horses:[],nbch:"",chiens:"",humains:"",start:"",note:""};AG.push(x);agSave(x);renderMain();return}
+ if(t.dataset.agDel){if(!confirm("Supprimer cet arrêt ?"))return;const id=t.dataset.agDel;AG=AG.filter(x=>x.id!=id);try{db.doc("agenda/"+id).delete()}catch(er){}renderMain();return}
+ if(t.dataset.agUp||t.dataset.agDn){const id=t.dataset.agUp||t.dataset.agDn,L=agList(agDay),i=L.findIndex(x=>x.id==id),j=t.dataset.agUp?i-1:i+1;if(i<0||j<0||j>=L.length)return;const a=L[i],b=L[j],o=a.ord;a.ord=b.ord;b.ord=o;if(a.ord==b.ord)b.ord=a.ord+(t.dataset.agUp?1:-1);agSave(a);agSave(b);renderMain();return}
+ if(t.dataset.agRmh){const[id,hid]=t.dataset.agRmh.split(":"),x=AG.find(y=>y.id==id);if(x){x.horses=(x.horses||[]).filter(q=>q!=hid);agSave(x);renderMain()}}});
+document.addEventListener("change",e=>{const el=e.target;if(fin!="agenda"||!el.dataset)return;
+ if(el.dataset.agDate!==undefined){if(el.value){agDay=el.value;renderMain()}return}
+ const f=el.dataset.ag;if(!f)return;const x=AG.find(y=>y.id==el.dataset.id);if(!x)return;x[f]=el.value;if(f=="who")agResolve(x);agSave(x);renderMain()});
+/* ===== Provenance : pourcentages ===== */
+function provStats(){const c={};let n=0;D.dog.forEach(d=>{const v=(d.prov||"").trim();if(v){c[v]=(c[v]||0)+1;n++}});if(!n)return"";return"Sur "+n+" chien"+(n>1?"s":"")+" : "+Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+" "+Math.round(v*100/n)+" %").join(" · ")}
+function updProvStat(){document.querySelectorAll(".provstat").forEach(d=>{d.textContent=provStats()})}
+document.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.f=="prov")setTimeout(updProvStat,200)});
 const GRAVE=["Cancer","Tumeur cancéreuse opérée","Mélanome","Lymphome","Tumeur mammaire","Ostéosarcome","Masse ou nodule à surveiller","Chimiothérapie en cours"];
 const dogAl=d=>(d.autre||"").split("\n").filter(x=>x.indexOf("⚠")==0).map(x=>x.replace(/^⚠\s*/,"").replace(/\s*:\s*$/,"").trim()).filter(Boolean);
 document.addEventListener("input",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.f=="autre"&&kind()=="dog"){t.classList.toggle("alertred",t.value.indexOf("⚠")>=0);setTimeout(()=>{try{head()}catch(er){}},80)}});
 const MEDS=["Anti-inflammatoire (AINS)","Corticoïde (cortisone)","Traitement respiratoire (bronchodilatateur, corticoïde inhalé, mucolytique)","Antibiotique","Antalgique","Protecteur gastrique (ulcères)","Vermifuge / antiparasitaire","Chondroprotecteur / complément articulaire","Myorelaxant","Sédatif / calmant","Traitement hormonal","Vaccin","Autre"];
-function addDrops(m){if(kind()=="dog")m.querySelectorAll('textarea[data-f="autre"]').forEach(ta=>{if(ta.dataset.dd)return;ta.dataset.dd=1;ta.classList.toggle("alertred",ta.value.indexOf("⚠")>=0);const sel=document.createElement("select");sel.className="drop";sel.append(new Option("▾ Signaler en rouge (cancer, tumeur…)",""));GRAVE.forEach(x=>sel.append(new Option(x,x)));sel.onchange=()=>{if(!sel.value)return;ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,"")+"\n":"")+"⚠ "+sel.value;ta.dispatchEvent(new Event("input",{bubbles:true}));sel.value=""};ta.insertAdjacentElement("afterend",sel)});
+function addDrops(m){if(kind()=="dog")m.querySelectorAll('[data-f="prov"]').forEach(sl=>{if(sl.dataset.ps)return;sl.dataset.ps=1;const d=document.createElement("div");d.className="sm2 provstat";d.style.cssText="margin-top:3px;font-weight:700";sl.insertAdjacentElement("afterend",d);d.textContent=provStats()});if(kind()=="dog")m.querySelectorAll('textarea[data-f="autre"]').forEach(ta=>{if(ta.dataset.dd)return;ta.dataset.dd=1;ta.classList.toggle("alertred",ta.value.indexOf("⚠")>=0);const sel=document.createElement("select");sel.className="drop";sel.append(new Option("▾ Signaler en rouge (cancer, tumeur…)",""));GRAVE.forEach(x=>sel.append(new Option(x,x)));sel.onchange=()=>{if(!sel.value)return;ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,"")+"\n":"")+"⚠ "+sel.value;ta.dispatchEvent(new Event("input",{bubbles:true}));sel.value=""};ta.insertAdjacentElement("afterend",sel)});
  m.querySelectorAll('textarea[data-f="meds"]').forEach(ta=>{if(ta.dataset.dd)return;ta.dataset.dd=1;const sel=document.createElement("select");sel.className="drop";sel.append(new Option("▾ Ajouter un type de médicament",""));MEDS.forEach(x=>sel.append(new Option(x,x)));sel.onchange=()=>{if(!sel.value)return;ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,"")+"\n":"")+sel.value+" : ";ta.focus();ta.dispatchEvent(new Event("input",{bubbles:true}));sel.value=""};ta.insertAdjacentElement("afterend",sel)});m.querySelectorAll('input[data-f="vet"],input[data-f="clinique"],input[data-f="ecin"]').forEach(inp=>{if(inp.dataset.c)return;const lid=inp.getAttribute("list"),sel=document.createElement("select");sel.className="drop";
   const fillSel=()=>{const L=document.getElementById(lid);sel.replaceChildren(new Option("▾ Choisir dans la liste"+(inp.dataset.f=="vet"?" (≤ 50 km de l’écurie)":inp.dataset.f=="clinique"?" (≤ 50 km de Bressols)":""),""));if(L)[...L.options].forEach(o=>sel.append(new Option(o.value+(o.label&&o.label!=o.value?" — "+o.label:""),o.value)))};
   fillSel();sel.addEventListener("pointerdown",fillSel);sel.addEventListener("focus",fillSel);
@@ -1016,7 +1075,7 @@ async function pinGate(){return true;if(Date.now()-PINT<9e5)return true;if(Date.
    return true}
   PINF++;st("Code incorrect");if(PINF>=5){PINL=Date.now()+30000;PINF=0;st("Trop d’essais : réessaie dans 30 secondes");return false}}}
 document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("button");if(!b)return;
- if(b.dataset.fin){e.stopPropagation();if(await pinGate()){fin=b.dataset.fin;cur=null;$("#q").value="";mathSub();renderSide();renderMain()}return}
+ if(b.dataset.fin){e.stopPropagation();if(b.dataset.fin=="agenda"||await pinGate()){fin=b.dataset.fin;cur=null;$("#q").value="";mathSub();renderSide();renderMain()}return}
  if(b.dataset.sub=="pay"){fin="";if(Date.now()-PINT<9e5)return;if(b._pk){b._pk=0;return}e.stopPropagation();if(await pinGate()){b._pk=1;b.click()}return}
  if(b.dataset.top||b.dataset.hsub||b.dataset.sub||b.dataset.go)fin=""},true);
 const fnm=(d)=>[(d.nom||"").toUpperCase(),d.pre].filter(Boolean).join(" ");
@@ -1029,7 +1088,7 @@ let RY=new Date().getFullYear(),RM="";
 const tot=a=>Math.round(a.reduce((s,x)=>s+x.amt,0)*100)/100;
 const yOpts=ys=>ys.map(y=>'<option'+(y==RY?" selected":"")+'>'+y+'</option>').join("");
 const mOpts='<option value="">Toute l’année</option>';
-function finView(){if(fin=="math")return mathView();if(fin=="pay")return payView();
+function finView(){if(fin=="agenda")return agView();if(fin=="math")return mathView();if(fin=="pay")return payView();
  const R=recRows(),ys=[...new Set(R.map(x=>x.date.slice(0,4)).filter(Boolean).concat([String(new Date().getFullYear())]))].sort().reverse();
  if(!ys.includes(String(RY)))RY=+ys[0];
  const A=R.filter(x=>x.date.slice(0,4)==String(RY)),F=A.filter(x=>!RM||x.date.slice(5,7)==RM),modes=[...S.pm,"Non précisé"];
@@ -1077,7 +1136,7 @@ function mathPost(){const t=document.getElementById("mtt"),l=document.getElement
 
 
 /* ===== sauvegarde / restauration complète ===== */
-const BKC=["dogs","horses","clients","ecuries","vets","humans","peds","contacts","photos","math","settings"];
+const BKC=["dogs","horses","clients","ecuries","vets","humans","peds","contacts","photos","math","memos","agenda","settings"];
 async function bkExport(b){if(!db){st("Stockage indisponible");return}b.disabled=true;try{const out={app:"fiches-osteo",date:new Date().toISOString(),c:{}};
  for(const c of BKC){st("Sauvegarde : "+c+"…");const s=await db.collection(c).get();out.c[c]=s.docs.map(x=>({id:x.id||(x.data()||{}).id,data:x.data()}))}
  const dl=await claude.use("downloads");if(!dl){st("Enregistrement impossible ici");return}
@@ -1134,7 +1193,7 @@ if(dict){dict.onFinal(({text})=>{if(tgt){const cl=cleanDict(text,tgt.value);if(!
  else document.body.classList.add("nomic");
  if(!db){st("Stockage indisponible : les données ne seront pas conservées");return}
  st("Chargement…");const to=setTimeout(()=>st("Chargement long…"),10000);
- memoStart();
+ memoStart();agStart();
  db.collection("contacts").onSnapshot(s=>{CONT=[].concat(...s.docs.map(x=>(x.data()||{}).l||[])).filter(Boolean);updOwn()},()=>{});
  Object.keys(K).forEach(k=>db.collection(K[k]).onSnapshot(s=>{clearTimeout(to);const loc=D[k].filter(d=>pend.has(k+d.id));
   D[k]=s.docs.map(x=>x.data()).filter(Boolean).filter(d=>!pend.has(k+d.id)).map(d=>({consults:[],...JSON.parse(JSON.stringify(d))})).concat(loc);
