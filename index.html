@@ -283,7 +283,7 @@ function genReport(h,c){const cl=byId("client",h.cl)||{},ec=byId("ecurie",cl.ec)
  T.push(P.join("\n"));
  T.push(B("PROCHAINE CONSULTATION")," * "+(c.proch?"À revoir dans "+c.proch:autoProch(c).t.startsWith("6")?"Contrôle dans "+autoProch(c).t:"À revoir dans "+autoProch(c).t)+".");
  T.push(B("TARIFICATION ET MODE DE RÈGLEMENT"),"TOTAL À RÉGLER : "+(c.tarif?c.tarif:"........")+" EURO"+(c.esp?" (en espèces)":""),"TVA NON APPLICABLE (ARTICLE 293 B DU CGI)",IBANV,"DOCUMENT À CONSERVER ET À PRÉSENTER LORS DE LA PROCHAINE CONSULTATION","",
- "En savoir plus sur l'enrênement MATH® : https://enrenement-math.com/fr","Pour les vidéos d'utilisation : https://www.instagram.com/math_therapeutic_system?igsh=MTRrdG03MjA2YTlmdg==","\" Longer et étirer autrement \"","E.P.C.C. Formation à l’étirement postural du cheval et du cavalier : https://www.formation-osteo-equin.fr","3 formations : ●Maréchaux - Coachs - Cavaliers● ✅️","\"Apprenez à détecter les douleurs de votre cheval par un bilan orthopédique ostéopathique.\"");
+ "En savoir plus sur l'enrênement MATH® : https://enrenement-math.com/fr","Pour les vidéos d'utilisation : https://www.instagram.com/math_therapeutic_system?igsh=MTRrdG03MjA2YTlmdg==","\" Longer et étirer autrement \"","E.P.C.C. Formation à l’étirement postural du cheval et du cavalier : https://www.formation-osteo-epcc.com/","3 formations : ●Maréchaux - Coachs - Cavaliers● ✅️","\"Apprenez à détecter les douleurs de votre cheval par un bilan orthopédique ostéopathique.\"");
  return T.flat().join("\n").replace(/MATH(?!®)/g,"MATH®")}
 
 const eh=t=>t.replace(/[&<>]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[m]));
