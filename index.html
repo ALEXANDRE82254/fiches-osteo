@@ -780,6 +780,12 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
  if(b.dataset.inddel){const[cid,key]=b.dataset.inddel.split(":"),c=d.consults.find(x=>x.id==cid),row=document.querySelector('[data-ind="'+cid+':'+key+'"]');if(!c||!row)return;
   row.querySelectorAll("input,select").forEach(x=>{if(x.type=="checkbox"){if(x.checked)x.click()}else if(x.value){x.value="";x.dispatchEvent(new Event("input",{bubbles:true}));x.dispatchEvent(new Event("change",{bubbles:true}))}});
   c.ind=(c.ind||[]).filter(k=>k!=key);row.style.display="none";touch("horse",d)}});
+const FITSEL='textarea[data-f="chir"],textarea[data-f="meds"],textarea[data-f="med"],textarea[data-f="autre"],textarea[data-f="obs"]';
+const fitTa=t=>{if(!t||!t.scrollHeight)return;t.style.minHeight="0";t.style.overflow="hidden";t.style.height="auto";t.style.height=Math.max(t.scrollHeight+2,34)+"px"};
+const fitAll=()=>{try{document.querySelectorAll(FITSEL).forEach(fitTa)}catch(e){}};
+document.addEventListener("input",e=>{if(e.target&&e.target.matches&&e.target.matches(FITSEL))fitTa(e.target)});
+document.addEventListener("click",()=>setTimeout(fitAll,60));
+let fitRaf=0;try{new MutationObserver(()=>{cancelAnimationFrame(fitRaf);fitRaf=requestAnimationFrame(fitAll)}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 window.aiAuto=function(t){if(!t||t.tagName!="TEXTAREA"||!t.dataset||!t.dataset.c)return;if((t.value||"").trim().length<25)return;if(!gk()&&!(window.claude&&window.claude.use))return;cur=t;const b=ensureBtn();t.insertAdjacentElement("afterend",b);b._auto=true;b.click()};
 document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-ai]");if(!b)return;
  if(b.dataset.ai=="set"){modal();return}
