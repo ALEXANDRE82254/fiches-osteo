@@ -319,12 +319,13 @@ const LC=(()=>{const o={atm:[170,95],c0:[196,70],c1:[208,80],c2:[219,92],c3:[233
 const TGOP={mcp:{lbl:"TGO antérieurs : métacarpo-phalangiennes + P1/P2",x:360,y:470,s:"GD",keys:["mcp","p12a"],name:"Métacarpo-phalangiennes et P1/P2 antérieures"},
  gar:{lbl:"TGO garrot",x:364,y:151,keys:["t4","t5","t6","t7"],name:"Garrot (T4 à T7)"},
  mtp:{lbl:"TGO postérieurs : métatarso-phalangiennes + P1/P2",x:740,y:480,s:"GD",keys:["mtp","p12p"],name:"Métatarso-phalangiennes et P1/P2 postérieures"}};
+const lesDot=m=>'<circle cx="'+m.x+'" cy="'+m.y+'" r="9" fill="#e07b00" stroke="#fff" stroke-width="2.5"/><path d="M'+(m.x-4.5)+' '+m.y+' l3.2 3.4 l6 -6.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
 const lesMarks=c=>{const out=[],cov=new Set();(c.tgo||[]).forEach(m=>{(m.keys||keysFor(m,nearRg(m.x,m.y),"tgo")).forEach(k=>cov.add(k))});
- Object.keys(c.les||{}).forEach(k=>{const r=c.les[k],p=LC[k];if(!p||!r||cov.has(k))return;const d=!!r.d,g=!!r.g;if(!(d||g||r.m))return;ANN["L_"+k]=ANN["L_"+k]||["","#c0551a",rl(k),rl(k)];out.push({x:p[0],y:p[1],t:"L_"+k,s:d&&g?"GD":d?"D":g?"G":""})});return out};
+ Object.keys(c.les||{}).forEach(k=>{const r=c.les[k],p=LC[k];if(!p||!r||cov.has(k))return;const d=!!r.d,g=!!r.g;if(!(d||g||r.m))return;out.push({x:p[0],y:p[1],k:k})});return out};
 function presetTick(c,m,on){(m.keys||[]).forEach(k=>{c.les=c.les||{};const r=c.les[k]=c.les[k]||{},v=VT.test(k);if(v)r.m=on;else{r.d=on;r.g=on}
   const set=(s,val)=>{const i=document.querySelector('input[data-rk="'+k+'"][data-s="'+s+'"][data-c="'+c.id+'"]');if(i)i.checked=val};if(v)set("m",on);else{set("d",on);set("g",on)}
   if(!on&&!r.o&&!r.d&&!r.g&&!r.m)delete c.les[k]})}
-const marksSvg=c=>(c.tgo||[]).map(tgoCirc).join("")+(c.rouge||[]).map(rgCirc).join("")+(c.lines||[]).map(lnSvg).join("")+annAll((c.ann||[]).concat(lesMarks(c)));
+const marksSvg=c=>(c.tgo||[]).map(tgoCirc).join("")+(c.rouge||[]).map(rgCirc).join("")+(c.lines||[]).map(lnSvg).join("")+lesMarks(c).map(lesDot).join("")+annAll(c.ann);
 const tgoInner=(c,pend)=>'<image href="'+HORSE+'" width="820" height="548"/>'+marksSvg(c)+(pend?'<circle cx="'+pend.x+'" cy="'+pend.y+'" r="9" fill="#d35400"/>':"");
 const lnMean=l=>{const pel=(x,y)=>x>500&&x<720&&y<245,ing=(x,y)=>x>540&&x<720&&y>=255&&y<420;
  if((pel(l.x1,l.y1)&&ing(l.x2,l.y2))||(pel(l.x2,l.y2)&&ing(l.x1,l.y1)))return{k:"cast",t:"adhérence de castration (du bassin à la région testiculaire)"};
