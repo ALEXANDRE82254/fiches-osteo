@@ -673,11 +673,11 @@ function elevFill(){let dl=document.getElementById("elevc");if(!dl){dl=document.
 const RACEC={};
 async function racePhoto(k,d){if(k!="dog"&&k!="horse")return;const cs=document.querySelector(".compsel");if(!cs)return;const blk=cs.parentElement;let rb=document.getElementById("racebox");if(!rb){rb=document.createElement("div");rb.id="racebox";rb.style.cssText="flex:none;margin-left:10px;text-align:center;font-size:10px;max-width:100px;align-self:flex-start;margin-top:-6px";blk.insertAdjacentElement("afterend",rb)}
  const r=(d.race||"").trim();if(!r||/croisé|sans race|autre|non précis/i.test(r)){rb.innerHTML="";rb.dataset.k="";return}
- const key=k+":"+r;if(rb.dataset.k==key)return;rb.dataset.k=key;rb.innerHTML="";let v=RACEC[key];
+ const key=k+":"+r;if(rb.dataset.k==key)return;rb.dataset.k=key;const ph='<div style="height:66px;width:66px;border-radius:8px;background:#eef2ef;display:flex;align-items:center;justify-content:center;font-size:34px;margin:0 auto">'+(k=="dog"?"🐕":"🐴")+'</div><div class="sm2" style="font-size:10px;line-height:1.1;font-weight:700">'+esc(r)+'</div>';rb.innerHTML=ph;let v=RACEC[key];
  if(v===undefined){try{v=JSON.parse(localStorage.getItem("racePh:"+key)||"null")}catch(e){v=null}}
  if(!v){try{const q=r.replace(/\s*\(.*\)/,"")+(k=="dog"?" chien":" cheval");const j=await(await fetch("https://fr.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent(q)+"&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=240&format=json&origin=*")).json();const pg=j.query&&Object.values(j.query.pages)[0];v=pg&&pg.thumbnail?{src:pg.thumbnail.source,t:pg.title}:{none:1};try{localStorage.setItem("racePh:"+key,JSON.stringify(v))}catch(e){}}catch(e){return}}
  RACEC[key]=v;if(rb.dataset.k!=key||!v||v.none||!/^https:\/\//.test(v.src||""))return;
- rb.innerHTML='<img src="'+esc(v.src)+'" alt="'+esc(r)+'" style="height:66px;max-width:96px;object-fit:cover;border-radius:8px;display:block;margin:0 auto"><div class="sm2" style="font-size:10px;line-height:1.1">'+esc(r)+'</div>'}
+ const im=new Image();im.onload=()=>{if(rb.dataset.k==key){rb.innerHTML='<img src="'+esc(v.src)+'" alt="'+esc(r)+'" style="height:66px;max-width:96px;object-fit:cover;border-radius:8px;display:block;margin:0 auto"><div class="sm2" style="font-size:10px;line-height:1.1;font-weight:700">'+esc(r)+'</div>'}};im.src=v.src}
 document.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.f=="race")setTimeout(head,60);if(e.target.dataset&&e.target.dataset.f=="elev")setTimeout(elevFill,300)});
 /* clé IA pour le résumé des dictées dans l'appli installée */
 let SMPclaude=false;
