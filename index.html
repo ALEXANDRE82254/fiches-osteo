@@ -1728,7 +1728,7 @@ window.addEventListener("resize",()=>{try{if(innerWidth>760)document.body.classL
  const isInv=h=>/FACTURE D’ÉTIOPATHIE|CONSULTATION D’OSTÉOPATHIE le/.test(h||"");
  function dbDoc(){try{return typeof db!="undefined"&&db&&db.doc?db.doc("settings/signature"):null}catch(e){return null}}
  function put(){const pt=document.getElementById("pt");if(!pt)return;pt.querySelectorAll("[data-sig]").forEach(x=>x.remove());const im=gs();if(!im||!isInv(pt.innerHTML))return;
-  const root=pt.firstElementChild||pt,w=document.createElement("div");w.dataset.sig="1";w.style.cssText="margin:30px 0 0;text-align:right;page-break-inside:avoid";
+  const root=pt.firstElementChild||pt,w=document.createElement("div");w.dataset.sig="1";w.style.cssText="margin:auto 0 0;padding-top:30px;text-align:right;page-break-inside:avoid";root.style.cssText+=";display:flex;flex-direction:column;min-height:1000px;box-sizing:border-box";
   const i=document.createElement("img");i.src=im;i.alt="Signature";i.style.cssText="height:75px;max-width:260px";const t=document.createElement("div");t.style.cssText="font-size:11px;color:#444";t.textContent="Alexandre Le Guillanton";w.append(i,t);root.appendChild(w)}
  const op=openPdf;openPdf=function(){const r=op.apply(this,arguments);try{put()}catch(e){}return r};
  function modal(){const old=document.getElementById("sigmod");if(old)old.remove();
@@ -1753,7 +1753,7 @@ window.addEventListener("resize",()=>{try{if(innerWidth>760)document.body.classL
  window.sigModal=modal;
  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-sigbtn]");if(b){e.preventDefault();modal()}},true);
  function addBtns(){const pa=document.querySelector("#pa .np"),pm=document.getElementById("pmsg");if(pa&&pm&&!pa.querySelector("[data-sigbtn]")){const x=document.createElement("button");x.type="button";x.dataset.sigbtn="1";x.textContent="✍ Signature";pa.insertBefore(x,pm)}
-  const tl=document.getElementById("tools"),ai=document.getElementById("aiset");if(tl&&ai&&!tl.querySelector("[data-sigbtn]")){const x=document.createElement("button");x.type="button";x.dataset.sigbtn="1";x.style.fontSize="13px";x.textContent="✍ Ma signature (factures)";ai.insertAdjacentElement("beforebegin",x)}}
+  const tl=document.getElementById("tools"),ai=document.getElementById("aiset");if(tl&&ai&&!tl.querySelector("[data-sigbtn]")){const x=document.createElement("button");x.type="button";x.dataset.sigbtn="1";x.style.fontSize="13px";x.textContent="✍ Entrer ma signature pour la facture";ai.insertAdjacentElement("beforebegin",x)}}
  addBtns();
  /* récupère la signature enregistrée sur un autre appareil */
  setTimeout(()=>{try{const d=dbDoc();if(d&&!gs())d.get().then(s=>{const v=s&&s.exists&&s.data&&s.data()&&s.data().img;if(v){ss(v);put()}}).catch(()=>{})}catch(e){}},2500);
