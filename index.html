@@ -876,7 +876,7 @@ function agCalc(L){let pos=MONTB,end=null;const rows=[];
 const agSel=(id,v)=>{let o='<option value="">--:--</option>',seen=!v;for(let m=480;m<=1140;m+=15){const t=agHm(m);if(t==v)seen=true;o+='<option value="'+t+'"'+(t==v?" selected":"")+'>'+t.replace(":","h")+'</option>'}if(!seen)o+='<option value="'+esc(v)+'" selected>'+esc(v)+'</option>';return'<select data-ag="start" data-id="'+id+'" style="width:auto">'+o+'</select>'};
 const agLoc=x=>{const e=x.ec?byId("ecurie",x.ec):null;return e?eq(e):(x.addr||x.who||"")};
 const agAddrPos=a=>{const m=/\b\d{5}\s+([^,\n]+)/.exec(a||"");return m?(TOWNS[tk(m[1])]||null):null};
-function agTL(C){const R=C.rows.filter(r=>r.arr!=null);const hint=R.length?"":'<p class="sm2">Choisis l’heure d’arrivée de la première écurie : elle se place ici, et les suivantes s’enchaînent.</p>';
+function agTL(C){const R=C.rows.filter(r=>r.arr!=null);const hint="";
  let a0=480,a1=1200;R.forEach(r=>{const st=r.arr-(r.leg||0);if(st<a0)a0=Math.floor(st/60)*60;if(r.end>a1)a1=Math.ceil(r.end/60)*60});const sc=.62,H=(a1-a0)*sc;
  let h='<div style="position:relative;height:'+H+'px;margin:8px 0 8px 46px;border-left:2px solid var(--bd,#bbb);background:repeating-linear-gradient(to bottom,transparent 0,transparent '+(60*sc-1)+'px,var(--bd,#ccc) '+(60*sc-1)+'px,var(--bd,#ccc) '+(60*sc)+'px)">';
  for(let m=a0;m<=a1;m+=60)h+='<div class="sm2" style="position:absolute;left:-46px;top:'+((m-a0)*sc-7)+'px;width:40px;text-align:right">'+agP(m/60)+'h</div>';
@@ -1565,10 +1565,10 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 /* Encart « nouvelle écurie » dans l'agenda : écurie, propriétaire (contacts), téléphone, adresse */
 function agNewHtml(){const v=window._agNv||{},e=x=>esc(x||"");
  return '<div class="card" id="agnew" style="margin:8px 0;border:2px solid var(--ac,#2d7a5f)"><b>➕ Nouvelle écurie ou nouveau lieu</b>'
- +'<label class="sm2" style="display:block;margin-top:6px">Écurie ou lieu <input data-agn="who" list="agwho" placeholder="Nom de l’écurie (ou propriétaire, cheval…)" value="'+e(v.who)+'" style="width:100%"></label>'
+ +'<label class="sm2" style="display:block;margin-top:6px">Écurie ou lieu <input data-agn="who" list="agwho" placeholder="Nom de l’écurie (ou propriétaire, cheval…)" value="'+e(v.who)+'" style="width:100%"></label><p style="margin:4px 0 0"><button type="button" data-agn-ec style="font-size:13px">🏠 Choisir dans mes écuries</button></p>'
  +'<div class="inl" style="gap:8px;flex-wrap:wrap;margin-top:6px"><label class="sm2" style="flex:1;min-width:160px">Propriétaire <input data-agn="contact" list="contlist" placeholder="Nom : tape ou choisis dans tes contacts" value="'+e(v.contact)+'" style="width:100%"></label>'
  +'<label class="sm2" style="flex:1;min-width:130px">Téléphone <input type="tel" inputmode="tel" data-agn="tel" placeholder="06 …" value="'+e(v.tel)+'" style="width:100%"></label></div>'
- +'<label class="sm2" style="display:block;margin-top:6px">Adresse (facultatif) <input data-agn="addr" placeholder="ex. 12 chemin de la Ferme, 82700 Montbartier" value="'+e(v.addr)+'" style="width:100%"></label>'
+ +'<p style="margin:4px 0 0"><button type="button" data-agn-ct style="font-size:13px">📇 Choisir dans mes contacts</button></p><label class="sm2" style="display:block;margin-top:6px">Adresse (facultatif) <input data-agn="addr" placeholder="ex. 12 chemin de la Ferme, 82700 Montbartier" value="'+e(v.addr)+'" style="width:100%"></label>'
  +'<label class="sm2" style="display:block;margin-top:6px"><input type="checkbox" data-agn="save"'+(v.save===false?"":" checked")+'> Enregistrer cette écurie pour la retrouver ensuite</label>'
  +'<p class="inl" style="margin:8px 0 0"><button type="button" class="pri" data-agn-ok>✔ Ajouter à la journée</button><button type="button" data-agn-no>Annuler</button></p></div>'}
 document.addEventListener("input",e=>{const el=e.target;if(!el.dataset||!el.dataset.agn)return;window._agNv=window._agNv||{};window._agNv[el.dataset.agn]=el.type=="checkbox"?el.checked:el.value});
@@ -1586,7 +1586,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
  if(nv.save!==false&&who&&!x.ec&&!x.dog){const m=/\b(\d{5})\s+(.+)$/.exec(addr),en=nz(who);let ec=D.ecurie.find(y=>nz(y.nom)==en);
   if(!ec){ec={id:"e"+Date.now().toString(36),nom:who,ville:m?m[1]+" "+m[2].trim():"",adr:m?addr.slice(0,m.index).replace(/[,\s]+$/,""):addr,notes:[contact&&"Propriétaire : "+contact,tel&&"Tél : "+tel].filter(Boolean).join(" – ")};D.ecurie.push(ec);try{touch("ecurie",ec)}catch(er){}}
   x.ec=ec.id}
- AG.push(x);agSave(x);window._agNew=false;renderMain();
+ AG.push(x);agSave(x);window._agNew=false;try{const f=agList(agDay).find(y=>!y.pause);if(f&&agMin(f.start)==null){f.start="09:00";agSave(f)}}catch(er){}renderMain();
  setTimeout(()=>{const c=document.querySelector('[data-agcard="'+x.id+'"]');if(c&&c.scrollIntoView)c.scrollIntoView({block:"center"})},80)},true);
 </script>
 <script>
@@ -1706,7 +1706,7 @@ window.addEventListener("resize",()=>{try{if(innerWidth>760)document.body.classL
 })();
 (function(){
  const telCtOn=()=>{try{return !!(navigator.contacts&&navigator.contacts.select)&&localStorage.getItem("telCt")!="0"}catch(e){return false}};
-function pickOwner(cb){const old=document.getElementById("ctpick2");if(old)old.remove();
+window.pickOwner=pickOwner;function pickOwner(cb){const old=document.getElementById("ctpick2");if(old)old.remove();
   const ov=document.createElement("div");ov.id="ctpick2";ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99990;display:flex;align-items:flex-start;justify-content:center;padding:12px";
   const bx=document.createElement("div");bx.style.cssText="background:var(--card,#fff);color:var(--tx,#111);width:100%;max-width:520px;max-height:90vh;display:flex;flex-direction:column;border-radius:12px;padding:12px;gap:8px";
   const h=document.createElement("b");h.textContent="📇 Choisir dans mes contacts";
@@ -1877,5 +1877,13 @@ document.addEventListener("change",async e=>{if(e.target.id!="mt_stripe")return;
   if(wa)wa.style.display=isM&&mob?"":"none";if(mail)mail.style.display=isM&&!c.email?"none":""}catch(e){}return r}})();
 
 document.addEventListener("click",e=>{if(e.target.id=="pback")setTimeout(()=>{try{if(fin=="math")mathPost()}catch(er){}},80)});
+
+/* ===== Agenda : choisir dans mes contacts / mes écuries (nouvelle écurie du jour) ===== */
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-agn-ct],[data-agn-ec]");if(!t||fin!="agenda")return;
+ const nv=window._agNv=window._agNv||{};
+ if(t.hasAttribute("data-agn-ct")){pickOwner(x=>{nv.contact=cn(x);if(x.t)nv.tel=x.t;keepScroll(renderMain);st("Contact repris : "+cn(x))});return}
+ const L=D.ecurie.slice().sort((a,b)=>String(a.nom||"").localeCompare(String(b.nom||""),"fr")),o=boxEl('<h3 style="margin-top:0">Mes écuries</h3><input id="agecq" placeholder="Chercher…" style="width:100%"><div id="agecl" style="max-height:50vh;overflow:auto;margin:8px 0;text-align:left"></div><button id="agecno">Annuler</button>'),q=o.querySelector("#agecq"),ls=o.querySelector("#agecl");
+ const draw=()=>{const v=nz(q.value);ls.replaceChildren();L.filter(x=>!v||nz([x.nom,x.ville].join(" ")).includes(v)).forEach(x=>{const b=document.createElement("button");b.type="button";b.style.cssText="display:block;width:100%;text-align:left;margin:3px 0";b.textContent=x.nom+(x.ville?" · "+x.ville:"");b.onclick=()=>{o.remove();nv.who=x.nom;keepScroll(renderMain)};ls.append(b)});if(!ls.children.length)ls.textContent="Aucune écurie trouvée : tape son nom dans la case."};
+ q.oninput=draw;draw();o.querySelector("#agecno").onclick=()=>o.remove()});
 </script>
 </body></html>
