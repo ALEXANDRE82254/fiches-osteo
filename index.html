@@ -752,9 +752,14 @@ let btn=null,box=null,cur=null;window.aiModal=()=>modal();window.aiKey=gk;
 function ensureBtn(){if(btn)return btn;btn=mk("button",BTN,"✨ Corriger / résumer");btn.type="button";btn.dataset.ai="go";return btn}
 document.addEventListener("focusin",e=>{const t=e.target;if(!t||t.tagName!="TEXTAREA"||!t.dataset||!t.dataset.c)return;cur=t;if(box){box.remove();box=null}const b=ensureBtn();t.insertAdjacentElement("afterend",b)});
 function showBox(res){if(box)box.remove();box=mk("div","border:2px solid #6b46c1;border-radius:8px;padding:8px;margin:6px 0;background:var(--card);font-size:13px");
- const add=(lab,txt,key)=>{box.appendChild(mk("b","display:block;margin-top:4px",lab));const ed=mk("textarea","width:100%;box-sizing:border-box;margin:2px 0 4px;font:inherit;min-height:60px;resize:vertical;white-space:pre-wrap");ed.value=txt||"";ed.rows=Math.min(12,Math.max(3,(txt||"").split("\n").length+1));box.appendChild(ed);if(txt){const x=mk("button",BTN,(res.q?"J’ai vérifié les points : remplacer mon texte par ":"Remplacer mon texte par ")+key);x.type="button";x.onclick=()=>{cur.value=ed.value;cur.dispatchEvent(new Event("input",{bubbles:true}));cur.dispatchEvent(new Event("change",{bubbles:true}));box.remove();box=null};box.appendChild(x)}};
- if(res.q){const w=mk("div","background:#fff3cd;color:#664d03;border:2px solid #e0a800;border-radius:8px;padding:6px 8px;margin:2px 0 6px;white-space:pre-wrap");w.appendChild(mk("b",null,"❓ Un doute sur les points, à vérifier avant de valider :"));w.appendChild(mk("div","margin-top:3px",res.q));w.appendChild(mk("div","margin-top:3px;font-size:12px","Corrige directement dans les cases ci-dessous (elles sont modifiables), puis valide."));box.appendChild(w)}
+ const add=(lab,txt,key)=>{box.appendChild(mk("b","display:block;margin-top:4px",lab));const ed=mk("textarea","width:100%;box-sizing:border-box;margin:2px 0 4px;font:inherit;min-height:60px;resize:vertical;white-space:pre-wrap");ed.value=txt||"";ed.rows=Math.min(12,Math.max(3,(txt||"").split("\n").length+1));box.appendChild(ed);if(txt){const x=mk("button",BTN,(res.q?"✔ J’ai vérifié les points : valider ":"✔ Valider : remplacer mon texte par ")+key);x.type="button";x.onclick=()=>{cur.value=ed.value;cur.dispatchEvent(new Event("input",{bubbles:true}));cur.dispatchEvent(new Event("change",{bubbles:true}));box.remove();box=null};box.appendChild(x)}};
+ if(res.q){const w=mk("div","background:#fff3cd;color:#664d03;border:2px solid #e0a800;border-radius:8px;padding:6px 8px;margin:2px 0 6px;white-space:pre-wrap");w.appendChild(mk("b",null,"❓ Un doute sur les points, à vérifier avant de valider :"));w.appendChild(mk("div","margin-top:3px",res.q));w.appendChild(mk("div","margin-top:3px;font-size:12px","Réponds dans la case « Ta réponse » en bas (micro ou clavier), puis touche « Envoyer à Claude ». Tu peux aussi modifier directement les cases."));
+box.appendChild(w)}
  add("Texte corrigé",res.c,"le texte corrigé");add("L'essentiel",res.e,"l'essentiel");
+
+ {const w=mk("div","margin-top:8px;border-top:1px solid #999;padding-top:6px");const lb=document.createElement("label");lb.style.cssText="display:block";const sp=mk("span","font-size:12px;font-weight:600",res.q?"Ta réponse ":"Une correction à demander ? ");const mc=mk("button","font-size:13px;padding:2px 8px;margin-left:6px","🎤");mc.type="button";mc.className="mic";mc.title="Dicter";sp.appendChild(mc);lb.appendChild(sp);
+  const an=mk("textarea","width:100%;box-sizing:border-box;margin-top:3px;font:inherit;min-height:44px");an.rows=2;an.placeholder=res.q?"Ex. : oui c’est V40, et le deuxième point est VB34":"Ex. : mets L4 à la place de L5, et ajoute la sensibilité 2+";lb.appendChild(an);w.appendChild(lb);
+  const sd=mk("button",BTN,"↻ Envoyer à Claude");sd.type="button";sd.onclick=async()=>{const a=an.value.trim();if(!a){an.focus();return}sd.disabled=true;sd.textContent="✨ Claude corrige…";try{const r=await ask("TEXTE DICTÉ ORIGINAL :\n"+(res.o||res.c)+"\n\nTON TEXTE CORRIGÉ PRÉCÉDENT :\n"+res.c+(res.q?"\n\nTES QUESTIONS :\n"+res.q:"")+"\n\nRÉPONSE / CORRECTION DU PRATICIEN :\n"+a+"\n\nRefais CORRIGE et ESSENTIEL en tenant compte de ce que dit le praticien (c’est lui qui a raison). S’il reste un doute, garde DOUTES avec la seule question restante ; sinon n’écris pas DOUTES.");const pr=parse(r);pr.o=res.o||res.c;showBox(pr)}catch(er){sd.disabled=false;sd.textContent="↻ Envoyer à Claude";alert("Ça n’a pas marché. Vérifie ta connexion et ta clé dans ⚙ Réglages.")}};w.appendChild(sd);box.appendChild(w)}
  const f=mk("button",BTN,"Fermer");f.type="button";f.onclick=()=>{box.remove();box=null};box.appendChild(f);btn.insertAdjacentElement("afterend",box)}
 function modal(){const old=document.getElementById("aimod");if(old)old.remove();
  const w=mk("div","position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px");w.id="aimod";
@@ -799,7 +804,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.c
  if(b.dataset.ai=="set"){modal();return}
  if(b.dataset.ai=="go"&&cur){const txt=cur.value.trim();if(!txt){b.textContent="✨ Écris ou dicte d'abord un texte";setTimeout(()=>b.textContent="✨ Corriger / résumer",2500);return}
   const au=b._auto;b._auto=false;b.disabled=true;b.textContent="✨ Claude réfléchit…";
-  try{const r=await ask(txt);showBox(parse(r))}catch(er){if(au){b.disabled=false;b.textContent="✨ Résumé indisponible, toucher pour réessayer";return}if(er.nokey)modal();else alert("Ça n'a pas marché ("+(er.http||"réseau")+"). Vérifie ta connexion et ta clé dans ⚙ Réglages.")}
+  try{const r=await ask(txt),pr=parse(r);pr.o=txt;showBox(pr)}catch(er){if(au){b.disabled=false;b.textContent="✨ Résumé indisponible, toucher pour réessayer";return}if(er.nokey)modal();else alert("Ça n'a pas marché ("+(er.http||"réseau")+"). Vérifie ta connexion et ta clé dans ⚙ Réglages.")}
   b.disabled=false;b.textContent="✨ Corriger / résumer"}});
 })();
 
@@ -1735,10 +1740,10 @@ window.addEventListener("resize",()=>{try{if(innerWidth>760)document.body.classL
 /* ===== Signature électronique sur les factures ===== */
 (function(){
  const LS="sigImg",gs=()=>{try{return localStorage.getItem(LS)||""}catch(e){return""}},ss=v=>{try{v?localStorage.setItem(LS,v):localStorage.removeItem(LS)}catch(e){}};
- const isInv=h=>/FACTURE D’ÉTIOPATHIE|CONSULTATION D’OSTÉOPATHIE le/.test(h||"");
+ const isInv=h=>/FACTURE D’ÉTIOPATHIE|CONSULTATION D’OSTÉOPATHIE le|Facture \/ Compte-rendu|Fattura \/ Resoconto|TOTAL À RÉGLER|data-factn="Facture-/.test(h||"");
  function dbDoc(){try{return typeof db!="undefined"&&db&&db.doc?db.doc("settings/signature"):null}catch(e){return null}}
  function put(){const pt=document.getElementById("pt");if(!pt)return;pt.querySelectorAll("[data-sig]").forEach(x=>x.remove());const im=gs();if(!im||!isInv(pt.innerHTML))return;
-  const root=pt.firstElementChild||pt,w=document.createElement("div");w.dataset.sig="1";w.style.cssText="margin:auto 0 0;padding-top:30px;text-align:right;page-break-inside:avoid";root.style.cssText+=";display:flex;flex-direction:column;min-height:1000px;box-sizing:border-box";
+  const root=pt.firstElementChild||pt,w=document.createElement("div"),pg=/data-factn="Facture-/.test(pt.innerHTML);w.dataset.sig="1";w.style.cssText=(pg?"margin:auto 0 0;":"margin:30px 0 0;")+"padding-top:30px;text-align:right;page-break-inside:avoid";if(pg)root.style.cssText+=";display:flex;flex-direction:column;min-height:1000px;box-sizing:border-box";
   const i=document.createElement("img");i.src=im;i.alt="Signature";i.style.cssText="height:75px;max-width:260px";const t=document.createElement("div");t.style.cssText="font-size:11px;color:#444";t.textContent="Alexandre Le Guillanton";w.append(i,t);root.appendChild(w)}
  const op=openPdf;openPdf=function(){const r=op.apply(this,arguments);try{put()}catch(e){}return r};
  function modal(){const old=document.getElementById("sigmod");if(old)old.remove();
@@ -1765,6 +1770,7 @@ window.addEventListener("resize",()=>{try{if(innerWidth>760)document.body.classL
  function addBtns(){const pa=document.querySelector("#pa .np"),pm=document.getElementById("pmsg");if(pa&&pm&&!pa.querySelector("[data-sigbtn]")){const x=document.createElement("button");x.type="button";x.dataset.sigbtn="1";x.textContent="✍ Signature";pa.insertBefore(x,pm)}
   const tl=document.getElementById("tools"),ai=document.getElementById("aiset");if(tl&&ai&&!tl.querySelector("[data-sigbtn]")){const x=document.createElement("button");x.type="button";x.dataset.sigbtn="1";x.style.fontSize="13px";x.textContent="✍ Entrer ma signature pour la facture";ai.insertAdjacentElement("beforebegin",x)}}
  addBtns();
+ try{const pt0=document.getElementById("pt"),ob=new MutationObserver(()=>{if(pt0.querySelector("[data-sig]")&&gs())return;try{put()}catch(e){}ob.takeRecords()});ob.observe(pt0,{childList:true})}catch(e){}
  /* récupère la signature enregistrée sur un autre appareil */
  setTimeout(()=>{try{const d=dbDoc();if(d&&!gs())d.get().then(s=>{const v=s&&s.exists&&s.data&&s.data()&&s.data().img;if(v){ss(v);put()}}).catch(()=>{})}catch(e){}},2500);
 })();
