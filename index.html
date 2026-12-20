@@ -1174,9 +1174,9 @@ function pedAnt(d){return'<div class="card"><details data-fd="'+d.id+'_h"'+(FOPE
  +'<div class="inl hrow"><b class="sm2">Poids :</b>'+hsf("poids","—",HPOIDS)+'<b class="sm2">Taille :</b>'+hsf("taille","—",HTAILLE)+'<b class="sm2">Reprise de la maman :</b><input type="date" data-f="rep_m"></div>'
  +'<b class="hh">Médecin pédiatre</b><div class="inl hrow">'+htf("ped_m","Pédiatre : tape le début du nom")+'</div>'
  +'<div class="grid">'+fld(["vacc","Vaccins","a",0,6,2])+fld(["divers","Divers","a",0,6,3])+'</div></details></div>'}
-const LOGES=["Feu","Bois","Eau","Métal","Terre","Feu ministre (maître du cœur)"],POULS=["Haut","Bas","Important","Faible","Filant","Tendu","Glissant","Rugueux","Rapide","Lent","Irrégulier"];
+const LOGES=["Feu","Bois","Eau","Métal","Terre","Feu ministre"],POULS=["Haut","Bas","Important","Faible","Filant","Tendu","Glissant","Rugueux","Rapide","Lent","Irrégulier"];
 function acuMig(id){try{const o=obj(),c=o&&(o.consults||[]).find(x=>x.id==id);if(c&&(c.ac1||c.ac2||c.ac3)){c.ac_t=[c.ac_t,c.ac1,c.ac2,c.ac3].filter(Boolean).join(", ");c.ac1=c.ac2=c.ac3=""}}catch(e){}return""}
-function acuBlock(id){return'<div class="inl hrow"><b class="sm2">Bilan des pouls</b>'+[1,2,3].map(n=>hsf("pl"+n+"_l","Loge…",LOGES,id)+hsf("pl"+n+"_q","Pouls…",POULS,id)).join("")+'</div>'
+function acuBlock(id){return'<div class="inl hrow pls"><b class="sm2">Bilan des pouls</b>'+[1,2,3].map(n=>hsf("pl"+n+"_l","Loge…",LOGES,id)+hsf("pl"+n+"_q","Pouls…",POULS,id)).join("")+'</div>'
  +acuMig(id)+'<div class="grid">'+fld(["ac_t","Traitement acupuncture (points) — dicte avec le micro","a",0,6,2],id)+'</div>'}
 function nextRow(id){return'<div class="inl hrow nxr"><b class="sm2">À faire</b>'+htf("next","À faire à la prochaine séance (3 mots)",id,"220px")+'<b class="sm2">Revoir</b>'+hsf("revoir","—",["1 semaine","2 semaines","3 semaines","4 semaines","1 mois","2 mois","3 mois","6 mois"],id)+'</div>'}
 function jarRow(id){return'<div class="inl hrow"><b class="sm2">Dejarnette</b>'+hsf("dj_k","—",["1","2","3"],id)+hsf("dj_c","Côté…",["Gauche","Droite"],id)+hsf("dj_r","Réduction…",["1 cm","1,5 cm","2 cm"],id)+hsf("dj_p","Alignement…",["Aligné","Décalage des appuis","Vrille de bassin","Penché à gauche","Penché à droite","Vrille antérieure d’épaule gauche","Vrille antérieure d’épaule droite"],id)+htf("dj_n","Précisions",id)+'</div><div class="sm2" data-djs style="margin:0 0 6px"></div>'}
@@ -1735,7 +1735,7 @@ window.addEventListener("resize",()=>{try{if(innerWidth>760)document.body.classL
   try{const r=db&&db.doc(K[kk]+"/"+id).delete();if(r&&r.then)r.then(()=>st("Fiche supprimée"),()=>st("Erreur de suppression"));else st("Fiche supprimée")}catch(er){st("Erreur de suppression")}},true);
  const rl0=renderList;renderList=function(){const r=rl0.apply(this,arguments);decorate();return r};decorate();
 })();
-(function(){const c=document.createElement("style");c.textContent='.nxr select[data-f="revoir"]{width:auto;max-width:98px;flex:none}.nxr input{min-width:0}';document.head.appendChild(c)})();
+(function(){const c=document.createElement("style");c.textContent='.nxr select[data-f="revoir"]{width:auto;max-width:98px;flex:none}.nxr input{min-width:0}.pls{flex-wrap:nowrap!important;gap:4px!important}.pls b{flex:none;white-space:nowrap}.pls select{flex:1 1 0!important;min-width:0!important;width:auto!important;max-width:none!important;font-size:12px!important;padding:3px 2px!important;text-overflow:ellipsis}';document.head.appendChild(c)})();
 
 /* ===== Signature électronique sur les factures ===== */
 (function(){
