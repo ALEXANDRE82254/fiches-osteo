@@ -1754,8 +1754,15 @@ function pickOwner(cb){const old=document.getElementById("ctpick2");if(old)old.r
  const isInv=h=>/FACTURE D’ÉTIOPATHIE|CONSULTATION D’OSTÉOPATHIE le|Facture \/ Compte-rendu|Fattura \/ Resoconto|TOTAL À RÉGLER|data-factn="Facture-/.test(h||"");
  function dbDoc(){try{return typeof db!="undefined"&&db&&db.doc?db.doc("settings/signature"):null}catch(e){return null}}
  function put(){const pt=document.getElementById("pt");if(!pt)return;pt.querySelectorAll("[data-sig]").forEach(x=>x.remove());const im=gs();if(!im||!isInv(pt.innerHTML))return;
-  const root=pt.firstElementChild||pt,w=document.createElement("div"),pg=/data-factn="Facture-/.test(pt.innerHTML);w.dataset.sig="1";w.style.cssText=(pg?"margin:auto 0 0;":"margin:30px 0 0;")+"padding-top:30px;text-align:right;page-break-inside:avoid";if(pg)root.style.cssText+=";display:flex;flex-direction:column;min-height:1000px;box-sizing:border-box";
-  const i=document.createElement("img");i.src=im;i.alt="Signature";i.style.cssText="height:75px;max-width:260px";const t=document.createElement("div");t.style.cssText="font-size:11px;color:#444";t.textContent="Alexandre Le Guillanton";w.append(i,t);root.appendChild(w)}
+  const pg=/data-factn="Facture-/.test(pt.innerHTML),root=pg?(pt.firstElementChild||pt):pt,w=document.createElement("div");w.dataset.sig="1";w.style.cssText=(pg?"margin:auto 0 0;":"margin:30px 0 0;")+"padding-top:30px;text-align:right;page-break-inside:avoid";if(pg)root.style.cssText+=";display:flex;flex-direction:column;min-height:1000px;box-sizing:border-box";
+  const i=document.createElement("img");i.src=im;i.alt="Signature";i.style.cssText="height:75px;max-width:260px";const t=document.createElement("div");t.style.cssText="font-size:11px;color:#444";t.textContent="Alexandre Le Guillanton";w.append(i,t);
+  if(pg){root.appendChild(w);return}
+  /* compte-rendu : signature juste après le bloc tarification (avant l’encart de communication) */
+  const ps=[...pt.querySelectorAll("p,div,h2")].filter(x=>!x.querySelector("p,h2")),pick=re=>ps.filter(x=>re.test(x.textContent));
+  let an=pick(/DOCUMENT À CONSERVER|DOCUMENTO DA CONSERVARE/i);if(!an.length)an=pick(/IBAN [A-Z]{2}\d/);if(!an.length)an=pick(/TOTAL À RÉGLER|TOTALE DA/i);
+  w.style.cssText="margin:14px 0 0;padding-top:14px;text-align:right;page-break-inside:avoid";
+  if(!an.length){pt.appendChild(w);return}
+  an.forEach((x,n)=>{const c=n?w.cloneNode(true):w;let ref=x;while(ref.parentElement&&ref.parentElement!==pt&&!/pg/.test(ref.parentElement.className||""))ref=ref.parentElement;ref.insertAdjacentElement("afterend",c)})}
  const op=openPdf;openPdf=function(){const r=op.apply(this,arguments);try{put()}catch(e){}return r};
  function modal(){const old=document.getElementById("sigmod");if(old)old.remove();
   const o=document.createElement("div");o.id="sigmod";o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:10px";
