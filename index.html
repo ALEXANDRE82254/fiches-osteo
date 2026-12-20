@@ -568,7 +568,8 @@ document.addEventListener("change",e=>{const el=e.target;if(el.dataset&&el.datas
  if(el.dataset&&el.dataset.f=="tel"&&!el.dataset.c&&kind()=="dog"&&/[a-z]/i.test(el.value)){const d=obj(),ct=findCt(el.value);const ap=x=>{d.tel=x.t;el.value=x.t;touch("dog",d);st("Téléphone de « "+cn(x)+" » repris : "+x.t)};if(d&&ct&&ct.many)pickCt(ct.list,ap);else if(d&&ct)ap(ct);else st("Aucun contact trouvé");return}
  if(el.id=="cs"){const d=obj(),v=nz(el.value);const ct=CONT.find(x=>nz(cn(x))==v||nz([x.p,x.n].filter(Boolean).join(" "))==v);if(d&&ct)applyContact(d,ct);else if(el.value)st("Contact introuvable dans la liste importée");return}if(el.dataset.f=="own"){ownChange(el);return}if(el.dataset.f=="vet"){vetChange(el);return}if(el.dataset.f!="ecin")return;const d=obj();if(!d)return;const v=el.value.trim();
  if(!v)d.ec="";else{let x=D.ecurie.find(y=>nz(y.nom)==nz(v));if(!x){const t=STAB.find(y=>nz(y.nom)==nz(v));x={id:"e"+Date.now().toString(36),nom:t?t.nom:v,ville:t?t.ville:"",lat:t&&t.lat,lon:t&&t.lon};D.ecurie.push(x);touch("ecurie",x)}d.ec=x.id}
- touch(kind(),d);if(kind()=="horse")renderMain()});
+ touch(kind(),d);if(kind()=="horse")keepScroll(renderMain)});
+function keepScroll(fn){const m=document.getElementById("main"),y=window.scrollY||document.documentElement.scrollTop||0,my=m?m.scrollTop:0,ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.f;fn();const back=()=>{try{window.scrollTo(0,y);const m2=document.getElementById("main");if(m2)m2.scrollTop=my}catch(e){}};back();setTimeout(back,0);setTimeout(back,120)}
 function ownChange(el,forced){const d=obj();if(!d||kind()!="horse")return;const v=el.value.trim();
  if(!v)d.cl="";else{const nv=nz(v);let m=D.client.filter(c=>[cname(c),[c.pp,c.nom].filter(Boolean).join(" "),[c.nom,c.pp].filter(Boolean).join(" ")].some(x=>x&&nz(x)==nv));
   const ee=d.ec||"";if(m.length>1&&ee){const f=m.filter(c=>c.ec==ee);if(f.length)m=f}
@@ -578,9 +579,9 @@ function ownChange(el,forced){const d=obj();if(!d||kind()!="horse")return;const 
    if(ct){c.pp=ct.p||"";c.nom=ct.n||"";c.tel=ct.t||"";if(ct.em)c.mail=ct.em}
    if(ee)c.ec=ee;D.client.push(c);touch("client",c)}
   d.cl=c.id;
-  if(!c.tel){const f=forced||findCt(v),setT=x=>{if(x&&x.t){c.tel=x.t;if(fresh&&(x.n||x.p)){c.pp=x.p||c.pp;c.nom=x.n||c.nom}if(x.em&&!c.mail)c.mail=x.em;touch("client",c);renderMain();st("Téléphone de « "+cn(x)+" » repris : "+x.t)}else st("Contact « "+cn(x)+" » trouvé, mais sans numéro")};
+  if(!c.tel){const f=forced||findCt(v),setT=x=>{if(x&&x.t){c.tel=x.t;if(fresh&&(x.n||x.p)){c.pp=x.p||c.pp;c.nom=x.n||c.nom}if(x.em&&!c.mail)c.mail=x.em;touch("client",c);keepScroll(renderMain);st("Téléphone de « "+cn(x)+" » repris : "+x.t)}else st("Contact « "+cn(x)+" » trouvé, mais sans numéro")};
    if(f&&f.many)setTimeout(()=>pickCt(f.list,setT),50);else if(f)setT(f);else st("Aucun contact avec un numéro pour « "+v+" »")}}
- touch("horse",d);renderMain()}
+ touch("horse",d);keepScroll(renderMain)}
 async function pickContact(d){try{const r=await navigator.contacts.select(["name","tel"],{multiple:false});if(!r.length)return;const c=r[0],n=((c.name&&c.name[0])||"").trim().split(/\s+/).filter(Boolean),kept=[];
  const put=(f,v,l)=>{if(!v)return;if(!d[f])d[f]=v;else if(nz(d[f])!=nz(v))kept.push(l+" « "+d[f]+" » conservé, contact : « "+v+" »")};
  put("pp",n[0],"prénom");put("nom",n.slice(1).join(" "),"nom");put("tel",c.tel&&c.tel[0],"téléphone");
