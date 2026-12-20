@@ -670,15 +670,15 @@ function foldBuild(m,kind){[1,2].forEach(r=>{const gs=FOLDG.filter(g=>g.kind==ki
  const firstEl=gs.map(g=>m.querySelector('[data-f="'+g.k[0]+'"]')).find(Boolean);if(!firstEl)return;const grid=firstEl.closest(".grid");if(!grid)return;
  const row=document.createElement("div");row.className="foldrow";row.dataset.r=r;row.style.cssText="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 4px";const bodies=document.createElement("div");
  gs.forEach(g=>{const lbls=g.k.map(k=>m.querySelector('[data-f="'+k+'"]')).filter(Boolean).map(e=>e.closest("label"));if(!lbls.length)return;
-  const wrap=document.createElement("span");wrap.className="foldb";wrap.dataset.g=g.id;wrap.style.cssText="display:inline-flex;gap:4px;align-items:center";
-  const b=document.createElement("button");b.type="button";b.dataset.fold=g.id;wrap.append(b);const a=document.createElement("a");a.className="btn foldtel";a.style.display="none";wrap.append(a);row.append(wrap);
-  const body=document.createElement("div");body.className="grid foldbody";body.dataset.g=g.id;lbls.forEach(l=>body.append(l));bodies.append(body)});
+  const wrap=document.createElement("span");wrap.className="foldb";wrap.dataset.g=g.id;wrap.style.cssText="display:flex;flex-direction:column;align-items:flex-start;gap:4px";
+  const hd=document.createElement("span");hd.style.cssText="display:inline-flex;gap:4px;align-items:center";const b=document.createElement("button");b.type="button";b.dataset.fold=g.id;hd.append(b);const a=document.createElement("a");a.className="btn foldtel";a.style.display="none";hd.append(a);wrap.append(hd);row.append(wrap);
+  const body=document.createElement("div");body.className="grid foldbody";body.dataset.g=g.id;lbls.forEach(l=>body.append(l));body.style.alignSelf="stretch";wrap.append(body)});
  grid.after(row);row.after(bodies)});foldRefresh();setTimeout(foldRefresh,150)}
 function foldRefresh(){document.querySelectorAll(".foldb").forEach(w=>{const g=FOLDG.find(x=>x.id==w.dataset.g);if(!g)return;const open=!!FOLD[g.id];const val=k=>{const e=document.querySelector('[data-f="'+k+'"]');return e?(e.value||"").trim():""};
   const has=g.k.some(k=>val(k)),al=g.alert&&g.k.some(k=>val(k).indexOf("⚠")>=0);let txt=g.l;if(g.n&&val(g.n))txt+=" : "+val(g.n);else if(!g.n&&has)txt+=al?" ⚠":" ●";
   const b=w.querySelector("button");b.textContent=(open?"▾ ":"▸ ")+txt;b.style.fontWeight=has?"700":"400";b.classList.toggle("has",has);b.style.color=al?"#c0392b":"";b.style.borderColor=al?"#c0392b":"";
   const a=w.querySelector(".foldtel");if(g.t&&val(g.t)){a.style.display="";a.href="tel:"+val(g.t).replace(/[^\d+]/g,"");a.textContent="📞 "+val(g.t)}else a.style.display="none";
-  const body=document.querySelector('.foldbody[data-g="'+g.id+'"]');if(body)body.style.display=open?"":"none"})}
+  const body=document.querySelector('.foldbody[data-g="'+g.id+'"]');if(body)body.style.display=open?"":"none";w.style.flex=open?"1 0 100%":"";w.style.width=open?"100%":""})}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-fold]");if(!b)return;FOLD[b.dataset.fold]=!FOLD[b.dataset.fold];foldRefresh()});
 document.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.f)foldRefresh()});document.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.f)setTimeout(foldRefresh,80)});
 /* ===== Race : photo, élevages, médecins, clé IA ===== */
