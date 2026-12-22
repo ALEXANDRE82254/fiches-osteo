@@ -37,32 +37,52 @@ var IS='style="width:100%;box-sizing:border-box;padding:10px;font-size:22px;text
 function q(id){return ov.querySelector("#"+id)}
 function msg(t){q("m").textContent=t}
 var fails=0,lock=0;
-function memGet(){try{return localStorage.getItem("codeMem")||""}catch(e){return""}}
-function memSet(v){try{v?localStorage.setItem("codeMem",v):localStorage.removeItem("codeMem")}catch(e){}}
+/* plus aucun code gardé sur l'appareil : on efface celui de la version précédente */
+try{localStorage.removeItem("codeMem");localStorage.removeItem("codeMemOff")}catch(e){}
+/* ---- empreinte (ou visage) de l'appareil, par WebAuthn : rien ne sort de l'appareil ---- */
+var fpb=function(a){return btoa(String.fromCharCode.apply(null,new Uint8Array(a)))},fpu=function(t){return Uint8Array.from(atob(t),function(c){return c.charCodeAt(0)})},rnd=function(n){return crypto.getRandomValues(new Uint8Array(n))};
+var FP={ok:false,
+ has:function(){try{return FP.ok&&!!localStorage.getItem("fpId")}catch(e){return false}},
+ init:function(){try{return window.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function(v){FP.ok=!!v},function(){}):Promise.resolve()}catch(e){return Promise.resolve()}},
+ add:function(){return navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:"Fiches ostéopathie"},user:{id:rnd(16),name:"Fiches ostéopathie",displayName:"Fiches ostéopathie"},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"discouraged"},timeout:60000,attestation:"none"}}).then(function(c){localStorage.setItem("fpId",fpb(c.rawId));localStorage.removeItem("fpNo");return true})},
+ check:function(){var id;try{id=localStorage.getItem("fpId")}catch(e){}if(!id)return Promise.resolve(false);
+  return navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:"public-key",id:fpu(id),transports:["internal"]}],userVerification:"required",timeout:60000}}).then(function(c){return !!c&&fpb(c.rawId)===id&&(new Uint8Array(c.response.authenticatorData)[32]&4)===4},function(){return false})},
+ del:function(){try{localStorage.removeItem("fpId");localStorage.setItem("fpNo","1")}catch(e){}}};
+window.__fp=FP;
 /* opts : create = nouveau code (tapé une seule fois, chiffres visibles) ; date = question de secours ; err = message ; forgot = bouton « Code oublié ? » (après une erreur) */
-function ask(title,opts){return new Promise(function(res){opts=opts||{};var pre=opts.create?"":memGet(),off=false;try{off=localStorage.getItem("codeMemOff")=="1"}catch(e){}
- show('<h2 style="margin:6px 0">'+title+'</h2><input id="a" type="'+(opts.create?"text":"password")+'" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="····" '+IS+'>'+(opts.date?'<p style="font-size:13px;margin:8px 0 0">Pour retrouver ton code si tu l’oublies : date de naissance de ton fils</p><input id="d" type="date" '+DS+'>':"")+'<label style="display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px;margin:8px 0"><input id="mem" type="checkbox" style="width:20px;height:20px"'+(off?"":" checked")+'> Pré-remplir mon code sur cet appareil</label><p id="m" style="color:#b00;font-size:14px;min-height:18px"></p><button id="ok" '+BP+'>Valider</button>'+(opts.forgot?'<p><button id="fg" '+BS+'>Code oublié ? Répondre à la question</button></p>':""));
-  if(pre)q("a").value=pre;if(opts.err)msg(opts.err);
-  var go=function(){var a=q("a").value;if(!/^\d{4}$/.test(a)){msg("Le code comporte 4 chiffres.");return}if(opts.date&&!q("d").value){msg("Indique la date de naissance.");return}res({p:a,d:opts.date?q("d").value:"",m:q("mem").checked})};
-  q("ok").onclick=go;if(!pre)q("a").focus();ov.onkeydown=function(e){if(e.key=="Enter")go()};var fg=q("fg");if(fg)fg.onclick=function(){res("forgot")}})}
-function memo(r){memSet(r.m?r.p:"");try{r.m?localStorage.removeItem("codeMemOff"):localStorage.setItem("codeMemOff","1")}catch(e){}}
+function ask(title,opts){return new Promise(function(res){opts=opts||{};var f=!opts.create&&FP.has(),act=!opts.create&&FP.ok&&!f;
+ show('<h2 style="margin:6px 0">'+title+'</h2>'+(f?'<button id="fp" '+BP.replace("margin:4px","margin:8px 0;width:100%")+'>👆 Ouvrir avec mon empreinte</button><p style="margin:4px 0;font-size:14px">ou tape ton code</p>':"")+'<input id="a" name="z'+Date.now()+'" type="text" inputmode="numeric" maxlength="4" autocomplete="off" data-lpignore="true" placeholder="····" '+(opts.create?IS:IS.replace('style="','style="-webkit-text-security:disc;'))+'>'+(opts.date?'<p style="font-size:13px;margin:8px 0 0">Pour retrouver ton code si tu l’oublies : date de naissance de ton fils</p><input id="d" type="date" '+DS+'>':"")+'<p id="m" style="color:#b00;font-size:14px;min-height:18px"></p><button id="ok" '+BP+'>Valider</button>'+(act?'<p><label style="font-size:14px;display:inline-flex;gap:8px;align-items:center"><input id="fa" type="checkbox" style="width:20px;height:20px"> 👆 Activer mon empreinte sur cet appareil</label></p>':"")+(opts.forgot?'<p><button id="fg" '+BS+'>Code oublié ? Répondre à la question</button></p>':""));
+  if(opts.err)msg(opts.err);
+  var go=function(){var a=q("a").value;if(!/^\d{4}$/.test(a)){msg("Le code comporte 4 chiffres.");return}if(opts.date&&!q("d").value){msg("Indique la date de naissance.");return}res({p:a,d:opts.date?q("d").value:"",f:!!(q("fa")&&q("fa").checked)})};
+  q("ok").onclick=go;if(!f)q("a").focus();ov.onkeydown=function(e){if(e.key=="Enter"&&e.target.id!="fp"&&e.target.id!="fg")go()};var fg=q("fg");if(fg)fg.onclick=function(){res("forgot")};
+  var b=q("fp");if(b)b.onclick=function(){b.disabled=true;msg("");FP.check().then(function(k){if(k)res("fp");else{b.disabled=false;msg("Empreinte non reconnue. Réessaie, ou tape ton code.")}})}})}
+/* après un bon code : proposer l'empreinte (une fois), ou l'activer si la case est cochée */
+function offerFp(want){return new Promise(function(res){var no;try{no=localStorage.getItem("fpNo")=="1"}catch(e){}if(!FP.ok||FP.has()||(no&&!want)){res();return}
+ show('<h2 style="margin:6px 0">👆 Ton empreinte</h2><p>La prochaine fois, veux-tu ouvrir l’appli avec l’empreinte déjà enregistrée sur cet appareil ?</p><p style="font-size:13px">Ton code marchera toujours.</p><p id="m" style="color:#b00;font-size:14px;min-height:18px"></p><button id="ok" '+BP+'>Oui, activer</button><button id="no" '+BS+'>Non</button>');
+ q("ok").onclick=function(){q("ok").disabled=true;msg("");FP.add().then(function(){res()},function(){q("ok").disabled=false;msg("L’empreinte n’a pas été activée. Réessaie, ou touche Non.")})};
+ q("no").onclick=function(){try{localStorage.setItem("fpNo","1")}catch(e){}res()}})}
 function askDate(){return new Promise(function(res){show('<h2 style="margin:6px 0">Code oublié</h2><p>Date de naissance de ton fils</p><input id="d" type="date" '+DS+'><p id="m" style="color:#b00;min-height:18px"></p><button id="ok" '+BP+'>Valider</button><button id="no" '+BS+'>Retour</button>');q("ok").onclick=function(){q("d").value?res(q("d").value):msg("Choisis une date.")};q("no").onclick=function(){res(null)}})}
 async function gate(){
+ await FP.init();
  var cur=await db.doc("cfg/applock").get(),dat=cur.exists?cur.data():null,err="";
- if(!dat){var r=await ask("Crée ton code à 4 chiffres",{create:1,date:1});await db.doc("cfg/applock").set({h:await sha(r.p),q:await sha("dn:"+r.d)});memo(r);return}
+ if(!dat){var r=await ask("Crée ton code à 4 chiffres",{create:1,date:1});await db.doc("cfg/applock").set({h:await sha(r.p),q:await sha("dn:"+r.d)});await offerFp();return}
  for(;;){
   if(Date.now()<lock){show('<p>Trop d’essais : réessaie dans quelques secondes.</p>');await new Promise(function(r){setTimeout(r,Math.max(500,lock-Date.now()))});continue}
   var r=await ask("Code d’entrée",{forgot:!!err,err:err});
+  if(r=="fp")return;
   if(r=="forgot"){var d=await askDate();if(!d)continue;if(await sha("dn:"+d)!==dat.q){err="Date incorrecte.";fails++;if(fails>=5){lock=Date.now()+30000;fails=0}continue}
-   var n=await ask("Nouveau code à 4 chiffres",{create:1});dat.h=await sha(n.p);await db.doc("cfg/applock").set(dat);await db.doc("cfg/pin").set({h:dat.h,q:dat.q});memo(n);return}
-  if(await sha(r.p)===dat.h){memo(r);return}
-  err="Code incorrect.";memSet("");fails++;if(fails>=5){lock=Date.now()+30000;fails=0}}}
+   var n=await ask("Nouveau code à 4 chiffres",{create:1});dat.h=await sha(n.p);await db.doc("cfg/applock").set(dat);await db.doc("cfg/pin").set({h:dat.h,q:dat.q});return}
+  if(await sha(r.p)===dat.h){await offerFp(r.f);return}
+  err="Code incorrect.";fails++;if(fails>=5){lock=Date.now()+30000;fails=0}}}
 var released=false;
 window.__appReady=new Promise(function(ok){window.__appReadyOk=ok});
-function start(){
+var gating=false;
+function start(){if(gating)return;gating=true;ov=null;
  var st=document.createElement("style");st.id="gatecss";st.textContent="body>*:not(#gatecover):not(#gateov){visibility:hidden}";document.head.appendChild(st);
  var cv=document.createElement("div");cv.id="gatecover";cv.style.cssText="position:fixed;inset:0;background:#fff;z-index:9998";document.body.appendChild(cv);
- gate().then(function(){released=true;if(ov)ov.remove();cv.remove();st.remove();window.__appReadyOk()}).catch(function(e){show('<p>Stockage local indisponible sur ce navigateur.</p>')})}
+ gate().then(function(){released=true;gating=false;if(ov)ov.remove();cv.remove();st.remove();window.__appReadyOk()}).catch(function(e){show('<p>Stockage local indisponible sur ce navigateur.</p>')})}
 if("serviceWorker"in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
+/* appli laissée de côté plus de 2 minutes : on redemande le code au retour (rien de ce qui est saisi n'est perdu) */
+var away=0;document.addEventListener("visibilitychange",function(){if(document.visibilityState=="hidden"){away=Date.now();return}if(away&&released&&!gating&&Date.now()-away>12e4){try{window.__relock&&window.__relock()}catch(e){}start()}away=0});
 if(document.readyState=="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();
