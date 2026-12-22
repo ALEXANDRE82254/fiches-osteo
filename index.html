@@ -592,12 +592,13 @@ const views={
  horse:d=>{const s=sorted(d);return'<div class="card"><h3>Cheval</h3><div class="grid hhd">'+[["nom","Nom du cheval","t",0,6],["sexe","Sexe","s",S.hsexe,3],["age","Âge","t",0,3],["own","Propriétaire : nom puis prénom","t",0,3],["ctel","Téléphone du propriétaire (ou tape un nom)","t",0,3],["ecin","Écurie ou élevage","t",0,3],["disc","Activité principale","s",DISC,3],["race","Race","s",HRACE,3],["cmail","E-mail du propriétaire (pour envoyer bilans et factures)","t",0,6],["vet","Clinique vétérinaire (ou vétérinaire)","t",0,3],["vref","Référent vétérinaire (nom prénom)","t",0,3],["dent","Dentiste équin","t",0,3],["dent_t","Téléphone du dentiste","t",0,3],["mar","Maréchal-ferrant","t",0,3],["mar_t","Téléphone du maréchal-ferrant","t",0,3],["chir","Opérations chirurgicales (date, nature, à revoir à chaque consultation)","a",0,6,3],["meds","Médicaments en cours ou récents","a",0,6,3]].map(f=>fld(f)).join("")+'</div><div id="vadd" class="inl"></div><div id="hl"></div></div><h3>Consultations</h3>'+s.map((c,i)=>hcons(c,i,s.length)).join("")+addBtn},
  client:d=>'<div class="card"><h3>Client</h3><div class="grid">'+[["nom","Nom"],["pp","Prénom"],["tel","Téléphone"],["email","E-mail","t",0,3],["ecin","Écurie ou élevage (tape pour chercher ou créer)","t",0,3],["notes","Notes","a",0,6,2]].map(f=>fld(f)).join("")+'</div></div><p><input id="cs" list="contlist" placeholder="🔎 Chercher dans mes contacts (tape un nom)" autocomplete="off"></p><p id="cpw"></p><h3>Chevaux</h3><div class="chips" id="hl"></div><p><button class="pri" id="addh">+ Ajouter un cheval</button></p>',
  ecurie:d=>'<div class="card"><h3>Écurie</h3><div class="grid">'+[["nom","Nom de l’écurie ou de l’élevage","t",0,3],["ville","Code postal et ville","z",0,3],["adr","Adresse","t",0,6],["notes","Notes","a",0,6,2]].map(f=>fld(f)).join("")+'</div><p class="inl"><a class="btn" id="maps" target="_blank" rel="noopener">📍 Google Maps</a><a class="btn" id="dirs" target="_blank" rel="noopener">🧭 Itinéraire Google</a><a class="btn" id="waze" target="_blank" rel="noopener">🚗 Waze</a></p></div><h3>Cavaliers et chevaux</h3><div id="eq"></div>'};
-const unpaid=()=>{const r=[];D.horse.forEach(h=>(h.consults||[]).forEach(c=>{if(/attente|impay/i.test(c.pay||""))r.push({h,c})}));return r.sort((a,b)=>(a.c.date||"").localeCompare(b.c.date||""))};
-const unpaidOther=()=>{const r=[];D.dog.forEach(d=>(d.consults||[]).forEach(c=>{if(/attente|impay/i.test(c.pay||""))r.push({k:"dog",d,c,a:amt(c.tarif||"")||dogDef(d)})}));["human","ped"].forEach(k=>D[k].forEach(d=>(d.consults||[]).forEach(c=>{if(c.pay=="Impayé"||c.pay=="En attente"){let a=amt(c.tarif||"");if(isNaN(a))a=+hDef(k,c.date);r.push({k,d,c,a})}})));return r.sort((a,b)=>(a.c.date||"").localeCompare(b.c.date||""))};
+const mineC=c=>prOf(c).id==PR;
+const unpaid=()=>{const r=[];D.horse.forEach(h=>(h.consults||[]).forEach(c=>{if(mineC(c)&&/attente|impay/i.test(c.pay||""))r.push({h,c})}));return r.sort((a,b)=>(a.c.date||"").localeCompare(b.c.date||""))};
+const unpaidOther=()=>{const r=[];D.dog.forEach(d=>(d.consults||[]).forEach(c=>{if(mineC(c)&&/attente|impay/i.test(c.pay||""))r.push({k:"dog",d,c,a:amt(c.tarif||"")||dogDef(d)})}));["human","ped"].forEach(k=>D[k].forEach(d=>(d.consults||[]).forEach(c=>{if(mineC(c)&&(c.pay=="Impayé"||c.pay=="En attente")){let a=amt(c.tarif||"");if(isNaN(a))a=+hDef(k,c.date);r.push({k,d,c,a})}})));return r.sort((a,b)=>(a.c.date||"").localeCompare(b.c.date||""))};
 const num=x=>{x=String(x).trim().replace(/\s/g,"");return /^[+-]?\d+([.,]\d+)?$/.test(x)?parseFloat(x.replace(",",".")):NaN};
 let PM=[];
 function payView(){const U=unpaid().concat(unpaidOther()),tot=Math.round((unpaid().reduce((a,x)=>a+(num(x.c.tarif)||0),0)+unpaidOther().reduce((a,x)=>a+x.a,0))*100)/100;
- return`<h1>Paiements en attente</h1><div class="sub">${U.length} séance(s) · ${tot} € à encaisser</div><div class="card"><div id="pl"></div></div><div class="card"><h3>Rapprochement avec ton relevé bancaire</h3><p class="sub">Télécharge tes opérations au format CSV ou Excel (pas le PDF) depuis ton espace bancaire, puis choisis le fichier ici. Seules les entrées d’argent sont lues. Le fichier est lu dans ton navigateur et n’est envoyé nulle part.</p><input type="file" id="csv" accept=".csv,.txt"><div id="pm"></div></div>`}
+ return`<h1>Paiements en attente${prAct().length>1?" · "+eh(prName(prCur())):""}</h1><div class="sub">${U.length} séance(s) · ${tot} € à encaisser</div><div class="card"><div id="pl"></div></div><div class="card"><h3>Rapprochement avec ton relevé bancaire</h3><p class="sub">Télécharge tes opérations au format CSV ou Excel (pas le PDF) depuis ton espace bancaire, puis choisis le fichier ici. Seules les entrées d’argent sont lues. Le fichier est lu dans ton navigateur et n’est envoyé nulle part.</p><input type="file" id="csv" accept=".csv,.txt"><div id="pm"></div></div>`}
 function postPay(){const L=$("#pl");L.textContent="";const U=unpaid(),O=unpaidOther();if(!U.length&&!O.length){L.textContent="Aucun paiement en attente.";return}
  U.forEach(({h,c})=>{const cl=byId("client",h.cl),e=cl&&byId("ecurie",cl.ec),r=document.createElement("div");r.className="inl";
   const t=document.createElement("span");t.textContent=[c.date,h.nom||"Sans nom",cname(cl),e&&e.nom,(c.tarif||"?")+" €",c.pay].filter(Boolean).join(" · ");
@@ -1597,7 +1598,13 @@ function pinBox(title,conf,nodate,err,fpOn){const fpY=!conf&&fpOn&&window.__fp&&
 /* un seul code : celui de l'entrée (cfg/applock) ouvre aussi les zones privées ; l'ancien code des recettes (cfg/pin) reste accepté */
 async function pinDocs(){const g=async p=>{const s=await db.doc(p).get();return s.exists?s.data()||null:null};return[await g("cfg/applock"),await g("cfg/pin")]}
 async function pinPut(p,qn){const h=await sha(p),[a,b]=await pinDocs(),q=qn||(a&&a.q)||(b&&b.q)||null;if(a)await db.doc("cfg/applock").set({h,q});await db.doc("cfg/pin").set({h,q});}
-async function pinGate(){if(Date.now()-PINT<9e5)return true;if(Date.now()<PINL){st("Trop d’essais : réessaie dans quelques secondes");return false}
+/* zones privées du praticien en cours : son code personnel s'il en a un ; sinon, pour le titulaire de l'appli (p0), le code d'entrée ou l'empreinte ; les autres praticiens créent leur code à la première ouverture */
+async function pinGate(){if(Date.now()-PINT<9e5)return true;const p=prCur();
+ if(p.id=="p0"&&!p.h)return appGate();
+ if(!p.h){const v=await pinBox(eh(p.pre||prName(p))+", crée ton code personnel (4 chiffres)",true,true);if(!v)return false;try{await prSave(Object.assign({},p,{h:await sha("pr:"+p.id+":"+v)}))}catch(e){st("Code non enregistré");return false}PINT=Date.now();st("Code personnel créé");return true}
+ if(!await prCode(p))return false;PINT=Date.now();return true}
+const pinQ=async()=>{const Q=(await pinDocs()).map(x=>x&&x.q).filter(Boolean),dq=await dateBox("Code oublié","Date de naissance de ton fils");return !!dq&&Q.includes(await sha("dn:"+dq))};
+async function appGate(){if(Date.now()-PINT<9e5)return true;if(Date.now()<PINL){st("Trop d’essais : réessaie dans quelques secondes");return false}
  if(!db){st("Code impossible : stockage indisponible");return false}
  let D2;try{D2=(await pinDocs()).filter(x=>x&&x.h)}catch(e){st("Impossible de lire le code");return false}
  if(!D2.length){const p=await pinBox("Crée ton code à 4 chiffres",true);if(!p)return false;try{await pinPut(p,await sha("dn:"+window._pinq))}catch(e){st("Code non enregistré");return false}PINT=Date.now();st("Code créé");return true}
@@ -1613,36 +1620,38 @@ async function pinGate(){if(Date.now()-PINT<9e5)return true;if(Date.now()<PINL){
 /* tant que l’appli est utilisée, les zones privées restent ouvertes ; elles se referment après 15 min sans toucher l’appli */
 ["pointerdown","keydown"].forEach(t=>document.addEventListener(t,()=>{if(Date.now()-PINT<9e5)PINT=Date.now()},true));
 /* agenda : les tournées chevaux demandent le code, le planning du cabinet reste libre */
-window.__relock=()=>{PINT=0;if(finLocked(fin)){fin="";cur=null;renderSide();renderMain()}};
-const finLocked=f=>(f=="pay"||f=="rec"||f=="math"||(f=="agenda"&&window.__agTab&&window.__agTab()=="h"))&&Date.now()-PINT>=9e5;
-async function finOpen(f){if(!finLocked(f)||await pinGate())return true;if(f=="agenda"){window.__agTab("c");st("Tournées chevaux : code nécessaire. Voici le planning du cabinet.");return true}return false}
+window.__relock=()=>{PINT=0;if(finLocked(fin)){fin="";cur=null;renderSide();renderMain()}if(prAct().length>1)prGate(false)};
+const onlyP0=()=>st("Réservé à "+prName(prGet("p0"))+" : ce sont ses données personnelles.");
+const p0Zone=f=>f=="math"||(f=="agenda"&&window.__agTab&&window.__agTab()=="h");
+const finLocked=f=>PR!="p0"&&p0Zone(f)||(f=="pay"||f=="rec"||f=="math"||(f=="agenda"&&window.__agTab&&window.__agTab()=="h"))&&Date.now()-PINT>=9e5;
+async function finOpen(f){if(PR!="p0"&&p0Zone(f)){if(f=="agenda"){window.__agTab("c");return true}onlyP0();return false}if(!finLocked(f)||await pinGate())return true;if(f=="agenda"){window.__agTab("c");st("Tournées chevaux : code nécessaire. Voici le planning du cabinet.");return true}return false}
 document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("button");if(!b)return;
  if(b.dataset.fin){e.stopPropagation();if(await finOpen(b.dataset.fin)){fin=b.dataset.fin;cur=null;$("#q").value="";mathSub();renderSide();renderMain()}return}
  if(b.dataset.sub=="pay"){fin="";if(Date.now()-PINT<9e5)return;if(b._pk){b._pk=0;return}e.stopPropagation();if(await pinGate()){b._pk=1;b.click()}return}
  if(b.dataset.top||b.dataset.hsub||b.dataset.sub||b.dataset.go)fin=""},true);
 const fnm=(d)=>[(d.nom||"").toUpperCase(),d.pre].filter(Boolean).join(" ");
 function recRows(){const r=[];const dd=x=>typeof x=="string"?x:"";
- D.horse.forEach(h=>{const cl=byId("client",h.cl);(h.consults||[]).forEach(c=>{if(c.pay!="Payé")return;const a=amt(c.tarif||"");r.push({date:dd(c.pay_date||c.date),typ:"Équin",nm:h.nom||"",own:cname(cl),prat:prOf(c).id,mode:c.pmode||(c.esp?"Espèces":"Non précisé"),amt:isNaN(a)?0:a})})});
- D.dog.forEach(d=>(d.consults||[]).forEach(c=>{if(c.pay!="Payé")return;let a=amt(c.tarif||"");if(isNaN(a))a=dogDef(d);r.push({date:dd(c.pay_date||c.date),typ:"Canin",nm:d.nom||"",own:[d.pn,d.pp].filter(Boolean).join(" "),prat:prOf(c).id,mode:c.pmode||"Non précisé",amt:isNaN(a)?0:a})}));
- ["human","ped"].forEach(k=>D[k].forEach(d=>(d.consults||[]).forEach(c=>{if(!(c.pay===true||c.pay=="Payé"||c.pay==="true"||c.pay==="on"))return;let a=amt(c.tarif||"");if(isNaN(a))a=+hDef(k,c.date);r.push({date:dd(c.date),typ:k=="ped"?"Pédiatrie":"Humain",nm:fnm(d),own:"",mode:c.pmode||"Non précisé",amt:a})})));
+ D.horse.forEach(h=>{const cl=byId("client",h.cl);(h.consults||[]).forEach(c=>{if(!mineC(c)||c.pay!="Payé")return;const a=amt(c.tarif||"");r.push({date:dd(c.pay_date||c.date),typ:"Équin",nm:h.nom||"",own:cname(cl),prat:prOf(c).id,mode:c.pmode||(c.esp?"Espèces":"Non précisé"),amt:isNaN(a)?0:a})})});
+ D.dog.forEach(d=>(d.consults||[]).forEach(c=>{if(!mineC(c)||c.pay!="Payé")return;let a=amt(c.tarif||"");if(isNaN(a))a=dogDef(d);r.push({date:dd(c.pay_date||c.date),typ:"Canin",nm:d.nom||"",own:[d.pn,d.pp].filter(Boolean).join(" "),prat:prOf(c).id,mode:c.pmode||"Non précisé",amt:isNaN(a)?0:a})}));
+ ["human","ped"].forEach(k=>D[k].forEach(d=>(d.consults||[]).forEach(c=>{if(!mineC(c)||!(c.pay===true||c.pay=="Payé"||c.pay==="true"||c.pay==="on"))return;let a=amt(c.tarif||"");if(isNaN(a))a=+hDef(k,c.date);r.push({date:dd(c.date),typ:k=="ped"?"Pédiatrie":"Humain",nm:fnm(d),own:"",prat:prOf(c).id,mode:c.pmode||"Non précisé",amt:a})})));
  return r.sort((a,b)=>a.date.localeCompare(b.date))}
 let RY=new Date().getFullYear(),RM="";
 const tot=a=>Math.round(a.reduce((s,x)=>s+x.amt,0)*100)/100;
 const yOpts=ys=>ys.map(y=>'<option'+(y==RY?" selected":"")+'>'+y+'</option>').join("");
 const mOpts='<option value="">Toute l’année</option>';
-function finView(){if(fin=="agenda")return agView();if(fin=="math")return mathView();if(fin=="pay")return payView();
+function finView(){if(PR!="p0"&&p0Zone(fin)){if(fin=="math")return"<h1>MATH®</h1><p>Réservé à "+eh(prName(prGet("p0")))+".</p>";window.__agTab("c")}if(fin=="agenda")return agView();if(fin=="math")return mathView();if(fin=="pay")return payView();
  const R=recRows(),ys=[...new Set(R.map(x=>x.date.slice(0,4)).filter(Boolean).concat([String(new Date().getFullYear())]))].sort().reverse();
  if(!ys.includes(String(RY)))RY=+ys[0];
  const A=R.filter(x=>x.date.slice(0,4)==String(RY)),F=A.filter(x=>!RM||x.date.slice(5,7)==RM),modes=[...S.pm,"Non précisé"];
  const cols=modes.filter(m=>A.some(x=>x.mode==m)),U=unpaid().concat(unpaidOther()),ut=Math.round((unpaid().reduce((a,x)=>a+(amt(x.c.tarif||"")||0),0)+unpaidOther().reduce((a,x)=>a+x.a,0))*100)/100;
  const bm=modes.map(m=>{const l=F.filter(x=>x.mode==m);return[m,l.length,tot(l)]}).filter(x=>x[1]);
  const mr=MN.map((n,i)=>{const mm=String(i+1).padStart(2,"0"),l=A.filter(x=>x.date.slice(5,7)==mm);return'<tr><td>'+n+'</td>'+cols.map(m=>'<td>'+(l.some(x=>x.mode==m)?eur(tot(l.filter(x=>x.mode==m))):"")+'</td>').join("")+'<td><b>'+(l.length?eur(tot(l)):"")+'</b></td></tr>'}).join("");
- return'<h1>Recettes</h1><p><button class="pri" data-fin="pay">✉ Impayés : préparer les relances ('+U.length+')</button></p><p class="sub">Séances réglées (statut « Payé » pour les chevaux et chiens, « Acquittée » pour les humains et enfants). Un règlement validé passe ici automatiquement.</p>'
- +'<div class="inl"><select id="ry" style="width:auto">'+yOpts(ys)+'</select><select id="rm" style="width:auto">'+mOpts+MN.map((n,i)=>'<option value="'+String(i+1).padStart(2,"0")+'"'+(RM==String(i+1).padStart(2,"0")?" selected":"")+'>'+n+'</option>').join("")+'</select><button data-rexp="det">⬇ Détail (Excel)</button><button data-rexp="mois">⬇ Résumé par mois (Excel)</button><button data-rexp="cat">⬇ Par catégorie et mois (Excel)</button><button id="finlock">🔒 Verrouiller</button><button id="pinchg">🔑 Changer le code</button>'+(window.__fp&&__fp.has()?'<button id="fpdel">👆 Retirer mon empreinte</button>':'')+'</div>'+prSeuils(A,RY)
+ return'<h1>Recettes'+(prAct().length>1?' de '+eh(prName(prCur())):'')+'</h1><p><button class="pri" data-fin="pay">✉ Impayés : préparer les relances ('+U.length+')</button></p><p class="sub">Séances réglées (statut « Payé » pour les chevaux et chiens, « Acquittée » pour les humains et enfants). Un règlement validé passe ici automatiquement.</p>'
+ +'<div class="inl"><select id="ry" style="width:auto">'+yOpts(ys)+'</select><select id="rm" style="width:auto">'+mOpts+MN.map((n,i)=>'<option value="'+String(i+1).padStart(2,"0")+'"'+(RM==String(i+1).padStart(2,"0")?" selected":"")+'>'+n+'</option>').join("")+'</select><button data-rexp="det">⬇ Détail (Excel)</button><button data-rexp="mois">⬇ Résumé par mois (Excel)</button><button data-rexp="cat">⬇ Par catégorie et mois (Excel)</button><button id="finlock">🔒 Verrouiller</button><button id="pinchg">🔑 Changer '+(prCur().h?'mon code personnel':'le code')+'</button>'+(PR=="p0"&&prCur().h?'<button id="pinent">🔑 Changer le code d’entrée</button>':'')+(PR=="p0"&&window.__fp&&__fp.has()?'<button id="fpdel">👆 Retirer mon empreinte</button>':'')+'</div>'+prSeuils(A,RY)
  +'<div class="card"><h3>'+(RM?MN[+RM-1]+" ":"")+RY+' : '+eur(tot(F))+' · '+F.length+' séance(s)</h3><table class="ft"><tr><th>Mode de règlement</th><th>Séances</th><th>Montant</th></tr>'+bm.map(x=>'<tr><td>'+x[0]+'</td><td>'+x[1]+'</td><td>'+eur(x[2])+'</td></tr>').join("")+(bm.length?"":'<tr><td colspan="3">Aucune recette sur cette période.</td></tr>')+'</table>'+(F.some(x=>x.mode=="Non précisé")?'<p class="sub">« Non précisé » : choisis le mode de règlement dans la fiche (champ « Mode de règlement »).</p>':"")+'</div>'
  +'<div class="card"><h3>Mois par mois en '+RY+'</h3><div style="overflow:auto"><table class="ft"><tr><th></th>'+cols.map(m=>'<th>'+m+'</th>').join("")+'<th>Total</th></tr>'+mr+'<tr><td><b>Année</b></td>'+cols.map(m=>'<td><b>'+eur(tot(A.filter(x=>x.mode==m)))+'</b></td>').join("")+'<td><b>'+eur(tot(A))+'</b></td></tr></table></div></div>'
  +'<div class="card"><h3>Livre des recettes par catégorie ('+(RM?MN[+RM-1]+" ":"")+RY+')</h3><div style="overflow:auto"><table class="ft"><tr><th></th>'+modes.filter(m=>F.some(x=>x.mode==m)).map(m=>'<th>'+m+'</th>').join("")+'<th>Total</th></tr>'+CATS.filter(c=>F.some(x=>x.typ==c)).map(c=>'<tr><td>'+c+'</td>'+modes.filter(m=>F.some(x=>x.mode==m)).map(m=>{const l=F.filter(x=>x.typ==c&&x.mode==m);return'<td>'+(l.length?eur(tot(l)):"")+'</td>'}).join("")+'<td><b>'+eur(tot(F.filter(x=>x.typ==c)))+'</b></td></tr>').join("")+'</table></div></div>'
- +'<div class="card"><h3>Mois par catégorie en '+RY+'</h3><div style="overflow:auto"><table class="ft"><tr><th></th>'+CATS.filter(c=>A.some(x=>x.typ==c)).map(c=>'<th>'+c+'</th>').join("")+'<th>Total</th></tr>'+MN.map((n,i)=>{const mm=String(i+1).padStart(2,"0"),l=A.filter(x=>x.date.slice(5,7)==mm);return'<tr><td>'+n+'</td>'+CATS.filter(c=>A.some(x=>x.typ==c)).map(c=>'<td>'+(l.some(x=>x.typ==c)?eur(tot(l.filter(x=>x.typ==c))):"")+'</td>').join("")+'<td><b>'+(l.length?eur(tot(l)):"")+'</b></td></tr>'}).join("")+'</table></div><p class="sub">Enrênement MATH® en '+RY+' (suivi à part, non compté ci-dessus) : '+eur(MT.filter(x=>(x.date||"").slice(0,4)==String(RY)).reduce((s2,x)=>s2+(+x.amt||0),0))+'</p></div>'
+ +'<div class="card"><h3>Mois par catégorie en '+RY+'</h3><div style="overflow:auto"><table class="ft"><tr><th></th>'+CATS.filter(c=>A.some(x=>x.typ==c)).map(c=>'<th>'+c+'</th>').join("")+'<th>Total</th></tr>'+MN.map((n,i)=>{const mm=String(i+1).padStart(2,"0"),l=A.filter(x=>x.date.slice(5,7)==mm);return'<tr><td>'+n+'</td>'+CATS.filter(c=>A.some(x=>x.typ==c)).map(c=>'<td>'+(l.some(x=>x.typ==c)?eur(tot(l.filter(x=>x.typ==c))):"")+'</td>').join("")+'<td><b>'+(l.length?eur(tot(l)):"")+'</b></td></tr>'}).join("")+'</table></div>'+(PR=="p0"?'<p class="sub">Enrênement MATH® en '+RY+' (suivi à part, non compté ci-dessus) : '+eur(MT.filter(x=>(x.date||"").slice(0,4)==String(RY)).reduce((s2,x)=>s2+(+x.amt||0),0))+'</p>':"")+'</div>'
  +'<div class="card"><h3>En attente : '+U.length+' séance(s) · '+eur(ut)+'</h3><p class="sub">Elles ne sont pas comptées ci-dessus. Onglet Chevaux → Impayés pour les valider (avec le mode de règlement).</p></div>'
  +'<details class="card"><summary><b>Détail des séances ('+F.length+')</b></summary><table class="ft">'+F.map(x=>'<tr><td>'+eh(x.date)+'</td><td>'+x.typ+'</td><td>'+eh([x.nm,x.own].filter(Boolean).join(" · "))+'</td><td>'+x.mode+'</td><td>'+eur(x.amt)+'</td></tr>').join("")+'</table></details>'}
 function finPost(){try{memoBadge()}catch(er){}if(fin=="math")mathPost();else if(fin=="pay"){postPay();showPM()}}
@@ -1658,7 +1667,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.c
    saveCsv("Recettes par mois "+RY+".csv",[["Mois"].concat(cols,["Total"])].concat(MN.map((n,i)=>{const l=all.filter(x=>x.date.slice(5,7)==String(i+1).padStart(2,"0"));return[n].concat(cols.map(m=>cm(tot(l.filter(x=>x.mode==m)))),[cm(tot(l))])}),[["Année"].concat(cols.map(m=>cm(tot(all.filter(x=>x.mode==m)))),[cm(tot(all))])]))}}
  else if(b.id=="finlock"){PINT=0;fin="";cur=null;renderSide();renderMain()}
  else if(b.id=="fpdel"){__fp.del();st("Empreinte retirée de cet appareil");renderMain()}
- else if(b.id=="pinchg"){const p=await pinBox("Nouveau code à 4 chiffres (le même pour l’entrée)",true,true);if(p){try{await pinPut(p);st("Code modifié")}catch(er){st("Code non modifié")}}}
+ else if(b.id=="pinchg"&&(PR!="p0"||prCur().h)){const q=prCur(),p=await pinBox("Nouveau code personnel à 4 chiffres",true,true);if(p){try{await prSave(Object.assign({},q,{h:await sha("pr:"+q.id+":"+p)}));st("Code personnel modifié")}catch(er){st("Code non modifié")}}}
+ else if(b.id=="pinchg"||b.id=="pinent"){const p=await pinBox(prCur().h?"Nouveau code d’entrée à 4 chiffres":"Nouveau code à 4 chiffres (le même pour l’entrée)",true,true);if(p){try{await pinPut(p);st("Code modifié")}catch(er){st("Code non modifié")}}}
  else if(b.dataset.mtdel){if(!b.dataset.arm){b.dataset.arm=1;b.textContent="⚠ Confirmer";setTimeout(()=>{delete b.dataset.arm;b.textContent="✕"},4000)}else{try{await db.doc("math/"+b.dataset.mtdel).delete();st("Ligne supprimée")}catch(er){st("Suppression impossible")}}}
  else if(b.id=="mt_add"||b.id=="mt_addf"){const g=i=>document.getElementById(i),a=amt(g("mt_amt").value||"");if(isNaN(a)||!(a>0)){st("Indique un montant");return}
   const id="m"+Date.now().toString(36),o={id,date:g("mt_date").value||today(),lab:g("mt_lab").value.trim(),amt:a,src:g("mt_src").value,mode:g("mt_mode").value,ref:g("mt_ref").value.trim(),adr:g("mt_adr").value.trim(),paid:g("mt_paid").checked,maj:Date.now()};
@@ -1823,7 +1833,7 @@ function updBk(){document.querySelectorAll(".bkbar").forEach(b=>b.style.display=
  document.addEventListener("click",later,true);document.addEventListener("touchend",later,true);document.addEventListener("change",later,true);
  try{new MutationObserver(later).observe(document.body,{attributes:true,attributeFilter:["class"]})}catch(er){}
  window.addEventListener("popstate",e=>{const o=e.state;if(!o||typeof o!=="object"||!("sec" in o))return;restoring=true;
-  try{sec=o.sec;sub=o.sub;hsub=o.hsub;cur=o.cur;fin=o.fin;if(finLocked(fin)){const f=fin;fin="";cur=null;setTimeout(async()=>{if(await pinGate()){fin=f;cur=null;renderSide();renderMain()}},0)}if(typeof agDay!=="undefined")agDay=o.agDay;
+  try{sec=o.sec;sub=o.sub;hsub=o.hsub;cur=o.cur;fin=o.fin;if(finLocked(fin)){const f=fin;fin="";cur=null;setTimeout(async()=>{if(await finOpen(f)){fin=f;cur=null;renderSide();renderMain()}},0)}if(typeof agDay!=="undefined")agDay=o.agDay;
    B().toggle("pdfmode",!!o.pdf);B().toggle("agedit",!!o.agedit);
    $("#q").value="";renderSide();renderMain();B().toggle("agedit",!!o.agedit);B().toggle("pdfmode",!!o.pdf);
    try{window.scrollTo(0,0)}catch(er){}}catch(er){}
@@ -1962,7 +1972,7 @@ function hApply(c,cs){
    if(k=="horse"){c.motif=mo;const ob=[String(cs.obs||"").trim(),tr&&"Traitement : "+tr].filter(Boolean).join("\n");if(ob)c.obs=ob;hApply(c,cs)}else{c.motif=mo;c.trait=tr}
    const tf=String(cs.tarif||"").replace(/[^\d.,]/g,"").replace(",",".");if(tf)c.tarif=tf;
    const pa=nzz(cs.paiement);if(pa=="impaye")c.pay="Impayé";else if(pa=="paye")c.pay="Payé";
-   c.ancien=true;d.consults.push(c);added++}
+   c.ancien=true;Object.assign(c,prTag());d.consults.push(c);added++}
   if(added)touch(k,d);window._aiNote=added+" séance(s) ajoutée(s)"+(skipped?", "+skipped+" déjà présente(s) à la même date (non ajoutée(s))":"");
   window._aiMiss[d.id]=miss;renderMain();setTimeout(()=>{mark();const x=document.querySelector(".aimiss");if(x&&x.scrollIntoView)x.scrollIntoView({block:"center"})},100);return miss}
  function readPhoto(url){return new Promise(done=>{window._aiDone=done;readPhoto0(url)})}
@@ -2379,15 +2389,17 @@ const prHd=(p,hu)=>{const w=prWeb(p.web),t=p.por?"Portable : "+p.por:p.cab?"Cabi
 /* enregistrement */
 function prSave(p){const i=PST.findIndex(x=>x.id==p.id);if(i<0)PST.push(p);else PST[i]=p;try{localStorage.setItem("pratsCache",JSON.stringify(PST))}catch(e){}prChip();return db?db.doc("prats/"+p.id).set(p):Promise.reject(new Error("stockage indisponible"))}
 /* pastille du praticien en haut de l'appli */
-function prChip(){const a=document.querySelector("aside");if(!a)return;let b=document.getElementById("prchip");if(!b){b=document.createElement("button");b.type="button";b.id="prchip";b.title="Changer de praticien";a.insertBefore(b,a.firstChild)}b.innerHTML=prAv(prCur(),28)+'<b>'+esc(prName(prCur()))+'</b><small>Changer</small>'}
+function prChip(){const a=document.querySelector("aside");if(!a)return;let b=document.getElementById("prchip");if(!b){b=document.createElement("button");b.type="button";b.id="prchip";b.title="Changer de praticien";a.insertBefore(b,a.firstChild)}const mb=document.querySelector('#finnav [data-fin="math"]');if(mb)mb.style.display=PR=="p0"?"":"none";b.innerHTML=prAv(prCur(),28)+'<b>'+esc(prName(prCur()))+'</b><small>Changer</small>'}
 const prSet=id=>{if(id!=PR){PINT=0;if(fin)fin=""}PR=id;PRok=true;try{sessionStorage.setItem("prat",JSON.stringify({id,t:Date.now()}))}catch(e){}prChip();document.body.classList.remove("prgate")};
 function prBox(id,html){const o=document.createElement("div");o.id=id;o.className="prov";o.innerHTML='<div class="prin">'+html+'</div>';const old=document.getElementById(id);if(old)old.remove();document.body.appendChild(o);return o}
 /* code personnel */
 let PRF=0,PRL=0;
 async function prCode(p){if(!p.h)return true;let er0="";for(;;){if(Date.now()<PRL){prSay("Trop d’essais : réessaie dans 30 secondes.");return false}
   const v=await pinBox("Code de "+esc(p.pre||prName(p)),false,false,er0);if(!v)return false;
-  if(v=="__forgot"){if(!db){prSay("Stockage indisponible.");return false}let ok=false;try{ok=(await pinDocs()).some(Boolean)}catch(e){}if(!ok){prSay("Demande à Alexandre de retirer ce code.");return false}
-   prSay("Code oublié : entre le code de l’appli pour le retirer.");PINT=0;if(!await pinGate())return false;const q=Object.assign({},p);delete q.h;try{await prSave(q);PINT=0;prSay("Code personnel retiré. Tu peux en créer un autre dans ta fiche.");return true}catch(e){return false}}
+  if(v=="__forgot"){if(!db){prSay("Stockage indisponible.");return false}let k=false;
+   if(p.id=="p0"){k=await pinQ();if(!k){er0="Réponse incorrecte.";if(++PRF>=5){PRF=0;PRL=Date.now()+30000}continue}}
+   else{const o=prGet("p0"),t0=PINT;prSay("Code oublié : "+prName(o)+" doit entrer son code pour le retirer.");PINT=0;k=o.h?await prCode(o):await appGate();PINT=t0;if(!k)return false}
+   const nv=await pinBox("Nouveau code pour "+esc(p.pre||prName(p)),true,true);if(!nv)return false;try{await prSave(Object.assign({},p,{h:await sha("pr:"+p.id+":"+nv)}));prSay("Nouveau code enregistré.");return true}catch(e){return false}}
   if(await sha("pr:"+p.id+":"+v)==p.h){PRF=0;return true}
   er0="Code incorrect.";prSay(er0);if(++PRF>=5){PRF=0;PRL=Date.now()+30000}}}
 function prSay(t){const m=document.querySelector(".prov .prm");if(m)m.textContent=t;st(t)}
@@ -2409,7 +2421,7 @@ function prForm(p,first,isNew){PE={p:Object.assign({},p,{jours:(p.jours||[]).sli
  +'<h3 class="s5">📅 Jours de présence</h3><div class="prc" id="prj">'+PJ.map(j=>'<button type="button" data-prj="'+j+'" aria-pressed="'+PE.p.jours.includes(j)+'">'+j+'</button>').join("")+'</div>'
  +'<h3 class="s3">✍ Signature</h3><canvas id="prcv" width="600" height="220"></canvas><button type="button" data-prsigclr>Effacer la signature</button>'
  +'<details class="prbank" open><summary><b>🏦 Règlement (IBAN), site internet et autres détails</b></summary><div class="pfg">'+F("iban","IBAN pour les virements")+F("bic","BIC",3)+F("web","Site internet",3)+F("webh","Site pour les patients humains (si différent)")+A("dip","Diplômes (compte rendu cheval, un par ligne)",2)+A("spe","Spécialités (facture humaine, une par ligne)",3)+'</div></details>'
- +'<h3 class="s6">🔒 Code personnel (facultatif)</h3><p class="sub">4 chiffres demandés quand tu touches ton nom à l’ouverture.</p><button type="button" data-prpin>'+(p.h?"Changer mon code":"Créer mon code")+'</button>'+(p.h?' <button type="button" data-prpindel>Retirer mon code</button>':"")
+ +'<h3 class="s6">🔒 Code personnel</h3><p class="sub">4 chiffres demandés quand tu touches ton nom à l’ouverture. Ce code ouvre aussi tes impayés et tes recettes, que les autres praticiens ne voient pas.</p><button type="button" data-prpin>'+(p.h?"Changer mon code":"Créer mon code")+'</button>'+(p.h?' <button type="button" data-prpindel>Retirer mon code</button>':"")
  +'<p class="prm" role="status" style="color:#c0392b;font-weight:700"></p><p class="prb"><button type="button" class="pri" data-prok>✔ Valider ma fiche</button><button type="button" data-prclose>'+(first?"Plus tard":"Annuler")+'</button>'+(!isNew&&p.id!="p0"?'<button type="button" data-proff>'+(p.off?"Remettre dans la liste":"Retirer de la liste")+'</button>':"")+'</p>');
  prIcos();prTvs();
  const cv=o.querySelector("#prcv"),cx=cv.getContext("2d");cx.lineWidth=3.5;cx.lineCap=cx.lineJoin="round";cx.strokeStyle=cx.fillStyle="#0b1d4d";let dr=false,lx=0,ly=0;const me=PE;
@@ -2428,10 +2440,10 @@ document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.c
  if(b.id=="prset"){prList();return}
  if(D0.prchg){prWho(D0.prchg);return}
  if(!ov)return;
- if(D0.prpick){const p=prGet(D0.prpick);if(await prCode(p)){prSet(p.id);ov.remove();renderSide();renderMain()}}
+ if(D0.prpick){const p=prGet(D0.prpick);if(await prCode(p)){prSet(p.id);if(p.h)PINT=Date.now();ov.remove();renderSide();renderMain()}}
  else if(D0.prwho){const d=obj(),c=d&&(d.consults||[]).find(x=>x.id==D0.cid),p=prGet(D0.prwho);if(c){c.prat=p.id;c.pratn=prName(p);touch(kind(),d)}ov.remove();renderMain()}
  else if("prnew"in D0)prForm({id:"pr"+Date.now().toString(36),nom:"",pre:"",adr:P0.adr,cp:P0.cp,vil:P0.vil,jours:[],col:PCOL[prAll().length%PCOL.length],ico:""},false,true);
- else if(D0.predit){const p=prGet(D0.predit);if(p.id==PR||await prCode(p))prForm(p,false,false)}
+ else if(D0.predit){const p=prGet(D0.predit);let k=p.id==PR;if(!k){if(p.id=="p0"&&!p.h){const t0=PINT;PINT=0;k=await appGate();PINT=t0}else k=await prCode(p)}if(k)prForm(p,false,false)}
  else if("prclose"in D0){const f=ov.id=="prform"&&PE.first;if(ov.id=="prform")PE=null;ov.remove();if(f){try{sessionStorage.setItem("pratLater","1")}catch(er){}prSet("p0")}else if(ov.id=="prgate")document.body.classList.remove("prgate")}
  else if("prnoph"in D0){delete PE.p.photo;prIcos()}
  else if(D0.prico!==undefined){PE.p.ico=D0.prico;delete PE.p.photo;prIcos()}
@@ -2453,7 +2465,8 @@ function prMark(){const d=obj();if(fin||!d||!d.consults)return;d.consults.forEac
 {const rm=renderMain;renderMain=function(){const r=rm.apply(this,arguments);try{prMark();prChip()}catch(e){}return r}}
 /* ouverture de l'appli */
 function prStart(force){if(PRok&&!force)return;const L=prAct(),p0=prGet("p0");let s=null,later=false;try{s=JSON.parse(sessionStorage.getItem("prat")||"null");later=sessionStorage.getItem("pratLater")=="1"}catch(e){}
- if(!force&&s&&Date.now()-s.t<144e5&&L.some(p=>p.id==s.id)){prSet(s.id);return}
+ /* plusieurs praticiens : on demande qui travaille à chaque entrée dans l’appli */
+ if(!force&&s&&L.length==1&&Date.now()-s.t<144e5&&L.some(p=>p.id==s.id)){prSet(s.id);return}
  if(L.length==1&&!L[0].h){if(!p0.ok&&!later&&!(window.__newProfile&&window.__newProfile()&&!localStorage.getItem("wizAuto"))){prForm(p0,true,false);return}prSet(L[0].id);return}
  prGate(false)}
 (function(){const t=document.getElementById("tools");if(t&&!document.getElementById("prset")){const b=document.createElement("button");b.type="button";b.id="prset";b.className="pri";b.style.fontSize="13px";b.innerHTML='<b>👤 Praticien et tarifs</b><br><span class="prsub">coordonnées, photo, signature, IBAN, tarifs</span>';t.querySelector(".row").insertAdjacentElement("afterend",b)}
@@ -2466,7 +2479,7 @@ const TVS={serv:37500,servMaj:41250,tot:85000};
 function prRythme(l,y){const n=new Date(),cy=+y==n.getFullYear(),rep=TVS.serv/12,mo=MN.map((m,i)=>[m,tot(l.filter(x=>+x.date.slice(5,7)==i+1))]),el=cy?n.getMonth()+n.getDate()/new Date(n.getFullYear(),n.getMonth()+1,0).getDate():12,s=tot(l),pr=s/el*12,ov=mo.filter(x=>x[1]>rep),R=(a,b,w)=>'<div style="display:flex;justify-content:space-between;gap:10px'+(w?";color:#c0392b":"")+'"><span>'+a+'</span><b style="white-space:nowrap">'+b+'</b></div>';
  return'<div style="font-size:14px;margin:8px 0">'+R("Repère par mois",eur(rep))+(cy?R("Ce mois-ci ("+mo[n.getMonth()][0]+")",eur(mo[n.getMonth()][1]),mo[n.getMonth()][1]>rep)+R("Reste pour ce mois",eur(Math.max(0,rep-mo[n.getMonth()][1])),false):"")+R("Moyenne par mois",eur(s/el),s/el>rep)+(cy?R("À ce rythme, fin d’année",eur(pr),pr>TVS.serv):"")+(ov.length?'<div style="margin-top:4px">Mois au-dessus du repère : <b>'+ov.map(x=>x[0]+" ("+eur(x[1])+")").join(", ")+'</b></div>':"")+'</div>'}
 function prSeuils(A,y){const bar=(l,v,max,col)=>'<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;font-size:14px"><span style="min-width:0">'+l+'</span><b style="white-space:nowrap">'+eur(v)+' / '+max.toLocaleString("fr-FR")+' €</b></div><div style="height:10px;border-radius:5px;background:var(--bd);overflow:hidden;margin-top:4px"><div style="height:100%;width:'+Math.min(100,100*v/max)+'%;background:'+col+'"></div></div></div>';
- const an=A.filter(x=>x.typ=="Équin"||x.typ=="Canin"),L=prAll().filter(p=>!p.tvaf&&(p.id=="p0"||an.some(x=>x.prat==p.id)));if(!L.length)return"";
+ const an=A.filter(x=>x.typ=="Équin"||x.typ=="Canin"),L=[prCur()].filter(p=>!p.tvaf);if(!L.length)return"";
  return'<div class="card" id="tvseuil"><h3>Seuil de TVA en '+y+'</h3>'+L.map(p=>{const s=tot(an.filter(x=>x.prat==p.id)),m=p.id=="p0"?MT.filter(x=>(x.date||"").slice(0,4)==String(y)).reduce((q,x)=>q+(+x.amt||0),0):0,lv=s>TVS.servMaj?3:s>TVS.serv?2:s>=TVS.serv*.8?1:0,col=["var(--ac)","#d08a1d","#c0392b","#c0392b"][lv];
   const msg=["Il reste "+eur(TVS.serv-s)+" avant le seuil.","⚠ Le seuil approche : il reste "+eur(TVS.serv-s)+". Préviens ton comptable.","⚠ Seuil de 37 500 € dépassé : TVA à facturer à partir du 1er janvier "+(+y+1)+". Vois ton comptable.","⚠ Seuil de 41 250 € dépassé : TVA à facturer dès le dépassement. Vois ton comptable tout de suite."][lv];
   return(L.length>1?'<b>'+esc(prName(p))+'</b>':"")+bar("Consultations animales",s,TVS.serv,col)+'<div style="font-size:14px;font-weight:700'+(lv?';color:#c0392b':"")+'">'+msg+'</div>'+prRythme(an.filter(x=>x.prat==p.id),y)+(p.id=="p0"?bar("Avec les ventes MATH®",s+m,TVS.tot,s+m>=TVS.tot*.8?"#c0392b":"var(--ac)"):"")}).join('<hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">')+'<p class="sub">Calculé sur toutes les séances réglées dans l’appli : virement, chèque, carte et espèces. Les soins humains ne sont pas comptés. Tes autres revenus (formations, par exemple) ne sont pas dans ce total.</p></div>'}
@@ -2557,7 +2570,7 @@ const wait=setInterval(()=>{try{if(typeof db!=="undefined"&&db){clearInterval(wa
 /* ---------- affichage ---------- */
 const BTN="min-height:40px";
 function tabsHtml(){const n=A.filter(x=>!x.blk&&x.date==today()&&x.st!="absent").length,on=t=>VIEW.tab==t?"font-weight:800;outline:2px solid var(--ac,#2d7a5f)":"";
- return`<div class="inl" style="gap:6px;margin:0 0 8px;flex-wrap:wrap"><button type="button" class="phoneonly" data-agtotop="1" style="${BTN}">⬅ Mes journées</button><button type="button" data-cab="tab" data-a1="h" style="${BTN};${on("h")}">🐴 Tournées chevaux</button><button type="button" data-cab="tab" data-a1="c" style="${BTN};${on("c")}">🏥 Cabinet${n?" · "+n+" aujourd’hui":""}</button></div>`}
+ return`<div class="inl" style="gap:6px;margin:0 0 8px;flex-wrap:wrap"><button type="button" class="phoneonly" data-agtotop="1" style="${BTN}">⬅ Mes journées</button>${PR=="p0"?`<button type="button" data-cab="tab" data-a1="h" style="${BTN};${on("h")}">🐴 Tournées chevaux</button>`:""}<button type="button" data-cab="tab" data-a1="c" style="${BTN};${on("c")}">🏥 Cabinet${n?" · "+n+" aujourd’hui":""}</button></div>`}
 function badge(){try{const b=document.querySelector('[data-cab="tab"][data-a1="c"]');if(b){const n=A.filter(x=>!x.blk&&x.date==today()&&x.st!="absent").length;b.textContent="🏥 Cabinet"+(n?" · "+n+" aujourd’hui":"")}}catch(e){}}
 const stampF=ts=>{try{const d=new Date(ts);return d.toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+" à "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}catch(e){return""}};
 function apHtml(x){const p=prOf(x.pr),col=p?p.col:"#888",s=tm(x.start)||0,e=s+(+x.dur||30),tel=apTel(x),kd=kindOf(x),
@@ -2651,7 +2664,7 @@ function cabHtml(){const c=cfg(),day=VIEW.day||(VIEW.day=today()),md=mode(),sel=
  else{const m0=monday(day),hasAny=d=>A.some(x=>x.date==d&&!x.blk)||prs.some(p=>segsOf2(p,d).length),days=[1,2,3,4,5,6,0].map(w=>shift(m0,(w+6)%7)).filter(d=>{const w=wday(d);return w>=1&&w<=5||(w==6&&(c.sat||hasAny(d)))||(w==0&&(c.sun||hasAny(d)))});
   h+=`<div class="card"><p style="margin:0 0 6px"><b>Semaine du ${esc(frDay(m0))}</b> <span class="sm2">· glisse vers la gauche ou la droite pour changer de semaine</span></p><div id="cabsw" style="touch-action:pan-y">${weekHtml(prs,days)}</div></div>`}
  return h}
-const as0=agSide;agSide=function(L){const lk=VIEW.tab=="c"&&Date.now()-PINT>=9e5;try{const pb=document.createElement("button");pb.type="button";pb.className="pri phoneonly";pb.dataset.cab="tab";pb.dataset.a1="c";pb.dataset.cabMain="1";pb.style.cssText="width:100%;margin:2px 0 6px";pb.textContent="🏥 Planning du cabinet (humains et chiens)";L.append(pb)}catch(e){}if(lk){const t=document.createElement("button");t.type="button";t.dataset.cab="tab";t.dataset.a1="h";t.dataset.cabMain="1";t.style.cssText="width:100%;margin:2px 0 6px";t.textContent="🐴 Tournées chevaux 🔒";L.append(t);return}return as0(L)};
+const as0=agSide;agSide=function(L){const lk=PR!="p0"||VIEW.tab=="c"&&Date.now()-PINT>=9e5;try{const pb=document.createElement("button");pb.type="button";pb.className="pri phoneonly";pb.dataset.cab="tab";pb.dataset.a1="c";pb.dataset.cabMain="1";pb.style.cssText="width:100%;margin:2px 0 6px";pb.textContent="🏥 Planning du cabinet (humains et chiens)";L.append(pb)}catch(e){}if(PR!="p0")return;if(lk){const t=document.createElement("button");t.type="button";t.dataset.cab="tab";t.dataset.a1="h";t.dataset.cabMain="1";t.style.cssText="width:100%;margin:2px 0 6px";t.textContent="🐴 Tournées chevaux 🔒";L.append(t);return}return as0(L)};
 const ag0=agView;
 agView=function(){if(VIEW.tab=="c"){try{document.body.classList.add("agph")}catch(e){}setTimeout(()=>{try{if(fin=="agenda")renderList()}catch(e){}},0);return tabsHtml()+cabHtml()}return tabsHtml()+ag0()};
 
@@ -2727,6 +2740,7 @@ document.addEventListener("pointercancel",()=>{SW=null});
 let WH=0;document.addEventListener("wheel",e=>{if(fin!="agenda"||VIEW.tab!="c")return;if(!(e.target.closest&&e.target.closest("#cabsw")))return;if(Math.abs(e.deltaX)>Math.abs(e.deltaY)*1.5&&Math.abs(e.deltaX)>40&&Date.now()-WH>500){WH=Date.now();swGo(e.deltaX>0?1:-1)}},{passive:true});
 function setSt(id,v){const x=A.find(y=>y.id==id);if(!x)return;x.st=x.st==v?"":v;PEND[id]=Date.now();try{db.doc("cab/"+id).set(x)}catch(e){}if(VIEW.ed&&VIEW.ed.id==id)VIEW.ed=null;redraw(true)}
 document.addEventListener("click",e=>{if(Date.now()-LASTDRAG<500&&e.target.closest&&e.target.closest("[data-rz],[data-gc]")){e.preventDefault();return}const b=e.target.closest&&e.target.closest("[data-cab]");if(!b)return;const a=b.dataset.cab,a1=b.dataset.a1,a2=b.dataset.a2;
+ if(a=="tab"&&a1=="h"&&PR!="p0"){onlyP0();return}
  if(a=="tab"&&a1=="h"&&VIEW.tab!="h"&&Date.now()-PINT>=9e5&&!b._pk){pinGate().then(k=>{if(k){b._pk=1;VIEW.tab="h";lsSet("cabTab","h");fin="agenda";renderMain();if(b.dataset.cabMain)try{window._agToMain&&window._agToMain()}catch(er){}}});return}
  if(a=="tab"){VIEW.tab=a1;lsSet("cabTab",a1);fin="agenda";renderMain();if(b.dataset.cabMain){try{window._agToMain&&window._agToMain()}catch(er){}}return}
  if(fin!="agenda"||VIEW.tab!="c")return;
