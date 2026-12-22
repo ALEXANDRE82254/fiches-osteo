@@ -253,9 +253,9 @@ const VIDS={};
 function videoBtn(id,kd){let c=null;try{const d=obj();c=d&&d.consults&&d.consults.find(x=>x.id==id)}catch(e){}
  const has=!!(c&&c.vid),chien=kd=="dog";
  return'<div class="w6 vidw" data-vw="'+id+'" data-kd="'+kd+'"><button type="button" data-vopen="'+id+'" style="font-size:13px;padding:5px 10px">🎥 Analyse vidéo de boiterie</button>'
- +'<div data-vres="'+id+'" style="margin-top:6px;'+(has?"":"display:none")+'"><b class="sm2">🎥 Analyse vidéo (indicative) — à relire</b><textarea data-f="vid" data-c="'+id+'" rows="8" style="width:100%;font-size:14px"></textarea><div class="inl" style="gap:4px"><button type="button" data-vins="'+id+'" style="font-size:12px;padding:3px 8px">➕ Insérer dans le bilan</button><button type="button" data-vcopy="'+id+'" style="font-size:12px;padding:3px 8px">📋 Copier</button><button type="button" data-vredo="'+id+'" style="font-size:12px;padding:3px 8px">↻ Refaire</button></div></div>'
+ +'<div data-vres="'+id+'" style="margin-top:6px;'+(has?"":"display:none")+'"><b class="sm2">🎥 Analyse vidéo (indicative) — à relire</b><textarea data-f="vid" data-c="'+id+'" rows="8" style="width:100%;font-size:14px"></textarea><div class="inl" style="gap:4px"><button type="button" data-vins="'+id+'" style="font-size:12px;padding:3px 8px">➕ Insérer dans le bilan</button><button type="button" data-vcopy="'+id+'" style="font-size:12px;padding:3px 8px">📋 Copier</button><button type="button" data-vredo="'+id+'" style="font-size:12px;padding:3px 8px">↻ Refaire</button><button type="button" data-vclr="'+id+'" style="font-size:12px;padding:3px 8px;color:#c0392b">🗑 Tout effacer</button></div></div><p class="sm2" data-vund="'+id+'" role="status" style="margin:6px 0 0" hidden></p>'
  +'<div class="vpanel" data-vp="'+id+'" hidden style="border:1px solid var(--bd);border-radius:10px;padding:8px;margin-top:6px"><div class="sm2" style="font-size:13px"><b>Comment filmer :</b> '+(chien?"chien tenu en laisse lâche, trot en ligne droite sur environ 15 m, vu de côté, puis de face et de dos.":"cheval au trot en ligne droite sur 15 à 20 m, vu de côté, puis de face et de dos.")+' Caméra fixe, bon éclairage, sol plat. Vidéo de 2 minutes maximum.</div>'
- +'<div class="inl" style="gap:6px;margin-top:6px"><input type="file" accept="video/*" data-vfile="'+id+'" style="max-width:100%;font-size:13px"><button type="button" data-vgo="'+id+'" style="font-size:13px;padding:4px 10px">🔍 Analyser</button></div>'
+ +'<div class="inl" style="gap:6px;margin-top:6px"><input type="file" accept="video/*" data-vfile="'+id+'" style="max-width:100%;font-size:13px"><button type="button" data-vgo="'+id+'" style="font-size:13px;padding:4px 10px">🔍 Analyser</button><button type="button" data-vcancel="'+id+'" style="font-size:13px;padding:4px 10px">✕ Annuler</button></div>'
  +'<div class="sm2" data-vst="'+id+'" style="min-height:18px;margin-top:4px"></div><div data-vth="'+id+'" style="display:flex;gap:3px;overflow-x:auto;margin-top:4px"></div>'
  +'<p class="sm2" style="font-size:12px;margin:6px 0 0">16 images de la vidéo sont envoyées à Claude avec ta clé personnelle (quelques centimes). La vidéo reste sur ton appareil et n’est pas enregistrée. C’est une <b>estimation indicative</b>, pas une mesure : elle ne remplace ni ton examen ni un vétérinaire. Outils spécialisés pour des mesures objectives : <b>Sleip</b> (appli smartphone, cheval) et systèmes à capteurs comme Equinosis. Étude : <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9913208" target="_blank" rel="noopener">smartphone et capture de mouvement</a>.</p></div></div>'}
 const vSt=(id,t,bad)=>{const e=document.querySelector('[data-vst="'+id+'"]');if(e){e.textContent=t||"";e.style.color=bad?"#b3261e":""}};
@@ -281,27 +281,40 @@ async function vidAnalyse(id){
  if(file.size>200*1024*1024){vSt(id,"Vidéo trop lourde (200 Mo maximum).",1);return}
  if(navigator.onLine===false){vSt(id,"Pas de connexion internet.",1);return}
  const go=document.querySelector('[data-vgo="'+id+'"]');if(go)go.disabled=true;
+ const run=V.run=(V.run||0)+1,ab=V.ab=new AbortController(),live=()=>V.run==run;
  try{
   vSt(id,"Je prépare les images de la vidéo…");
-  const r=await vidFrames(file,16),th=document.querySelector('[data-vth="'+id+'"]');
+  const r=await vidFrames(file,16);if(!live())return;const th=document.querySelector('[data-vth="'+id+'"]');
   if(th){th.replaceChildren();r.frames.forEach(f=>{const im=new Image();im.src=f.u;im.style.cssText="height:48px;border-radius:4px;flex:none";th.appendChild(im)})}
   vSt(id,"J’envoie "+r.frames.length+" images à Claude… (environ une minute)");
   let motif="";const mt=document.querySelector('[data-f="motif"][data-c="'+id+'"]');if(mt)motif=mt.value.trim();
   const content=[];r.frames.forEach((f,i)=>{content.push({type:"text",text:"Image "+(i+1)+"/"+r.frames.length+" (à "+f.t.toFixed(1)+" s)"});content.push({type:"image",source:{type:"base64",media_type:"image/jpeg",data:f.u.split(",")[1]}})});
   content.push({type:"text",text:"Vidéo de "+Math.round(r.dur)+" s."+(motif?" Motif noté : "+motif.slice(0,600):"")+" Fais l’analyse demandée."});
-  const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:1200,system:VSYS(kd),messages:[{role:"user",content}]})});
+  const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal:ab.signal,headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:1200,system:VSYS(kd),messages:[{role:"user",content}]})});
   if(!resp.ok){let m="";try{m=(await resp.json()).error.message}catch(e){}throw{http:resp.status,msg:m}}
-  const j=await resp.json(),txt=(j.content||[]).map(x=>x.text||"").join("").trim();
+  const j=await resp.json(),txt=(j.content||[]).map(x=>x.text||"").join("").trim();if(!live())return;
   if(!txt)throw new Error("Claude n’a rien répondu : réessaie.");
   const d=obj(),c=d&&d.consults&&d.consults.find(x=>x.id==id);if(c){c.vid=txt;touch(kind(),d)}
   const ta=document.querySelector('textarea[data-f="vid"][data-c="'+id+'"]'),rs=document.querySelector('[data-vres="'+id+'"]');
   if(ta)ta.value=txt;if(rs)rs.style.display="";
+  {const u=vQ("data-vund",id);if(u)u.hidden=true}
   vSt(id,"Analyse terminée. Relis-la et corrige si besoin.")
- }catch(er){vSt(id,vErr(er),1)}finally{if(go)go.disabled=false}}
+ }catch(er){if(live())vSt(id,vErr(er),1)}finally{if(go&&live())go.disabled=false}}
+/* remise à zéro : arrête l'analyse en cours, retire la vidéo choisie et les vignettes ; le texte aussi si demandé (avec retour en arrière possible) */
+const vQ=(a,id)=>document.querySelector("["+a+'="'+id+'"]');
+function vidReset(id,open){const V=VIDS[id]||(VIDS[id]={});V.run=(V.run||0)+1;try{V.ab&&V.ab.abort()}catch(e){}V.file=null;const p=vQ("data-vp",id);document.querySelectorAll('input[data-vfile="'+id+'"]').forEach(i=>{i.value=""});const th=vQ("data-vth",id);if(th)th.replaceChildren();const go=vQ("data-vgo",id);if(go)go.disabled=false;vSt(id,"");if(p)p.hidden=!open}
+function vidPut(id,txt,mo){const d=obj(),c=d&&d.consults&&d.consults.find(x=>x.id==id);if(!c)return;c.vid=txt;const ta=document.querySelector('textarea[data-f="vid"][data-c="'+id+'"]'),rs=vQ("data-vres",id);if(ta)ta.value=txt;if(rs)rs.style.display=txt?"":"none";
+ if(mo!==undefined){const m=document.querySelector('textarea[data-f="motif"][data-c="'+id+'"]');if(m){m.value=mo;m.dispatchEvent(new Event("input",{bubbles:true}))}else c.motif=mo}touch(kind(),d)}
+function vidClear(id,open){const d=obj(),c=d&&d.consults&&d.consults.find(x=>x.id==id);if(!c)return;const old=c.vid||"",mo=c.motif||"",bl="Analyse vidéo (indicative) :\n"+old.trim(),inM=!!old.trim()&&mo.includes(bl);
+ vidReset(id,open);vidPut(id,"",inM?mo.replace(bl,"").replace(/\n{2,}/g,"\n").trim():undefined);
+ const u=vQ("data-vund",id);if(!u||!old)return;u.hidden=false;u.textContent="Analyse effacée"+(inM?", dans le bilan aussi":"")+". ";const b=document.createElement("button");b.type="button";b.textContent="↩ Récupérer le texte";b.style.cssText="font-size:12px;padding:3px 8px";b.onclick=()=>{vidPut(id,old,inM?mo:undefined);u.hidden=true};u.append(b);clearTimeout(u._t);u._t=setTimeout(()=>{u.hidden=true},20000);const w=vQ("data-vw",id);if(w)w.scrollIntoView({block:"center"})}
 document.addEventListener("change",e=>{const i=e.target;if(!i.matches||!i.matches("input[data-vfile]"))return;const id=i.dataset.vfile,f=i.files&&i.files[0];(VIDS[id]||(VIDS[id]={})).file=f||null;const th=document.querySelector('[data-vth="'+id+'"]');if(th)th.replaceChildren();vSt(id,f?f.name+" ("+Math.round(f.size/104857.6)/10+" Mo) — touche « Analyser ».":"")});
 document.addEventListener("input",e=>{const t=e.target;if(!t.matches||!t.matches('textarea[data-f="vid"]'))return;const d=obj(),c=d&&d.consults&&d.consults.find(x=>x.id==t.dataset.c);if(c){c.vid=t.value;touch(kind(),d)}});
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-vopen],[data-vgo],[data-vins],[data-vcopy],[data-vredo]");if(!b)return;
- if(b.dataset.vopen||b.dataset.vredo){const id=b.dataset.vopen||b.dataset.vredo,p=document.querySelector('[data-vp="'+id+'"]');if(p)p.hidden=b.dataset.vopen?!p.hidden:false;return}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-vopen],[data-vgo],[data-vins],[data-vcopy],[data-vredo],[data-vclr],[data-vcancel]");if(!b)return;
+ if(b.dataset.vopen){const p=vQ("data-vp",b.dataset.vopen);if(p)p.hidden=!p.hidden;return}
+ if(b.dataset.vredo){vidClear(b.dataset.vredo,true);return}
+ if(b.dataset.vclr){vidClear(b.dataset.vclr,false);return}
+ if(b.dataset.vcancel){vidReset(b.dataset.vcancel,false);return}
  if(b.dataset.vgo){vidAnalyse(b.dataset.vgo);return}
  if(b.dataset.vins){const id=b.dataset.vins,ta=document.querySelector('textarea[data-f="vid"][data-c="'+id+'"]'),m=document.querySelector('textarea[data-f="motif"][data-c="'+id+'"]');if(ta&&m&&ta.value.trim()){m.value=(m.value.trim()?m.value.trim()+"\n":"")+"Analyse vidéo (indicative) :\n"+ta.value.trim();m.dispatchEvent(new Event("input",{bubbles:true}));st("Analyse insérée dans le bilan")}return}
  if(b.dataset.vcopy){const ta=document.querySelector('textarea[data-f="vid"][data-c="'+b.dataset.vcopy+'"]');if(ta){ta.select();try{document.execCommand("copy");st("Copié")}catch(er){st("Copie impossible")}}}});
