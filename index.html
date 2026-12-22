@@ -1622,17 +1622,20 @@ async function pinGate(){if(Date.now()-PINT<9e5)return true;const p=prCur();
  if(p.id=="p0")return appGate();
  if(!p.h){const v=await pinBox(eh(p.pre||prName(p))+", crée ton code personnel (4 chiffres)",true,true);if(!v)return false;try{await prSave(Object.assign({},p,{h:await sha("pr:"+p.id+":"+v)}))}catch(e){st("Code non enregistré");return false}PINT=Date.now();st("Code personnel créé");return true}
  if(!await prCode(p))return false;PINT=Date.now();return true}
+/* question de secours, réglée par chaque praticien dans sa fiche : p.sq = question, p.sh = empreinte de la réponse (4 chiffres) */
+const SECQ=["Année de naissance de mon fils","Année de naissance de ma fille","Année de naissance de ma femme (ou mon conjoint)","Mon code de secours (4 chiffres au choix)"];
+async function secAsk(p,bad){let er="";for(;;){const v=await pinBox("Code oublié<br><small>"+eh(p.sq)+"</small>"+(er?'<br><small style="color:#c0392b">'+er+'</small>':""),false,true,"");if(!v)return false;if(await sha("sq:"+p.id+":"+v)==p.sh)return true;er="Ce n’est pas la bonne réponse.";if(bad())return false}}
 async function appGate(){if(Date.now()-PINT<9e5)return true;if(Date.now()<PINL){st("Trop d’essais : réessaie dans quelques secondes");return false}
  if(!db){st("Code impossible : stockage indisponible");return false}
  let A,B;try{[A,B]=await pinDocs()}catch(e){st("Impossible de lire le code");return false}
  const own=prGet("p0").h,ph=B&&B.h&&!(A&&A.h==B.h)?B.h:null,Q=[A&&A.q,B&&B.q].filter(Boolean);
  const bad=()=>{if(++PINF>=5){PINL=Date.now()+30000;PINF=0;st("Trop d’essais : réessaie dans 30 secondes");return true}};
- const quest=async t=>{let er="";for(;;){const dq=await dateBox(t,er+"Date de naissance de ton fils");if(!dq)return false;if(Q.includes(await sha("dn:"+dq)))return true;er="Date incorrecte. ";if(bad())return false}};
+ const quest=async t=>{const o=prGet("p0");if(o.sh)return secAsk(o,bad);let er="";for(;;){const dq=await dateBox(t,er+"Date de naissance de ton fils");if(!dq)return false;if(Q.includes(await sha("dn:"+dq)))return true;er="Date incorrecte. ";if(bad())return false}};
  const fresh=async()=>{const p=await privNew("Choisis ton code privé (4 chiffres), différent du code d’entrée");if(!p)return false;try{await privPut(p)}catch(e){st("Code non enregistré");return false}PINT=Date.now();PINF=0;st("Code privé enregistré");return true};
  if(!ph&&!own)return fresh(); /* aucun code privé encore : on le choisit une fois ; la question ne sert qu’après une erreur de code */
  let err="";for(;;){const p=await pinBox("Ton code privé",false,false,err,true);if(!p)return false;
   if(p=="__fp"){PINT=Date.now();PINF=0;return true}
-  if(p=="__forgot"){if(!Q.length){st("Aucune date enregistrée : demande-moi de réinitialiser le code");return false}if(!await quest("Code oublié")){if(Date.now()<PINL)return false;continue}return fresh()}
+  if(p=="__forgot"){if(!Q.length&&!prGet("p0").sh){st("Aucune date enregistrée : demande-moi de réinitialiser le code");return false}if(!await quest("Code oublié")){if(Date.now()<PINL)return false;continue}return fresh()}
   const hp=await sha(p);if((ph&&hp==ph)||(own&&await sha("pr:p0:"+p)==own)){PINT=Date.now();PINF=0;return true}
   err=A&&A.h==hp?"C’est le code d’entrée. Ici, il faut ton code privé.":"Code incorrect.";if(bad())return false}}
 /* tant que l’appli est utilisée, les zones privées restent ouvertes ; elles se referment après 15 min sans toucher l’appli */
@@ -2416,7 +2419,8 @@ let PRF=0,PRL=0;
 async function prCode(p){if(!p.h)return true;if(p.id=="p0"){const t0=PINT;if(PR!="p0")PINT=0;const r=await appGate();if(PR!="p0")PINT=t0;return r}let er0="";for(;;){if(Date.now()<PRL){prSay("Trop d’essais : réessaie dans 30 secondes.");return false}
   const v=await pinBox("Code de "+esc(p.pre||prName(p)),false,false,er0);if(!v)return false;
   if(v=="__forgot"){if(!db){prSay("Stockage indisponible.");return false}let k=false;
-   {const o=prGet("p0"),t0=PINT;prSay("Code oublié : "+prName(o)+" doit entrer son code pour le retirer.");PINT=0;k=o.h?await prCode(o):await appGate();PINT=t0;if(!k)return false}
+   if(p.sh){k=await secAsk(p,()=>{if(++PRF>=5){PRF=0;PRL=Date.now()+30000;return true}});if(!k)continue}
+   else{const o=prGet("p0"),t0=PINT;prSay("Code oublié : "+prName(o)+" doit entrer son code pour le retirer.");PINT=0;k=o.h?await prCode(o):await appGate();PINT=t0;if(!k)return false}
    const nv=await pinBox("Nouveau code pour "+esc(p.pre||prName(p)),true,true);if(!nv)return false;try{await prSave(Object.assign({},p,{h:await sha("pr:"+p.id+":"+nv)}));prSay("Nouveau code enregistré.");return true}catch(e){return false}}
   if(await sha("pr:"+p.id+":"+v)==p.h){PRF=0;return true}
   er0="Code incorrect.";prSay(er0);if(++PRF>=5){PRF=0;PRL=Date.now()+30000}}}
@@ -2427,7 +2431,7 @@ function prGate(force){const L=prAct();document.body.classList.add("prgate");
 /* choisir qui a fait une séance */
 function prWho(cid){prBox("prwho",'<h2>Qui a fait cette séance ?</h2><div class="prl">'+prAct().map(p=>'<button type="button" data-prwho="'+esc(p.id)+'" data-cid="'+esc(cid)+'">'+prAv(p,56)+'<b>'+esc(prName(p))+'</b></button>').join("")+'</div><p><button type="button" data-prclose>Annuler</button></p>')}
 /* liste dans les réglages */
-function prList(){prBox("prlist",'<h2>Praticiens</h2>'+prAll().map(p=>'<div class="prr"'+(p.off?' style="opacity:.55"':"")+'>'+prAv(p,44)+'<b>'+esc(prName(p))+(p.off?" (retiré)":"")+'</b><button type="button" data-predit="'+esc(p.id)+'">Modifier</button></div>').join("")+'<div class="prx"><button type="button" data-tarifs>💶 Mes tarifs</button><button type="button" data-wiz>🧭 Pas à pas</button></div><p class="prm sub" role="status"></p><p><button type="button" class="pri" data-prnew>+ Ajouter un autre praticien</button></p>')}
+function prList(){prBox("prlist",'<h2>Praticiens</h2>'+prAll().map(p=>'<div class="prr"'+(p.off?' style="opacity:.55"':"")+'>'+prAv(p,44)+'<b>'+esc(prName(p))+(p.off?" (retiré)":"")+'</b><button type="button" data-predit="'+esc(p.id)+'">Modifier</button><button type="button" data-predit="'+esc(p.id)+'" data-mdp="1">🔑 Mot de passe</button></div>').join("")+'<div class="prx"><button type="button" data-tarifs>💶 Mes tarifs</button><button type="button" data-wiz>🧭 Pas à pas</button></div><p class="prm sub" role="status"></p><p><button type="button" class="pri" data-prnew>+ Ajouter un autre praticien</button></p>')}
 /* fiche du praticien */
 let PE=null;
 function prForm(p,first,isNew){PE={p:Object.assign({},p,{jours:(p.jours||[]).slice()}),first,isNew,sig:null};
@@ -2439,7 +2443,8 @@ function prForm(p,first,isNew){PE={p:Object.assign({},p,{jours:(p.jours||[]).sli
  +'<h3 class="s5">📅 Jours de présence</h3><div class="prc" id="prj">'+PJ.map(j=>'<button type="button" data-prj="'+j+'" aria-pressed="'+PE.p.jours.includes(j)+'">'+j+'</button>').join("")+'</div>'
  +'<h3 class="s3">✍ Signature</h3><canvas id="prcv" width="600" height="220"></canvas><button type="button" data-prsigclr>Effacer la signature</button>'
  +'<details class="prbank" open><summary><b>🏦 Règlement (IBAN), site internet et autres détails</b></summary><div class="pfg">'+F("iban","IBAN pour les virements")+F("bic","BIC",3)+F("web","Site internet",3)+F("webh","Site pour les patients humains (si différent)")+A("dip","Diplômes (compte rendu cheval, un par ligne)",2)+A("spe","Spécialités (facture humaine, une par ligne)",3)+'</div></details>'
- +'<h3 class="s6">🔒 Code personnel</h3><p class="sub">4 chiffres demandés quand tu touches ton nom à l’ouverture. Ce code ouvre aussi tes impayés et tes recettes, que les autres praticiens ne voient pas.</p><button type="button" data-prpin>'+(p.h?"Changer mon code":"Créer mon code")+'</button>'+(p.h?' <button type="button" data-prpindel>Retirer mon code</button>':"")
+ +'<h3 class="s6" id="prmdp">🔑 Mot de passe</h3><p class="sub">'+(p.id=="p0"?"Ton code privé (4 chiffres) ouvre tes impayés, tes recettes, MATH® et les tournées chevaux. Il est différent du code d’entrée.":"4 chiffres demandés quand tu touches ton nom à l’ouverture. Ce code ouvre aussi tes impayés et tes recettes, que les autres praticiens ne voient pas.")+'</p><button type="button" data-prpin>'+(p.id=="p0"?"Changer mon code privé":p.h?"Changer mon code":"Créer mon code")+'</button>'+(p.h&&p.id!="p0"?' <button type="button" data-prpindel>Retirer mon code</button>':"")
+ +'<h4 style="margin:16px 0 4px">🆘 En cas d’oubli</h4><p class="sub">Choisis une question et ta réponse en 4 chiffres. Elle te sera demandée seulement si tu te trompes de code.</p><div class="pfg"><label class="w6"><span>Ma question</span><select id="prsq">'+SECQ.map(q=>'<option'+(q==p.sq?" selected":"")+'>'+q+'</option>').join("")+'</select></label><label class="w6"><span>Ma réponse (4 chiffres)</span><input type="text" id="prsa" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="····"></label></div><button type="button" class="pri" data-prsec>Enregistrer ma réponse</button> <span class="sub" id="prsm" role="status">'+(p.sh?"✓ Déjà réglée. Remplis de nouveau pour la changer.":"Pas encore réglée.")+'</span>'
  +'<p class="prm" role="status" style="color:#c0392b;font-weight:700"></p><p class="prb"><button type="button" class="pri" data-prok>✔ Valider ma fiche</button><button type="button" data-prclose>'+(first?"Plus tard":"Annuler")+'</button>'+(!isNew&&p.id!="p0"?'<button type="button" data-proff>'+(p.off?"Remettre dans la liste":"Retirer de la liste")+'</button>':"")+'</p>');
  prIcos();prTvs();
  const cv=o.querySelector("#prcv"),cx=cv.getContext("2d");cx.lineWidth=3.5;cx.lineCap=cx.lineJoin="round";cx.strokeStyle=cx.fillStyle="#0b1d4d";let dr=false,lx=0,ly=0;const me=PE;
@@ -2461,15 +2466,22 @@ document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.c
  if(D0.prpick){const p=prGet(D0.prpick);if(await prCode(p)){prSet(p.id);if(p.h)PINT=Date.now();ov.remove();renderSide();renderMain()}}
  else if(D0.prwho){const d=obj(),c=d&&(d.consults||[]).find(x=>x.id==D0.cid),p=prGet(D0.prwho);if(c){c.prat=p.id;c.pratn=prName(p);touch(kind(),d)}ov.remove();renderMain()}
  else if("prnew"in D0)prForm({id:"pr"+Date.now().toString(36),nom:"",pre:"",adr:P0.adr,cp:P0.cp,vil:P0.vil,jours:[],col:PCOL[prAll().length%PCOL.length],ico:""},false,true);
- else if(D0.predit){const p=prGet(D0.predit);let k=p.id==PR;if(!k){if(p.id=="p0"&&!p.h){const t0=PINT;PINT=0;k=await appGate();PINT=t0}else k=await prCode(p)}if(k)prForm(p,false,false)}
+ else if(D0.predit){const p=prGet(D0.predit);let k=p.id==PR;if(!k){if(p.id=="p0"&&!p.h){const t0=PINT;PINT=0;k=await appGate();PINT=t0}else k=await prCode(p)}if(k){prForm(p,false,false);if(D0.mdp)setTimeout(()=>{const e=document.getElementById("prmdp");if(e)e.scrollIntoView({block:"start"})},60)}}
  else if("prclose"in D0){const f=ov.id=="prform"&&PE.first;if(ov.id=="prform")PE=null;ov.remove();if(f){try{sessionStorage.setItem("pratLater","1")}catch(er){}prSet("p0")}else if(ov.id=="prgate")document.body.classList.remove("prgate")}
  else if("prnoph"in D0){delete PE.p.photo;prIcos()}
  else if(D0.prico!==undefined){PE.p.ico=D0.prico;delete PE.p.photo;prIcos()}
  else if(D0.prcol){PE.p.col=D0.prcol;prIcos()}
  else if(D0.prj){const j=PE.p.jours,i=j.indexOf(D0.prj);i<0?j.push(D0.prj):j.splice(i,1);b.setAttribute("aria-pressed",i<0)}
  else if("prsigclr"in D0){const c=document.getElementById("prcv");c.getContext("2d").clearRect(0,0,600,220);PE.sig=""}
- else if("prpin"in D0){const me=PE,v=await pinBox("Choisis ton code à 4 chiffres",true,true);if(v){me.p.h=await sha("pr:"+me.p.id+":"+v);b.textContent="Code prêt ✓ (valide ta fiche)"}}
- else if("prpindel"in D0){delete PE.p.h;b.textContent="Code retiré ✓ (valide ta fiche)"}
+ else if("prpin"in D0||"prpindel"in D0||"prsec"in D0){const me=PE,id=me.p.id,sm=document.getElementById("prsm"),an=(document.getElementById("prsa")||{}).value||"",qu=(document.getElementById("prsq")||{}).value;
+  if("prsec"in D0&&!/^\d{4}$/.test(an)){sm.textContent="Tape une réponse de 4 chiffres.";return}
+  /* on ne touche aux codes qu'après avoir donné le code en place */
+  const h0=((await pinDocs())[1]||{}).h;if(id==PR&&!me.isNew&&(id=="p0"||prGet(id).h)&&!await pinGate())return;
+  if(!me.isNew){const c=prGet(id).h;if(c)me.p.h=c;else if(id=="p0")delete me.p.h}
+  if("prsec"in D0){me.p.sq=qu;me.p.sh=await sha("sq:"+id+":"+an);if(!me.isNew){try{await prSave(Object.assign({},prGet(id),{sq:me.p.sq,sh:me.p.sh}))}catch(er){sm.textContent="Réponse non enregistrée.";return}}document.getElementById("prsa").value="";sm.textContent=me.isNew?"Réponse prête ✓ (valide ta fiche)":"Réponse enregistrée ✓";return}
+  if("prpindel"in D0){delete me.p.h;b.textContent="Code retiré ✓ (valide ta fiche)";return}
+  if(id=="p0"){if(((await pinDocs())[1]||{}).h!=h0){b.textContent="Code privé enregistré ✓";return}const v=await privNew("Nouveau code privé (4 chiffres)");if(v){try{await privPut(v);const c=prGet("p0").h;if(c)me.p.h=c;b.textContent="Code privé modifié ✓"}catch(er){b.textContent="Code non modifié"}}return}
+  const v=await pinBox("Choisis ton code à 4 chiffres",true,true);if(v){me.p.h=await sha("pr:"+id+":"+v);b.textContent="Code prêt ✓ (valide ta fiche)"}}
  else if("prok"in D0||"proff"in D0){prRead();const p=PE.p,nw=PE.isNew||PE.first,sg=PE.sig;if("proff"in D0){p.off=!p.off}else if(!p.nom||!p.pre){prSay("Il manque le nom ou le prénom.");return}
   if(!("proff"in D0)&&p.tvaf&&!p.tvan){prSay("Il manque ton numéro de TVA (ou décoche la case TVA).");return}
   p.ok=1;b.disabled=true;const cv=document.getElementById("prcv");

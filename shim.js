@@ -31,7 +31,7 @@ window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 /* même numéro que V dans sw.js : à changer ensemble */
-var VER="198";
+var VER="199";
 var ov=null;
 function show(html){if(!ov){ov=document.createElement("div");ov.id="gateov";ov.style.cssText="position:fixed;inset:0;z-index:9999;background:#fff;color:#23302b;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif";(document.body||document.documentElement).appendChild(ov)}
  ov.innerHTML='<div style="max-width:340px;width:90%;text-align:center"><img src="icon-192.png" width="96" height="96" alt="" style="margin-bottom:8px">'+html+'<p style="font-size:12px;color:#888;margin-top:22px">Version '+VER+'</p></div>';return ov}
@@ -63,6 +63,7 @@ function offerFp(want){return new Promise(function(res){var no;try{no=localStora
  show('<h2 style="margin:6px 0">👆 Ton empreinte</h2><p>La prochaine fois, veux-tu ouvrir l’appli avec l’empreinte déjà enregistrée sur cet appareil ?</p><p style="font-size:13px">Ton code marchera toujours.</p><p id="m" style="color:#b00;font-size:14px;min-height:18px"></p><button id="ok" '+BP+'>Oui, activer</button><button id="no" '+BS+'>Non</button>');
  q("ok").onclick=function(){q("ok").disabled=true;msg("");FP.add().then(function(){res()},function(){q("ok").disabled=false;msg("L’empreinte n’a pas été activée. Réessaie, ou touche Non.")})};
  q("no").onclick=function(){try{localStorage.setItem("fpNo","1")}catch(e){}res()}})}
+function askSec(t){return new Promise(function(res){show('<h2 style="margin:6px 0">Code oublié</h2><p id="qt"></p><input id="a" name="z'+Date.now()+'" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="····" '+IS.replace('style="','style="-webkit-text-security:disc;')+'><p id="m" style="color:#b00;min-height:18px"></p><button id="ok" '+BP+'>Valider</button><button id="no" '+BS+'>Retour</button>');q("qt").textContent=t;q("a").focus();q("ok").onclick=function(){/^\d{4}$/.test(q("a").value)?res(q("a").value):msg("La réponse comporte 4 chiffres.")};q("no").onclick=function(){res(null)}})}
 function askDate(){return new Promise(function(res){show('<h2 style="margin:6px 0">Code oublié</h2><p>Date de naissance de ton fils</p><input id="d" type="date" '+DS+'><p id="m" style="color:#b00;min-height:18px"></p><button id="ok" '+BP+'>Valider</button><button id="no" '+BS+'>Retour</button>');q("ok").onclick=function(){q("d").value?res(q("d").value):msg("Choisis une date.")};q("no").onclick=function(){res(null)}})}
 async function gate(){
  await FP.init();
@@ -72,7 +73,8 @@ async function gate(){
   if(Date.now()<lock){show('<p>Trop d’essais : réessaie dans quelques secondes.</p>');await new Promise(function(r){setTimeout(r,Math.max(500,lock-Date.now()))});continue}
   var r=await ask("Code d’entrée",{forgot:!!err,err:err});
   if(r=="fp")return;
-  if(r=="forgot"){var d=await askDate();if(!d)continue;if(await sha("dn:"+d)!==dat.q){err="Date incorrecte.";fails++;if(fails>=5){lock=Date.now()+30000;fails=0}continue}
+  if(r=="forgot"){var P=null;try{var ps=await db.doc("prats/p0").get();P=ps.exists?ps.data():null}catch(e){}
+   var d=P&&P.sh?await askSec(P.sq):await askDate();if(!d)continue;if(P&&P.sh?await sha("sq:p0:"+d)!==P.sh:await sha("dn:"+d)!==dat.q){err="Ce n’est pas la bonne réponse.";fails++;if(fails>=5){lock=Date.now()+30000;fails=0}continue}
    var n=await ask("Nouveau code à 4 chiffres",{create:1});dat.h=await sha(n.p);await db.doc("cfg/applock").set(dat);return}
   if(await sha(r.p)===dat.h){await offerFp(r.f);return}
   err="Code incorrect.";fails++;if(fails>=5){lock=Date.now()+30000;fails=0}}}
