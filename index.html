@@ -2302,7 +2302,7 @@ function prGate(force){const L=prAct();document.body.classList.add("prgate");
 /* choisir qui a fait une séance */
 function prWho(cid){prBox("prwho",'<h2>Qui a fait cette séance ?</h2><div class="prl">'+prAct().map(p=>'<button type="button" data-prwho="'+esc(p.id)+'" data-cid="'+esc(cid)+'">'+prAv(p,56)+'<b>'+esc(prName(p))+'</b></button>').join("")+'</div><p><button type="button" data-prclose>Annuler</button></p>')}
 /* liste dans les réglages */
-function prList(){prBox("prlist",'<h2>Praticiens</h2>'+prAll().map(p=>'<div class="prr"'+(p.off?' style="opacity:.55"':"")+'>'+prAv(p,44)+'<b>'+esc(prName(p))+(p.off?" (retiré)":"")+'</b><button type="button" data-predit="'+esc(p.id)+'">Modifier</button></div>').join("")+'<div class="prx"><button type="button" data-tarifs>💶 Mes tarifs</button><button type="button" data-wiz>🧭 Pas à pas</button></div><p class="prm sub" role="status"></p><p><button type="button" class="pri" data-prnew>+ Nouveau praticien</button> <button type="button" data-prclose>Fermer</button></p>')}
+function prList(){prBox("prlist",'<h2>Praticiens</h2>'+prAll().map(p=>'<div class="prr"'+(p.off?' style="opacity:.55"':"")+'>'+prAv(p,44)+'<b>'+esc(prName(p))+(p.off?" (retiré)":"")+'</b><button type="button" data-predit="'+esc(p.id)+'">Modifier</button></div>').join("")+'<div class="prx"><button type="button" data-tarifs>💶 Mes tarifs</button><button type="button" data-wiz>🧭 Pas à pas</button></div><p class="prm sub" role="status"></p><p><button type="button" class="pri" data-prnew>+ Ajouter un autre praticien</button></p>')}
 /* fiche du praticien */
 let PE=null;
 function prForm(p,first,isNew){PE={p:Object.assign({},p,{jours:(p.jours||[]).slice()}),first,isNew,sig:null};
@@ -2760,7 +2760,7 @@ function tchForm(box){const T=JSON.parse(JSON.stringify(window.__TCH||tchDef()))
  box.querySelector("[data-use]").onclick=()=>{rd();const zk=box.querySelector("[data-zk]");T.mode=tab==0?(zk&&zk.checked?"zonesKm":"zones"):tab==1?"km":"tranches";if(!tchOrig(T)){box.querySelector("[data-cmsg]").textContent="Indique ta ville de départ avec son code postal (ex. 82700 Montbartier), puis réessaie.";return}
   T.id="cheval";window.__TCH=T;try{db.doc("tarifs/cheval").set(T)}catch(e){}box.querySelector("[data-cmsg]").textContent="Mode « "+(T.mode=="km"?"frais kilométriques":T.mode=="tranches"?"par tranches":T.mode=="zonesKm"?"zones + frais km":"zones et forfaits")+" » enregistré ✓";redraw()}};
  draw()}
-function tarPanel(){const o=document.createElement("div");o.id="tarpanel";o.className="prov";o.style.zIndex="97";o.innerHTML='<div class="prin"><h2>💶 Mes tarifs</h2><div id="tarbox" class="wz" style="position:static;padding:0;background:none;overflow:visible;inset:auto"></div><p><button type="button" id="tarx" class="wzbig" style="min-height:46px;width:100%">Fermer</button></p></div>';const old=$("#tarpanel");if(old)old.remove();document.body.appendChild(o);tarForm(o.querySelector("#tarbox"));o.querySelector("#tarx").onclick=()=>o.remove()}
+function tarPanel(){const o=document.createElement("div");o.id="tarpanel";o.className="prov";o.style.zIndex="97";o.innerHTML='<div class="prin"><h2>💶 Mes tarifs</h2><div id="tarbox" class="wz" style="position:static;padding:0;background:none;overflow:visible;inset:auto"></div><button type="button" id="tarx" hidden></button></div>';const old=$("#tarpanel");if(old)old.remove();document.body.appendChild(o);tarForm(o.querySelector("#tarbox"));o.querySelector("#tarx").onclick=()=>o.remove()}
 /* --- accès aux réglages --- */
 function openTools(){const t=$("#tools");if(t&&!t.classList.contains("open")){const g=$("#gear");if(g)g.click()}}
 function openCab(){const o=$("#prlist");if(o)o.remove();openTools();setTimeout(()=>{const d=$("#cabset details");if(d){d.open=true;d.scrollIntoView({block:"start"})}},60)}
@@ -2807,6 +2807,20 @@ function start(){addBtn();listen();applyAct();
  const go=()=>setTimeout(()=>{try{if(!ls("wizAuto")&&window.__newProfile()&&!$("#gateov")&&!$("#prgate")){ls("wizAuto","1");openWiz(1)}}catch(e){}},1800);
  try{(window.__appReady||Promise.resolve()).then(go)}catch(e){go()}}
 if(document.readyState=="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+
+/* Flèches ◀ ▶ en haut et en bas des écrans de Réglages (Praticien, tarifs, pas à pas…) */
+(function(){
+ const IDS={prlist:1,prform:1,tarpanel:1,prwho:1,wiz:1};let back=null;
+ const mk=()=>{const d=document.createElement("div");d.className="navarr np ovn";const b=document.createElement("button");b.type="button";b.dataset.ovnav="b";b.textContent="◀";b.title="Retour";b.setAttribute("aria-label","Retour");const f=document.createElement("button");f.type="button";f.dataset.ovnav="f";f.textContent="▶";f.title="Revenir à l’écran fermé";f.setAttribute("aria-label","Revenir à l’écran fermé");f.disabled=!back;d.append(b,f);return d};
+ function deco(o){if(!o||!IDS[o.id]||o.querySelector(":scope>.ovn,:scope>.prin>.ovn"))return;const h=o.querySelector(":scope>.prin")||o;const t=mk(),bt=mk();bt.classList.add("navbot");h.insertBefore(t,h.firstChild);h.appendChild(bt)}
+ new MutationObserver(ms=>{ms.forEach(m=>{m.addedNodes.forEach(n=>{if(n.nodeType==1)deco(n)});if(m.target&&IDS[m.target.id])deco(m.target)})}).observe(document.body,{childList:true,subtree:false});
+ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-ovnav]");if(!b||b.disabled)return;e.preventDefault();e.stopPropagation();
+  if(b.dataset.ovnav=="f"){const r=back;back=null;if(r)try{r()}catch(er){}return}
+  const o=b.closest(".prov,.wz");if(!o)return;const id=o.id;
+  const c=o.querySelector("[data-prclose]")||o.querySelector("#tarx")||o.querySelector("[data-wzclose]");
+  back=id=="prlist"?()=>prList():id=="tarpanel"?()=>tarPanel():null;
+  if(c)c.click();else o.remove()},true);
 })();
 </script>
 </body></html>
