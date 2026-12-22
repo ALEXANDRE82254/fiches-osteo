@@ -1690,6 +1690,21 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 })();
 </script>
 <script>
+/* Flèches ◀ ▶ : avancer / reculer dans les écrans déjà visités (historique de l'appli) */
+(function(){
+ const st=document.createElement("style");st.textContent=".navarr{position:sticky;top:0;z-index:6;display:flex;gap:8px;padding:4px 0;margin:0 0 4px;background:var(--bg,#f4f7f5)}.navarr button{min-width:44px;min-height:40px;font-size:18px;line-height:1;padding:4px 12px;border-radius:12px}.navarr button:disabled{opacity:.35}.navarr{justify-content:flex-start}.navarr.navbot{position:static;margin:14px 0 28px;padding:4px 0}";document.head.appendChild(st);
+ window._navMax=0;
+ try{const ps=history.pushState.bind(history);history.pushState=function(s){const r=ps.apply(null,arguments);try{if(s&&typeof s=="object"&&typeof s.n=="number")window._navMax=s.n}catch(er){}try{updArr()}catch(er){}return r}}catch(er){}
+ function updArr(){const n=window._navN||0,mx=window._navMax||0;document.querySelectorAll(".navarr").forEach(d=>{const b=d.querySelector('[data-nav="b"]'),f=d.querySelector('[data-nav="f"]');if(b)b.disabled=n<=0;if(f)f.disabled=n>=mx})}
+ const mk=()=>{const d=document.createElement("div");d.className="navarr np";const b=document.createElement("button");b.type="button";b.dataset.nav="b";b.textContent="◀";b.title="Écran précédent";b.setAttribute("aria-label","Écran précédent");const f=document.createElement("button");f.type="button";f.dataset.nav="f";f.textContent="▶";f.title="Écran suivant";f.setAttribute("aria-label","Écran suivant");d.append(b,f);return d};
+ const add=()=>{const m=document.getElementById("main");if(!m)return;m.querySelectorAll(".navarr").forEach(x=>x.remove());m.insertBefore(mk(),m.firstChild);const bt=mk();bt.classList.add("navbot");m.appendChild(bt);updArr()};
+ const rm1=renderMain;renderMain=function(){const r=rm1.apply(this,arguments);try{add()}catch(er){}return r};
+ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-nav]");if(!b||b.disabled)return;e.preventDefault();e.stopPropagation();if(b.dataset.nav=="b")history.back();else history.forward()},true);
+ window.addEventListener("popstate",()=>{setTimeout(updArr,150)});
+ try{add()}catch(er){}
+})();
+</script>
+<script>
 /* Encart « nouvelle écurie » dans l'agenda : écurie, propriétaire (contacts), téléphone, adresse */
 function agNewHtml(){const v=window._agNv||{},e=x=>esc(x||"");
  return '<div class="card" id="agnew" style="margin:8px 0;border:2px solid var(--ac,#2d7a5f)"><b>➕ Nouvelle écurie ou nouveau lieu</b>'
