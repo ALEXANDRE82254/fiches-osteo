@@ -1977,7 +1977,7 @@ async function agAutoLoc(){if(agLocBusy||fin!="agenda")return;agLocBusy=true;let
 </script>
 <script>
 /* ===== Praticiens : fiche, choix à l'ouverture, « séance faite par », factures et bilans à leur nom ===== */
-const P0={id:"p0",nom:"Le Guillanton",pre:"Alexandre",tit:"Ostéopathe D.O. Humain – Étiopathie équine",dip:"Ostéopathe D.O. (2002)\nÉTIOPATHE Animalier (2006)",num:"ADELI 827102666",siret:"",adr:"17 place du Centre Commercial",cp:"82710",vil:"Bressols",cab:"05 63 27 56 62",por:"06 99 81 06 00",web:"www.osteo-equin.fr",webh:"www.osteopathe-etiopathe.com",spe:"D.O. de l’école d’ostéopathie de Genève · Étiopathe\nMédecine traditionnelle chinoise\nOstéopathie du nourrisson · Ostéopathie posturale\nMéthode C.O.R.P.S. : asthme – eczéma – psoriasis",iban:"***",bic:"CMCIFR2A",jours:[],col:"#2f6f5e",ico:""};
+const P0={id:"p0",nom:"Le Guillanton",pre:"Alexandre",tit:"Ostéopathe D.O. Humain – Étiopathie équine",dip:"Ostéopathe D.O. (2002)\nÉTIOPATHE Animalier (2006)",num:"ADELI 827102666",siret:"",adr:"17 place du Centre Commercial",cp:"82710",vil:"Bressols",cab:"05 63 27 56 62",por:"06 99 81 06 00",web:"www.osteo-equin.fr",webh:"www.osteopathe-etiopathe.com",spe:"D.O. de l’école d’ostéopathie de Genève · Étiopathe\nMédecine traditionnelle chinoise\nOstéopathie du nourrisson · Ostéopathie posturale\nMéthode C.O.R.P.S. : asthme – eczéma – psoriasis",iban:"",bic:"CMCIFR2A",jours:[],col:"#2f6f5e",ico:""};
 const PJ=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"],PCOL=["#2f6f5e","#1d5fa8","#a0522d","#7a3f9a","#b7791f","#b03a5b"],PICO=["","🐴","🐕","🐈","👤","👶","🌿","⭐"];
 let PST=[],PR="p0",PRok=false,PRseen=false;
 try{PST=JSON.parse(localStorage.getItem("pratsCache")||"[]")||[]}catch(e){}
