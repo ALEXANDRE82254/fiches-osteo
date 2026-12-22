@@ -6,10 +6,11 @@ var CFG=window.OSTEO_CFG||{},SCOPE="https://www.googleapis.com/auth/drive.file",
 var tok=null,tokExp=0,client=null,fid=null,busy=false,again=false,timer=null,btn,lab;
 function set(t){if(lab)lab.textContent=t}
 function loadGsi(){return new Promise(function(ok,ko){if(window.google&&google.accounts&&google.accounts.oauth2)return ok();var s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=ok;s.onerror=function(){ko(new Error("Google indisponible (hors connexion ?)"))};document.head.appendChild(s)})}
+var needAuth=false;
 function token(interactive){return loadGsi().then(function(){return new Promise(function(ok,ko){
  if(tok&&Date.now()<tokExp-60000)return ok(tok);
- if(!client)client=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:SCOPE,callback:function(r){if(r&&r.access_token){tok=r.access_token;tokExp=Date.now()+(r.expires_in||3600)*1000;try{localStorage.setItem("gd_on","1")}catch(e){}ok(tok)}else ko(new Error(r&&r.error||"connexion refusée"))},error_callback:function(e){ko(new Error(e&&e.type||"connexion annulée"))}});
- client.requestAccessToken({prompt:interactive?"consent":""})})})}
+ if(!client)client=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:SCOPE,callback:function(r){if(r&&r.access_token){tok=r.access_token;tokExp=Date.now()+(r.expires_in||3600)*1000;try{localStorage.setItem("gd_on","1")}catch(e){}needAuth=false;ok(tok)}else{needAuth=true;ko(new Error(r&&r.error||"connexion refusée"))}},error_callback:function(e){needAuth=true;ko(new Error(e&&e.type||"connexion annulée"))}});
+ if(!interactive&&needAuth)return ko(new Error("reconnexion nécessaire"));client.requestAccessToken({prompt:interactive?"consent":"none"})})})}
 function gj(path,opt){return token(false).then(function(t){opt=opt||{};opt.headers=Object.assign({Authorization:"Bearer "+t},opt.headers||{});return fetch(path,opt)}).then(function(r){if(!r.ok)return r.text().then(function(x){throw new Error("Drive "+r.status+" "+x.slice(0,120))});return r})}
 function folder(){if(fid)return Promise.resolve(fid);
  var q=encodeURIComponent("name='"+CFG.dossier.replace(/'/g,"\\'")+"' and mimeType='application/vnd.google-apps.folder' and trashed=false");
@@ -52,7 +53,7 @@ window.__driveLink=function(blob,name,info){if(!tok)return Promise.resolve(null)
   return gj(API+"/files/"+f.id+"/permissions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role:"reader",type:"anyone"})}).then(function(){set("Lien Drive créé ✓");return f.webViewLink||("https://drive.google.com/file/d/"+f.id+"/view")})}).catch(function(e){set("Lien non créé : "+(e&&e.message||e));return null})};
 try{document.documentElement.classList.add("hasdrive")}catch(e){}
 window.__osteoChanged=schedule;
-function connect(interactive){return token(interactive).then(function(){return sync()}).catch(function(e){set("Drive : "+(e&&e.message||e));if(btn)btn.style.display=""})}
+function connect(interactive){if(interactive)needAuth=false;return token(interactive).then(function(){return sync()}).catch(function(e){set(interactive?"Drive : "+(e&&e.message||e):"Drive : touche « Reconnecter » pour synchroniser");if(btn){btn.style.display="";if(!interactive)btn.textContent="☁ Reconnecter Google Drive"}})}
 function ui(){var st=document.getElementById("st");if(!st)return;var w=document.createElement("div");w.style.cssText="display:flex;gap:6px;align-items:center;flex-wrap:wrap";btn=document.createElement("button");btn.textContent="☁ Connecter Google Drive";btn.style.fontSize="13px";lab=document.createElement("span");lab.style.cssText="font-size:12px";w.append(btn,lab);st.parentNode.insertBefore(w,st);
  if(!CFG.clientId){btn.textContent="☁ Google Drive : à configurer";btn.onclick=function(){set("Il manque l’identifiant client Google (fichier config.js).")};return}
  btn.onclick=function(){connect(true).then(function(){if(tok)btn.textContent="☁ Synchroniser maintenant"})};
