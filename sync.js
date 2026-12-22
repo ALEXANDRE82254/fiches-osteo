@@ -7,10 +7,22 @@ var tok=null,tokExp=0,client=null,fid=null,busy=false,again=false,timer=null,btn
 function set(t){if(lab)lab.textContent=t}
 function loadGsi(){return new Promise(function(ok,ko){if(window.google&&google.accounts&&google.accounts.oauth2)return ok();var s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=ok;s.onerror=function(){ko(new Error("Google indisponible (hors connexion ?)"))};document.head.appendChild(s)})}
 var needAuth=false;
+var forceChooser=false;
+function lsg(k){try{return localStorage.getItem(k)||""}catch(e){return ""}}
+function lss(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){}}
+function reqOpts(interactive){var o={},hint=lsg("gd_hint");
+ if(hint)o.hint=hint;
+ if(!interactive)o.prompt="none";
+ else if(forceChooser)o.prompt="select_account";
+ else o.prompt=lsg("gd_consented")=="1"?"":"consent";
+ return o}
+function whoAmI(t){return fetch(API+"/about?fields=user(emailAddress)",{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.ok?r.json():null}).then(function(j){var m=j&&j.user&&j.user.emailAddress;if(m){lss("gd_hint",m);showAcc()}}).catch(function(){})}
+var accEl=null;
+function showAcc(){if(!accEl)return;var m=lsg("gd_hint");accEl.textContent=m?"Compte Drive : "+m+" · ":"";var a=document.createElement("a");a.href="#";a.textContent="changer de compte";a.style.cssText="color:inherit;text-decoration:underline";a.onclick=function(e){e.preventDefault();lss("gd_hint","");lss("gd_consented","");forceChooser=true;tok=null;needAuth=false;showAcc();connect(true).then(function(){forceChooser=false;if(tok&&btn)btn.textContent="☁ Synchroniser maintenant"})};accEl.appendChild(a);accEl.style.display=m?"":"none"}
 function token(interactive){return loadGsi().then(function(){return new Promise(function(ok,ko){
  if(tok&&Date.now()<tokExp-60000)return ok(tok);
- if(!client)client=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:SCOPE,callback:function(r){if(r&&r.access_token){tok=r.access_token;tokExp=Date.now()+(r.expires_in||3600)*1000;try{localStorage.setItem("gd_on","1")}catch(e){}needAuth=false;ok(tok)}else{needAuth=true;ko(new Error(r&&r.error||"connexion refusée"))}},error_callback:function(e){needAuth=true;ko(new Error(e&&e.type||"connexion annulée"))}});
- if(!interactive&&needAuth)return ko(new Error("reconnexion nécessaire"));client.requestAccessToken({prompt:interactive?"consent":"none"})})})}
+ if(!client)client=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:SCOPE,callback:function(r){if(r&&r.access_token){tok=r.access_token;tokExp=Date.now()+(r.expires_in||3600)*1000;try{localStorage.setItem("gd_on","1");localStorage.setItem("gd_consented","1")}catch(e){}needAuth=false;whoAmI(tok);ok(tok)}else{needAuth=true;ko(new Error(r&&r.error||"connexion refusée"))}},error_callback:function(e){needAuth=true;ko(new Error(e&&e.type||"connexion annulée"))}});
+ if(!interactive&&needAuth)return ko(new Error("reconnexion nécessaire"));client.requestAccessToken(reqOpts(interactive))})})}
 function gj(path,opt){return token(false).then(function(t){opt=opt||{};opt.headers=Object.assign({Authorization:"Bearer "+t},opt.headers||{});return fetch(path,opt)}).then(function(r){if(!r.ok)return r.text().then(function(x){throw new Error("Drive "+r.status+" "+x.slice(0,120))});return r})}
 function folder(){if(fid)return Promise.resolve(fid);
  var q=encodeURIComponent("name='"+CFG.dossier.replace(/'/g,"\\'")+"' and mimeType='application/vnd.google-apps.folder' and trashed=false");
@@ -54,7 +66,7 @@ window.__driveLink=function(blob,name,info){if(!tok)return Promise.resolve(null)
 try{document.documentElement.classList.add("hasdrive")}catch(e){}
 window.__osteoChanged=schedule;
 function connect(interactive){if(interactive)needAuth=false;return token(interactive).then(function(){return sync()}).catch(function(e){set(interactive?"Drive : "+(e&&e.message||e):"Drive : touche « Reconnecter » pour synchroniser");if(btn){btn.style.display="";if(!interactive)btn.textContent="☁ Reconnecter Google Drive"}})}
-function ui(){var st=document.getElementById("st");if(!st)return;var w=document.createElement("div");w.style.cssText="display:flex;gap:6px;align-items:center;flex-wrap:wrap";btn=document.createElement("button");btn.textContent="☁ Connecter Google Drive";btn.style.fontSize="13px";lab=document.createElement("span");lab.style.cssText="font-size:12px";w.append(btn,lab);st.parentNode.insertBefore(w,st);
+function ui(){var st=document.getElementById("st");if(!st)return;var w=document.createElement("div");w.style.cssText="display:flex;gap:6px;align-items:center;flex-wrap:wrap";btn=document.createElement("button");btn.textContent="☁ Connecter Google Drive";btn.style.fontSize="13px";lab=document.createElement("span");lab.style.cssText="font-size:12px";accEl=document.createElement("div");accEl.style.cssText="font-size:12px;flex-basis:100%;display:none";w.append(btn,lab,accEl);st.parentNode.insertBefore(w,st);showAcc();
  if(!CFG.clientId){btn.textContent="☁ Google Drive : à configurer";btn.onclick=function(){set("Il manque l’identifiant client Google (fichier config.js).")};return}
  btn.onclick=function(){connect(true).then(function(){if(tok)btn.textContent="☁ Synchroniser maintenant"})};
  var on=false;try{on=localStorage.getItem("gd_on")=="1"}catch(e){}
