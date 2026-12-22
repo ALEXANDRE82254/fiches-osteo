@@ -569,7 +569,7 @@ function navA(e){const q=encodeURIComponent(eq(e));return[["📍 Maps","https://
 function post(k,d){
  if(k=="human"||k=="ped")humSync();
  if(k=="horse"){const c=byId("client",d.cl),e=byId("ecurie",d.ec||(c&&c.ec)),L=$("#hl");L.textContent="";if(c)L.append("Propriétaire : ",goBtn("client",c.id,cname(c)||"Sans nom"));if(e)L.append(" Écurie : ",goBtn("ecurie",e.id,e.nom||"Sans nom"),...navA(e));vetPanel($("#vn"),e,true)}
- if(k=="client"){if(navigator.contacts&&navigator.contacts.select){const pb=document.createElement("button");pb.id="pick";pb.textContent="📇 Choisir dans mes contacts";$("#cpw").append(pb)}const L=$("#hl");D.horse.filter(h=>h.cl==d.id).forEach(h=>L.append(goBtn("horse",h.id,h.nom||"Sans nom")));if(!L.children.length)L.textContent="Aucun cheval pour le moment."}
+ if(k=="client"){{const pw=document.createElement("span");pw.dataset.ctinline="1";pw.innerHTML=window.ctPair();$("#cpw").append(pw)}const L=$("#hl");D.horse.filter(h=>h.cl==d.id).forEach(h=>L.append(goBtn("horse",h.id,h.nom||"Sans nom")));if(!L.children.length)L.textContent="Aucun cheval pour le moment."}
  if(k=="ecurie"){const L=$("#eq"),cs=D.client.filter(c=>c.ec==d.id),ok=h=>!h.ec||h.ec==d.id,own=D.horse.filter(h=>h.ec==d.id&&!cs.some(c=>c.id==h.cl)),n=cs.reduce((a,c)=>a+D.horse.filter(h=>h.cl==c.id&&ok(h)).length,0)+own.length;
   L.textContent=cs.length+" cavalier(s) · "+n+" cheval(aux)";
   cs.forEach(c=>{const r=document.createElement("div");r.className="chips";r.append(goBtn("client",c.id,cname(c)||"Sans nom"),"→");D.horse.filter(h=>h.cl==c.id&&ok(h)).forEach(h=>r.append(goBtn("horse",h.id,h.nom||"Sans nom")));L.append(r)});
@@ -1162,7 +1162,7 @@ HNIV={"Cervicale":[1,2,3,4,5,6,7].map(i=>"C"+i),"Dorsale":[...Array(12).keys()].
 HCO=new Set(),HCOL={email:"✉ E-mail",ss:"N° sécu",rat:"Rattachement contrat"},
 HFICHE=d=>{const f=(a,c)=>fld(a).replace('<label class="','<label class="'+c+' '),b=k=>'<button type="button" class="hcb" data-hco="'+k+'">'+HCOL[k]+'</button>',z=(k,l)=>f([k,l],"hc3 hcz"+(HCO.has(d.id+"|"+k)?" op":""));
  return'<div class="grid hcl">'+f(["nom","Nom"],"hc1")+f(["pre","Prénom"],"hc1")+f(["naiss","Date de naissance","d"],"hc0")+'<b class="hage" data-hage></b></div>'
- +'<div class="grid hcl">'+f(["tel","Téléphone"],"hc2")+'<button type="button" class="hcb" data-ctpick="1" title="Choisir dans mes contacts">📇 Contacts</button>'+b("email")+z("email","E-mail")+'</div>'
+ +'<div class="grid hcl">'+f(["tel","Téléphone"],"hc2")+window.ctPair(1)+b("email")+z("email","E-mail")+'</div>'
  +'<div class="grid hcl">'+f(["adr","Adresse (rue)","t"],"hc6")+'</div>'
  +'<div class="grid hcl">'+f(["cp","Code postal et ville","z",0,6],"hc4")+b("ss")+b("rat")+z("ss","N° de sécurité sociale")+z("rat","Rattachement au contrat (nom et prénom, si différent)")+'</div>'};
 function hcSync(d){document.querySelectorAll("#main [data-hage]").forEach(e=>e.textContent=ageH(d));document.querySelectorAll("#main [data-hco]").forEach(b=>{const k=b.dataset.hco,has=!!String(d[k]||"").trim();b.textContent=HCOL[k]+(has?" ●":"");b.classList.toggle("has",has);b.setAttribute("aria-expanded",HCO.has(d.id+"|"+k))})}
@@ -1375,7 +1375,7 @@ document.addEventListener("click",e=>{const i=e.target;if(!i||!i.matches||!i.mat
   o.querySelector("#camsnap").onclick=()=>{if(!v.videoWidth)return;const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);
    c.toBlob(b=>{if(!b)return;const f=new File([b],"feuille.jpg",{type:"image/jpeg"}),dt=new DataTransfer();dt.items.add(f);i.files=dt.files;i.dispatchEvent(new Event("change",{bubbles:true}));n++;o.querySelector("#camn").textContent=n+" photo(s) prise(s) ✓ — reprenez-en une ou touchez Terminer"},"image/jpeg",.92)}
  }).catch(er=>{const om=document.getElementById("oldm");if(om)om.textContent=(er&&er.name=="NotAllowedError"?"La caméra de l’ordinateur est bloquée ici : clique sur l’icône caméra ou cadenas à gauche de l’adresse, puis « Autoriser » (ou utilise l’appli installée). ":er&&er.name=="NotFoundError"?"Aucune caméra détectée sur cet ordinateur. ":"La caméra ne démarre pas. ")+"Je t’ouvre à la place le choix d’un fichier.";fb()})});
-const _rm3=renderMain;renderMain=function(){_rm3();try{const k=kind(),d=obj();if(!d||!["dog","human","ped"].includes(k)||!(navigator.contacts&&navigator.contacts.select))return;const t=document.querySelector('#main [data-f="tel"]');if(!t||document.getElementById("pick2"))return;const b=document.createElement("button");b.type="button";b.id="pick2";b.textContent="📇 Choisir dans mes contacts";b.style.cssText="margin-top:6px;display:block";t.insertAdjacentElement("afterend",b)}catch(er){}};
+const _rm3=renderMain;renderMain=function(){_rm3();try{const k=kind(),d=obj();if(!d||!["dog","human","ped"].includes(k))return;const t=document.querySelector('#main [data-f="tel"]');if(!t||document.getElementById("pick2")||document.querySelector("#main .hcl .ctpair"))return;const b=document.createElement("span");b.id="pick2";b.dataset.ctinline="1";b.style.cssText="display:block;margin-top:6px";b.innerHTML=window.ctPair();t.insertAdjacentElement("afterend",b)}catch(er){}};
 document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("#pick2");if(!b)return;const k=kind(),d=obj();if(!d)return;
  try{const r=await navigator.contacts.select(["name","tel","email"],{multiple:false});if(!r.length)return;const c=r[0],nm=((c.name&&c.name[0])||"").trim(),n=nm.split(/\s+/).filter(Boolean),kept=[];
   const put=(f,v,l)=>{if(!v)return;if(!d[f])d[f]=v;else if(nz(d[f])!=nz(v))kept.push(l+" « "+d[f]+" » conservé, contact : « "+v+" »")};
@@ -1693,7 +1693,7 @@ function agNewHtml(){const v=window._agNv||{},e=x=>esc(x||"");
  +'<label class="sm2" style="display:block;margin-top:6px">Écurie ou lieu <input data-agn="who" list="agwho" placeholder="Nom de l’écurie (ou propriétaire, cheval…)" value="'+e(v.who)+'" style="width:100%"></label><p style="margin:4px 0 0"><button type="button" data-agn-ec style="font-size:13px">🏠 Choisir dans mes écuries</button></p>'
  +'<div class="inl" style="gap:8px;flex-wrap:wrap;margin-top:6px"><label class="sm2" style="flex:1;min-width:160px">Propriétaire <input data-agn="contact" list="contlist" placeholder="Nom : tape ou choisis dans tes contacts" value="'+e(v.contact)+'" style="width:100%"></label>'
  +'<label class="sm2" style="flex:1;min-width:130px">Téléphone <input type="tel" inputmode="tel" data-agn="tel" placeholder="06 …" value="'+e(v.tel)+'" style="width:100%"></label></div>'
- +'<p style="margin:4px 0 0"><button type="button" data-agn-ct style="font-size:13px">📇 Choisir dans mes contacts</button></p><label class="sm2" style="display:block;margin-top:6px">Adresse (facultatif) <input data-agn="addr" placeholder="ex. 12 chemin de la Ferme, 82700 Montbartier" value="'+e(v.addr)+'" style="width:100%"></label>'
+ +'<p style="margin:4px 0 0">'+window.ctPair(0,"agn")+'</p><label class="sm2" style="display:block;margin-top:6px">Adresse (facultatif) <input data-agn="addr" placeholder="ex. 12 chemin de la Ferme, 82700 Montbartier" value="'+e(v.addr)+'" style="width:100%"></label>'
  +'<label class="sm2" style="display:block;margin-top:6px"><input type="checkbox" data-agn="save"'+(v.save===false?"":" checked")+'> Enregistrer cette écurie pour la retrouver ensuite</label>'
  +'<p class="inl" style="margin:8px 0 0"><button type="button" class="pri" data-agn-ok>✔ Ajouter à la journée</button><button type="button" data-agn-no>Annuler</button></p></div>'}
 document.addEventListener("input",e=>{const el=e.target;if(!el.dataset||!el.dataset.agn)return;window._agNv=window._agNv||{};window._agNv[el.dataset.agn]=el.type=="checkbox"?el.checked:el.value});
@@ -1857,13 +1857,61 @@ window.pickOwner=pickOwner;function pickOwner(cb){const old=document.getElementB
    if(k=="human"){fill("nom",x.n);fill("pre",x.p)}else{fill("par",cn(x),true);fill("nom",x.n,true)}
    fill("tel",x.t,true);fill("email",x.em,true);st("Contact « "+cn(x)+" » repris dans la fiche")}}
  function ctBar(){try{const m=document.getElementById("main"),k=kind();let b=document.getElementById("ctbar"),sm=document.getElementById("ctsm");
-  if(!m||fin||!["horse","dog","human","ped"].includes(k)||!obj()){if(b)b.remove();if(sm)sm.remove();return}
+  if(!m||fin||!["horse","dog","human","ped"].includes(k)||!obj()||m.querySelector("[data-ctinline]")){if(b)b.remove();if(sm)sm.remove();return}
   const cs=[...m.querySelectorAll(".card")].filter(x=>x.id!="olddocs"),c=cs.find(x=>x.querySelector("h3,summary"))||cs[0];if(!c)return;const h=c.querySelector("h3,summary");
   if(h){if(b)b.remove();if(sm&&sm.parentNode===h)return;if(sm)sm.remove();
-   sm=document.createElement("button");sm.type="button";sm.id="ctsm";sm.className="btn np";sm.dataset.ctpick="1";sm.style.cssText="font-size:12px;padding:3px 9px;margin:0 0 0 10px;font-weight:400;vertical-align:middle";sm.textContent="📇 Choisir dans mes contacts";h.appendChild(sm);return}
-  if(!b){b=document.createElement("div");b.id="ctbar";b.className="np";b.style.cssText="margin:6px 0 10px";const bt=document.createElement("button");bt.type="button";bt.className="btn";bt.dataset.ctpick="1";bt.style.cssText="font-size:12px;padding:3px 9px";bt.textContent="📇 Choisir dans mes contacts";b.append(bt)}
+   sm=document.createElement("span");sm.id="ctsm";sm.className="np";sm.style.cssText="margin:0 0 0 10px;font-weight:400;vertical-align:middle";sm.innerHTML=window.ctPair(2);h.appendChild(sm);return}
+  if(!b){b=document.createElement("div");b.id="ctbar";b.className="np";b.style.cssText="margin:6px 0 10px";b.innerHTML=window.ctPair(2)}
   if(b.nextSibling!==c||b.parentNode!==c.parentNode)c.parentNode.insertBefore(b,c)}catch(e){}}
  document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-ctpick]");if(!t)return;e.preventDefault();pickOwner(applyOwner)},true);
+ /* ---- Contacts : deux boutons, 📇 Ma base (contacts déjà référencés) et 📱 Téléphone (Android) ---- */
+ (()=>{const s=document.createElement("style");s.textContent=".ctpair{flex:1 1 230px}.ctpair button{white-space:nowrap}.ctpair .hcb{flex:1 1 100px}";document.head.appendChild(s)})();
+ const phOK=()=>!!(navigator.contacts&&navigator.contacts.select);
+ window.ctPair=function(sz,mode){const m=mode||"1",cl=sz==1?"hcb":"btn np",st1=sz==2?"font-size:12px;padding:3px 9px":(sz==0?"font-size:13px":""),ok=phOK();
+  return '<span class="ctpair np" style="display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center"><button type="button" class="'+cl+'" data-ctbase="'+m+'" style="'+st1+'" title="Chercher dans les contacts déjà dans l’appli">📇 Ma base</button><button type="button" class="'+cl+'" data-ctphone="'+m+'" style="'+st1+(ok?"":";opacity:.5")+'" title="'+(ok?"Choisir dans les contacts de cet appareil":"Disponible seulement sur Android (Chrome)")+'">📱 Téléphone'+(ok?"":" ⓘ")+'</button></span>'};
+ const baseList=()=>{const out=[],seen=new Set(),add=(p,n,t,em,src)=>{p=(p||"").trim();n=(n||"").trim();t=(t||"").trim();if(!p&&!n)return;const k=nz(n+" "+p)+"|"+t.replace(/\D/g,"").replace(/^33/,"0");if(seen.has(k))return;seen.add(k);const x={p,n,t,src};if(em)x.em=em;out.push(x)};
+  (D.client||[]).forEach(c=>add(c.pp,c.nom,c.tel,c.mail,"client cheval"));
+  (D.human||[]).forEach(c=>add(c.pre,c.nom,c.tel,c.email,"patient"));
+  (D.ped||[]).forEach(c=>{const w=String(c.par||"").trim().split(/\s+/).filter(Boolean);add(w[0]||"",w.slice(1).join(" "),c.tel,c.email,"parent")});
+  (D.dog||[]).forEach(c=>add(c.pp,c.pn,c.tel,c.email,"propriétaire chien"));
+  (CONT||[]).forEach(c=>add(c.p,c.n,c.t,c.em,"contact"));
+  return out.sort((a,b)=>cn(a).localeCompare(cn(b),"fr"))};
+ function pickBase(cb){const old=document.getElementById("ctpick2");if(old)old.remove();
+  const ov=document.createElement("div");ov.id="ctpick2";ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99990;display:flex;align-items:flex-start;justify-content:center;padding:12px";
+  const bx=document.createElement("div");bx.style.cssText="background:var(--card,#fff);color:var(--tx,#111);width:100%;max-width:520px;max-height:90vh;display:flex;flex-direction:column;border-radius:12px;padding:12px;gap:8px";
+  const h1=document.createElement("b");h1.textContent="📇 Ma base : contacts déjà dans l’appli";
+  const q=document.createElement("input");q.type="search";q.placeholder="Tape un nom, un prénom ou un numéro";q.autocomplete="off";q.style.cssText="width:100%;font-size:16px;padding:8px";
+  const L=document.createElement("div");L.style.cssText="overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:80px";
+  const no=document.createElement("button");no.type="button";no.textContent="Annuler";no.style.cssText="padding:10px";no.onclick=()=>ov.remove();
+  const ALL=baseList();
+  const draw=()=>{const w=nz(q.value||"").trim().split(/[\s\-',.]+/).filter(Boolean);L.replaceChildren();
+   const r=ALL.filter(x=>{if(!w.length)return true;const s=nz(cn(x)+" "+[x.p,x.n].join(" ")),d2=(x.t||"").replace(/\D/g,"");return w.every(a=>s.includes(a)||(/^\d+$/.test(a)&&d2.includes(a)))}).slice(0,60);
+   if(!r.length){const p=document.createElement("p");p.textContent=ALL.length?"Aucun contact trouvé.":"Aucun contact dans l’appli pour le moment. Tape le nom dans la fiche, ou utilise « 📱 Téléphone » (Android) ou ⚙ Réglages pour importer des contacts.";L.append(p);return}
+   r.forEach(x=>{const b=document.createElement("button");b.type="button";b.style.cssText="text-align:left;padding:10px;font-size:15px";b.textContent=cn(x)+(x.t?" · "+x.t:" · sans numéro")+" · "+x.src;b.onclick=()=>{ov.remove();cb(x)};L.append(b)})};
+  q.oninput=draw;bx.append(h1,q,L,no);ov.append(bx);document.body.append(ov);draw();setTimeout(()=>{try{q.focus()}catch(e){}},50)}
+ async function pickPhone(cb){if(!phOK()){st("📱 Téléphone : disponible seulement sur Android (Chrome). Utilise « 📇 Ma base », ou importe un fichier de contacts dans ⚙ Réglages.");return}
+  try{const r=await navigator.contacts.select(["name","tel","email"],{multiple:false}),c=r&&r[0];if(!c)return;
+   const nm=((c.name&&c.name[0])||"").trim(),w=nm.split(/\s+/).filter(Boolean),tels=[...new Set((c.tel||[]).map(s=>String(s).trim()).filter(Boolean))],em=(c.email&&c.email[0])||"";
+   const fin2=t=>{const x={p:w[0]||"",n:w.slice(1).join(" "),t:t||""};if(em)x.em=em;
+    if(x.t&&(x.p||x.n)){saveContactsList([x]).then(k=>{if(k)st("« "+cn(x)+" » ajouté à ta base : il sera cherchable avec « Ma base »")}).catch(()=>{})}
+    cb(x)};
+   if(tels.length<=1){fin2(tels[0]);return}
+   const ov=document.createElement("div");ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99991;display:flex;align-items:center;justify-content:center;padding:12px";
+   const bx=document.createElement("div");bx.style.cssText="background:var(--card,#fff);color:var(--tx,#111);width:100%;max-width:420px;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px";
+   const t0=document.createElement("b");t0.textContent=(nm||"Ce contact")+" a plusieurs numéros : choisis";bx.append(t0);
+   tels.forEach(t=>{const b=document.createElement("button");b.type="button";b.style.cssText="padding:10px;font-size:16px";b.textContent=t;b.onclick=()=>{ov.remove();fin2(t)};bx.append(b)});
+   const no=document.createElement("button");no.type="button";no.textContent="Annuler";no.style.padding="10px";no.onclick=()=>ov.remove();bx.append(no);ov.append(bx);document.body.append(ov)
+  }catch(e){if(e&&e.name!="AbortError")st("Contacts du téléphone indisponibles : "+(e.message||e))}}
+ function applyAny(x){const d=obj();if(!d)return;const k=kind();
+  if(k=="client"){const put=(f,v)=>{if(v&&!d[f])d[f]=v};const kept=(d.tel&&x.t&&String(d.tel).replace(/\D/g,"")!=String(x.t).replace(/\D/g,""))?" · téléphone déjà dans la fiche « "+d.tel+" » conservé (contact : « "+x.t+" »)":"";put("pp",x.p);put("nom",x.n);put("tel",x.t);put("mail",x.em);touch("client",d);renderMain();setTimeout(()=>st("Contact « "+cn(x)+" » repris"+kept),400);return}
+  const te=document.querySelector('#main [data-f="tel"]:not([data-c])'),before=te?(te.value||"").trim():"";
+  applyOwner(x);
+  if(before&&x.t&&before.replace(/\D/g,"")!=String(x.t).replace(/\D/g,""))setTimeout(()=>st("Téléphone déjà dans la fiche « "+before+" » conservé (contact : « "+x.t+" »)"),500)}
+ const agCb=x=>{const nv=window._agNv=window._agNv||{};nv.contact=cn(x);if(x.t)nv.tel=x.t;keepScroll(renderMain);st("Contact repris : "+cn(x))};
+ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-ctbase],[data-ctphone]");if(!t)return;e.preventDefault();e.stopPropagation();
+  const ag=(t.dataset.ctbase||t.dataset.ctphone)=="agn",cb=ag?agCb:applyAny;
+  if(t.hasAttribute("data-ctbase"))pickBase(cb);else pickPhone(cb)},true);
+
  const rm=renderMain;renderMain=function(){const r=rm.apply(this,arguments);ctBar();return r};
  window._pickOwner=pickOwner;
 })();
