@@ -31,7 +31,7 @@ window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 /* même numéro que V dans sw.js : à changer ensemble */
-var VER="195";
+var VER="196";
 var ov=null;
 function show(html){if(!ov){ov=document.createElement("div");ov.id="gateov";ov.style.cssText="position:fixed;inset:0;z-index:9999;background:#fff;color:#23302b;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif";(document.body||document.documentElement).appendChild(ov)}
  ov.innerHTML='<div style="max-width:340px;width:90%;text-align:center"><img src="icon-192.png" width="96" height="96" alt="" style="margin-bottom:8px">'+html+'<p style="font-size:12px;color:#888;margin-top:22px">Version '+VER+'</p></div>';return ov}
@@ -73,7 +73,7 @@ async function gate(){
   var r=await ask("Code d’entrée",{forgot:!!err,err:err});
   if(r=="fp")return;
   if(r=="forgot"){var d=await askDate();if(!d)continue;if(await sha("dn:"+d)!==dat.q){err="Date incorrecte.";fails++;if(fails>=5){lock=Date.now()+30000;fails=0}continue}
-   var n=await ask("Nouveau code à 4 chiffres",{create:1});dat.h=await sha(n.p);await db.doc("cfg/applock").set(dat);await db.doc("cfg/pin").set({h:dat.h,q:dat.q});return}
+   var n=await ask("Nouveau code à 4 chiffres",{create:1});dat.h=await sha(n.p);await db.doc("cfg/applock").set(dat);return}
   if(await sha(r.p)===dat.h){await offerFp(r.f);return}
   err="Code incorrect.";fails++;if(fails>=5){lock=Date.now()+30000;fails=0}}}
 var released=false;
