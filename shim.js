@@ -37,20 +37,26 @@ var IS='style="width:100%;box-sizing:border-box;padding:10px;font-size:22px;text
 function q(id){return ov.querySelector("#"+id)}
 function msg(t){q("m").textContent=t}
 var fails=0,lock=0;
-function ask(title,opts){return new Promise(function(res){opts=opts||{};show('<h2 style="margin:6px 0">'+title+'</h2><input id="a" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="····" '+IS+'>'+(opts.conf?'<input id="b" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Confirme le code" '+IS+'>':"")+(opts.date?'<p style="font-size:13px;margin:8px 0 0">Pour retrouver ton code si tu l’oublies : date de naissance de ton fils</p><input id="d" type="date" '+DS+'>':"")+'<p id="m" style="color:#b00;font-size:14px;min-height:18px"></p><button id="ok" '+BP+'>Valider</button>'+(opts.forgot?'<p><button id="fg" '+BS+'>Code oublié ?</button></p>':""));
-  var go=function(){var a=q("a").value;if(!/^\d{4}$/.test(a)){msg("Le code comporte 4 chiffres.");return}if(opts.conf&&q("b").value!==a){msg("Les deux codes sont différents.");return}if(opts.date&&!q("d").value){msg("Indique la date de naissance.");return}res({p:a,d:opts.date?q("d").value:""})};
-  q("ok").onclick=go;q("a").focus();ov.onkeydown=function(e){if(e.key=="Enter")go()};var fg=q("fg");if(fg)fg.onclick=function(){res("forgot")}})}
+function memGet(){try{return localStorage.getItem("codeMem")||""}catch(e){return""}}
+function memSet(v){try{v?localStorage.setItem("codeMem",v):localStorage.removeItem("codeMem")}catch(e){}}
+/* opts : create = nouveau code (tapé une seule fois, chiffres visibles) ; date = question de secours ; err = message ; forgot = bouton « Code oublié ? » (après une erreur) */
+function ask(title,opts){return new Promise(function(res){opts=opts||{};var pre=opts.create?"":memGet(),off=false;try{off=localStorage.getItem("codeMemOff")=="1"}catch(e){}
+ show('<h2 style="margin:6px 0">'+title+'</h2><input id="a" type="'+(opts.create?"text":"password")+'" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="····" '+IS+'>'+(opts.date?'<p style="font-size:13px;margin:8px 0 0">Pour retrouver ton code si tu l’oublies : date de naissance de ton fils</p><input id="d" type="date" '+DS+'>':"")+'<label style="display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px;margin:8px 0"><input id="mem" type="checkbox" style="width:20px;height:20px"'+(off?"":" checked")+'> Pré-remplir mon code sur cet appareil</label><p id="m" style="color:#b00;font-size:14px;min-height:18px"></p><button id="ok" '+BP+'>Valider</button>'+(opts.forgot?'<p><button id="fg" '+BS+'>Code oublié ? Répondre à la question</button></p>':""));
+  if(pre)q("a").value=pre;if(opts.err)msg(opts.err);
+  var go=function(){var a=q("a").value;if(!/^\d{4}$/.test(a)){msg("Le code comporte 4 chiffres.");return}if(opts.date&&!q("d").value){msg("Indique la date de naissance.");return}res({p:a,d:opts.date?q("d").value:"",m:q("mem").checked})};
+  q("ok").onclick=go;if(!pre)q("a").focus();ov.onkeydown=function(e){if(e.key=="Enter")go()};var fg=q("fg");if(fg)fg.onclick=function(){res("forgot")}})}
+function memo(r){memSet(r.m?r.p:"");try{r.m?localStorage.removeItem("codeMemOff"):localStorage.setItem("codeMemOff","1")}catch(e){}}
 function askDate(){return new Promise(function(res){show('<h2 style="margin:6px 0">Code oublié</h2><p>Date de naissance de ton fils</p><input id="d" type="date" '+DS+'><p id="m" style="color:#b00;min-height:18px"></p><button id="ok" '+BP+'>Valider</button><button id="no" '+BS+'>Retour</button>');q("ok").onclick=function(){q("d").value?res(q("d").value):msg("Choisis une date.")};q("no").onclick=function(){res(null)}})}
 async function gate(){
- var cur=await db.doc("cfg/applock").get(),dat=cur.exists?cur.data():null;
- if(!dat){var r=await ask("Crée ton code à 4 chiffres",{conf:1,date:1});await db.doc("cfg/applock").set({h:await sha(r.p),q:await sha("dn:"+r.d)});return}
+ var cur=await db.doc("cfg/applock").get(),dat=cur.exists?cur.data():null,err="";
+ if(!dat){var r=await ask("Crée ton code à 4 chiffres",{create:1,date:1});await db.doc("cfg/applock").set({h:await sha(r.p),q:await sha("dn:"+r.d)});memo(r);return}
  for(;;){
   if(Date.now()<lock){show('<p>Trop d’essais : réessaie dans quelques secondes.</p>');await new Promise(function(r){setTimeout(r,Math.max(500,lock-Date.now()))});continue}
-  var r=await ask("Code d’entrée",{forgot:1});
-  if(r=="forgot"){var d=await askDate();if(!d)continue;if(await sha("dn:"+d)!==dat.q){fails++;if(fails>=5){lock=Date.now()+30000;fails=0}continue}
-   var n=await ask("Nouveau code à 4 chiffres",{conf:1});dat.h=await sha(n.p);await db.doc("cfg/applock").set(dat);return}
-  if(await sha(r.p)===dat.h)return;
-  fails++;if(fails>=5){lock=Date.now()+30000;fails=0}}}
+  var r=await ask("Code d’entrée",{forgot:!!err,err:err});
+  if(r=="forgot"){var d=await askDate();if(!d)continue;if(await sha("dn:"+d)!==dat.q){err="Date incorrecte.";fails++;if(fails>=5){lock=Date.now()+30000;fails=0}continue}
+   var n=await ask("Nouveau code à 4 chiffres",{create:1});dat.h=await sha(n.p);await db.doc("cfg/applock").set(dat);await db.doc("cfg/pin").set({h:dat.h,q:dat.q});memo(n);return}
+  if(await sha(r.p)===dat.h){memo(r);return}
+  err="Code incorrect.";memSet("");fails++;if(fails>=5){lock=Date.now()+30000;fails=0}}}
 var released=false;
 window.__appReady=new Promise(function(ok){window.__appReadyOk=ok});
 function start(){

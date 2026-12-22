@@ -1589,26 +1589,31 @@ const sha=async t=>{const b=await crypto.subtle.digest("SHA-256",new TextEncoder
 function boxEl(html){const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:#0008;z-index:99;display:flex;align-items:center;justify-content:center";o.innerHTML='<div class="card" style="max-width:340px;width:90%;text-align:center">'+html+'</div>';document.body.appendChild(o);return o}
 function dateBox(title,hint){return new Promise(res=>{const o=boxEl('<h3 style="margin-top:0">'+title+'</h3><p class="sub">'+(hint||"")+'</p><input id="dq" type="date"><p class="sub" id="dqm"></p><div class="inl" style="justify-content:center"><button class="pri" id="dqok">Valider</button><button id="dqno">Annuler</button></div>'),end=v=>{o.remove();res(v)};
  o.querySelector("#dqok").onclick=()=>{const v=o.querySelector("#dq").value;if(!v){o.querySelector("#dqm").textContent="Choisis une date.";return}end(v)};o.querySelector("#dqno").onclick=()=>end(null)})}
-function pinBox(title,conf,nodate){return new Promise(res=>{const o=boxEl('<h3 style="margin-top:0">'+title+'</h3><input id="pin1" type="password" inputmode="numeric" maxlength="'+(conf?4:6)+'" autocomplete="off" placeholder="····" style="text-align:center;font-size:22px;letter-spacing:6px">'+(conf?'<input id="pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Confirme le code" style="text-align:center;margin-top:8px">':"")+(conf&&!nodate?'<p class="sub" style="margin:10px 0 2px">Pour retrouver ton code si tu l’oublies : date de naissance de ton fils</p><input id="pin3" type="date">':"")+'<p class="sub" id="pinm"></p><div class="inl" style="justify-content:center"><button class="pri" id="pinok">Valider</button><button id="pinno">Annuler</button></div>'+(conf?"":'<p><button id="pinfg" style="font-size:13px">Code oublié ?</button></p>')),
- a=o.querySelector("#pin1"),c=o.querySelector("#pin2"),q=o.querySelector("#pin3"),m=o.querySelector("#pinm"),end=v=>{o.remove();res(v)};a.focus();
- const ok=()=>{if(!(conf?/^\d{4}$/:/^\d{4,6}$/).test(a.value)){m.textContent="Le code comporte 4 chiffres.";return}if(c&&c.value!==a.value){m.textContent="Les deux codes sont différents.";return}if(q&&!q.value){m.textContent="Indique la date de naissance (pour retrouver le code).";return}window._pinq=q?q.value:"";end(a.value)};
+/* conf = nouveau code (tapé une seule fois, chiffres visibles) ; err = message après une erreur, avec le bouton « Code oublié ? » */
+function pinBox(title,conf,nodate,err){return new Promise(res=>{const o=boxEl('<h3 style="margin-top:0">'+title+'</h3><input id="pin1" type="'+(conf?"text":"password")+'" inputmode="numeric" maxlength="'+(conf?4:6)+'" autocomplete="off" placeholder="····" style="text-align:center;font-size:22px;letter-spacing:6px">'+(conf&&!nodate?'<p class="sub" style="margin:10px 0 2px">Pour retrouver ton code si tu l’oublies : date de naissance de ton fils</p><input id="pin3" type="date">':"")+'<p class="sub" id="pinm">'+(err||"")+'</p><div class="inl" style="justify-content:center"><button class="pri" id="pinok">Valider</button><button id="pinno">Annuler</button></div>'+(!conf&&err?'<p><button id="pinfg" style="font-size:13px">Code oublié ? Répondre à la question</button></p>':"")),
+ a=o.querySelector("#pin1"),q=o.querySelector("#pin3"),m=o.querySelector("#pinm"),end=v=>{o.remove();res(v)};a.focus();
+ const ok=()=>{if(!(conf?/^\d{4}$/:/^\d{4,6}$/).test(a.value)){m.textContent="Le code comporte 4 chiffres.";return}if(q&&!q.value){m.textContent="Indique la date de naissance (pour retrouver le code).";return}window._pinq=q?q.value:"";end(a.value)};
  o.querySelector("#pinok").onclick=ok;o.querySelector("#pinno").onclick=()=>end(null);const fg=o.querySelector("#pinfg");if(fg)fg.onclick=()=>end("__forgot");o.addEventListener("keydown",e=>{if(e.key=="Enter")ok();if(e.key=="Escape")end(null)})})}
-let PINASK=false;
+/* un seul code : celui de l'entrée (cfg/applock) ouvre aussi les zones privées ; l'ancien code des recettes (cfg/pin) reste accepté */
+async function pinDocs(){const g=async p=>{const s=await db.doc(p).get();return s.exists?s.data()||null:null};return[await g("cfg/applock"),await g("cfg/pin")]}
+async function pinPut(p,qn){const h=await sha(p),[a,b]=await pinDocs(),q=qn||(a&&a.q)||(b&&b.q)||null;if(a)await db.doc("cfg/applock").set({h,q});await db.doc("cfg/pin").set({h,q});try{if(localStorage.getItem("codeMem"))localStorage.setItem("codeMem",p)}catch(e){}}
 async function pinGate(){if(Date.now()-PINT<9e5)return true;if(Date.now()<PINL){st("Trop d’essais : réessaie dans quelques secondes");return false}
  if(!db){st("Code impossible : stockage indisponible");return false}
- let h=null,q=null;try{const s=await db.doc("cfg/pin").get();if(s.exists){h=(s.data()||{}).h;q=(s.data()||{}).q||null}}catch(e){st("Impossible de lire le code");return false}
- if(!h){const p=await pinBox("Crée ton code à 4 chiffres",true);if(!p)return false;try{await db.doc("cfg/pin").set({h:await sha(p),q:await sha("dn:"+window._pinq)})}catch(e){st("Code non enregistré");return false}PINT=Date.now();st("Code créé");return true}
- let af=false;for(;;){const p=af?"__forgot":await pinBox("Code à 4 chiffres",false);af=false;if(!p)return false;
-  if(p=="__forgot"){if(!q){st("Aucune date enregistrée : demande-moi de réinitialiser le code");return false}
-   const dq=await dateBox("Code oublié","Date de naissance de ton fils");if(!dq)return false;
-   if(await sha("dn:"+dq)!=q){PINF++;st("Date incorrecte");if(PINF>=5){PINL=Date.now()+30000;PINF=0;st("Trop d’essais : réessaie dans 30 secondes");return false}continue}
-   const np=await pinBox("Choisis un nouveau code à 4 chiffres",true,true);if(!np)return false;try{await db.doc("cfg/pin").set({h:await sha(np),q})}catch(e){st("Code non modifié");return false}PINT=Date.now();PINF=0;st("Nouveau code enregistré");return true}
-  if(await sha(p)==h){PINT=Date.now();PINF=0;
-   if(!q&&!PINASK){PINASK=true;const dq=await dateBox("Retrouver ton code si tu l’oublies","Indique la date de naissance de ton fils : elle te sera demandée si tu oublies le code (facultatif).");if(dq){try{await db.doc("cfg/pin").set({h,q:await sha("dn:"+dq)});st("Date enregistrée")}catch(e){}}}
-   return true}
-  PINF++;st("Code incorrect");if(PINF>=5){PINL=Date.now()+30000;PINF=0;st("Trop d’essais : réessaie dans 30 secondes");return false}if(PINF==3&&q){af=true;st("3 essais : réponds à la question pour retrouver ton code")}}}
+ let D2;try{D2=(await pinDocs()).filter(x=>x&&x.h)}catch(e){st("Impossible de lire le code");return false}
+ if(!D2.length){const p=await pinBox("Crée ton code à 4 chiffres",true);if(!p)return false;try{await pinPut(p,await sha("dn:"+window._pinq))}catch(e){st("Code non enregistré");return false}PINT=Date.now();st("Code créé");return true}
+ const bad=()=>{if(++PINF>=5){PINL=Date.now()+30000;PINF=0;st("Trop d’essais : réessaie dans 30 secondes");return true}};
+ let err="";for(;;){const p=await pinBox("Ton code",false,false,err);if(!p)return false;
+  if(p=="__forgot"){const Q=D2.map(x=>x.q).filter(Boolean);if(!Q.length){st("Aucune date enregistrée : demande-moi de réinitialiser le code");return false}
+   const dq=await dateBox("Code oublié","Date de naissance de ton fils");if(!dq)continue;
+   if(!Q.includes(await sha("dn:"+dq))){err="Date incorrecte.";if(bad())return false;continue}
+   const np=await pinBox("Nouveau code à 4 chiffres",true,true);if(!np)return false;try{await pinPut(np)}catch(e){st("Code non modifié");return false}PINT=Date.now();PINF=0;st("Nouveau code enregistré (le même pour l’entrée)");return true}
+  const hp=await sha(p);if(D2.some(x=>x.h==hp)){PINT=Date.now();PINF=0;return true}
+  err="Code incorrect.";if(bad())return false}}
+/* agenda : les tournées chevaux demandent le code, le planning du cabinet reste libre */
+const finLocked=f=>(f=="pay"||f=="rec"||f=="math"||(f=="agenda"&&window.__agTab&&window.__agTab()=="h"))&&Date.now()-PINT>=9e5;
+async function finOpen(f){if(!finLocked(f)||await pinGate())return true;if(f=="agenda"){window.__agTab("c");st("Tournées chevaux : code nécessaire. Voici le planning du cabinet.");return true}return false}
 document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("button");if(!b)return;
- if(b.dataset.fin){e.stopPropagation();if(b.dataset.fin=="agenda"||await pinGate()){fin=b.dataset.fin;cur=null;$("#q").value="";mathSub();renderSide();renderMain()}return}
+ if(b.dataset.fin){e.stopPropagation();if(await finOpen(b.dataset.fin)){fin=b.dataset.fin;cur=null;$("#q").value="";mathSub();renderSide();renderMain()}return}
  if(b.dataset.sub=="pay"){fin="";if(Date.now()-PINT<9e5)return;if(b._pk){b._pk=0;return}e.stopPropagation();if(await pinGate()){b._pk=1;b.click()}return}
  if(b.dataset.top||b.dataset.hsub||b.dataset.sub||b.dataset.go)fin=""},true);
 const fnm=(d)=>[(d.nom||"").toUpperCase(),d.pre].filter(Boolean).join(" ");
@@ -1648,7 +1653,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.c
   else{const all=R.filter(x=>x.date.slice(0,4)==String(RY)),cols=[...S.pm,"Non précisé"].filter(m=>all.some(x=>x.mode==m));
    saveCsv("Recettes par mois "+RY+".csv",[["Mois"].concat(cols,["Total"])].concat(MN.map((n,i)=>{const l=all.filter(x=>x.date.slice(5,7)==String(i+1).padStart(2,"0"));return[n].concat(cols.map(m=>cm(tot(l.filter(x=>x.mode==m)))),[cm(tot(l))])}),[["Année"].concat(cols.map(m=>cm(tot(all.filter(x=>x.mode==m)))),[cm(tot(all))])]))}}
  else if(b.id=="finlock"){PINT=0;fin="";cur=null;renderSide();renderMain()}
- else if(b.id=="pinchg"){const p=await pinBox("Nouveau code à 4 chiffres",true);if(p){try{await db.doc("cfg/pin").set({h:await sha(p),q:await sha("dn:"+window._pinq)});st("Code modifié")}catch(er){st("Code non modifié")}}}
+ else if(b.id=="pinchg"){const p=await pinBox("Nouveau code à 4 chiffres (le même pour l’entrée)",true,true);if(p){try{await pinPut(p);st("Code modifié")}catch(er){st("Code non modifié")}}}
  else if(b.dataset.mtdel){if(!b.dataset.arm){b.dataset.arm=1;b.textContent="⚠ Confirmer";setTimeout(()=>{delete b.dataset.arm;b.textContent="✕"},4000)}else{try{await db.doc("math/"+b.dataset.mtdel).delete();st("Ligne supprimée")}catch(er){st("Suppression impossible")}}}
  else if(b.id=="mt_add"||b.id=="mt_addf"){const g=i=>document.getElementById(i),a=amt(g("mt_amt").value||"");if(isNaN(a)||!(a>0)){st("Indique un montant");return}
   const id="m"+Date.now().toString(36),o={id,date:g("mt_date").value||today(),lab:g("mt_lab").value.trim(),amt:a,src:g("mt_src").value,mode:g("mt_mode").value,ref:g("mt_ref").value.trim(),adr:g("mt_adr").value.trim(),paid:g("mt_paid").checked,maj:Date.now()};
@@ -1813,7 +1818,7 @@ function updBk(){document.querySelectorAll(".bkbar").forEach(b=>b.style.display=
  document.addEventListener("click",later,true);document.addEventListener("touchend",later,true);document.addEventListener("change",later,true);
  try{new MutationObserver(later).observe(document.body,{attributes:true,attributeFilter:["class"]})}catch(er){}
  window.addEventListener("popstate",e=>{const o=e.state;if(!o||typeof o!=="object"||!("sec" in o))return;restoring=true;
-  try{sec=o.sec;sub=o.sub;hsub=o.hsub;cur=o.cur;fin=o.fin;if(typeof agDay!=="undefined")agDay=o.agDay;
+  try{sec=o.sec;sub=o.sub;hsub=o.hsub;cur=o.cur;fin=o.fin;if(finLocked(fin)){const f=fin;fin="";cur=null;setTimeout(async()=>{if(await pinGate()){fin=f;cur=null;renderSide();renderMain()}},0)}if(typeof agDay!=="undefined")agDay=o.agDay;
    B().toggle("pdfmode",!!o.pdf);B().toggle("agedit",!!o.agedit);
    $("#q").value="";renderSide();renderMain();B().toggle("agedit",!!o.agedit);B().toggle("pdfmode",!!o.pdf);
    try{window.scrollTo(0,0)}catch(er){}}catch(er){}
@@ -2374,12 +2379,12 @@ const prSet=id=>{if(id!=PR){PINT=0;if(fin)fin=""}PR=id;PRok=true;try{sessionStor
 function prBox(id,html){const o=document.createElement("div");o.id=id;o.className="prov";o.innerHTML='<div class="prin">'+html+'</div>';const old=document.getElementById(id);if(old)old.remove();document.body.appendChild(o);return o}
 /* code personnel */
 let PRF=0,PRL=0;
-async function prCode(p){if(!p.h)return true;for(;;){if(Date.now()<PRL){prSay("Trop d’essais : réessaie dans 30 secondes.");return false}
-  const v=await pinBox("Code de "+esc(p.pre||prName(p)),false);if(!v)return false;
-  if(v=="__forgot"){if(!db){prSay("Stockage indisponible.");return false}let ok=false;try{ok=(await db.doc("cfg/pin").get()).exists}catch(e){}if(!ok){prSay("Demande à Alexandre de retirer ce code.");return false}
-   prSay("Code oublié : entre le code des recettes pour le retirer.");PINT=0;if(!await pinGate())return false;const q=Object.assign({},p);delete q.h;try{await prSave(q);PINT=0;prSay("Code personnel retiré. Tu peux en créer un autre dans ta fiche.");return true}catch(e){return false}}
+async function prCode(p){if(!p.h)return true;let er0="";for(;;){if(Date.now()<PRL){prSay("Trop d’essais : réessaie dans 30 secondes.");return false}
+  const v=await pinBox("Code de "+esc(p.pre||prName(p)),false,false,er0);if(!v)return false;
+  if(v=="__forgot"){if(!db){prSay("Stockage indisponible.");return false}let ok=false;try{ok=(await pinDocs()).some(Boolean)}catch(e){}if(!ok){prSay("Demande à Alexandre de retirer ce code.");return false}
+   prSay("Code oublié : entre le code de l’appli pour le retirer.");PINT=0;if(!await pinGate())return false;const q=Object.assign({},p);delete q.h;try{await prSave(q);PINT=0;prSay("Code personnel retiré. Tu peux en créer un autre dans ta fiche.");return true}catch(e){return false}}
   if(await sha("pr:"+p.id+":"+v)==p.h){PRF=0;return true}
-  prSay("Code incorrect.");if(++PRF>=5){PRF=0;PRL=Date.now()+30000}}}
+  er0="Code incorrect.";prSay(er0);if(++PRF>=5){PRF=0;PRL=Date.now()+30000}}}
 function prSay(t){const m=document.querySelector(".prov .prm");if(m)m.textContent=t;st(t)}
 /* écran « Qui utilise l'appli ? » */
 function prGate(force){const L=prAct();document.body.classList.add("prgate");
@@ -2496,6 +2501,7 @@ const say=m=>{try{st(m)}catch(e){}};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let A=[],CFG=null,PEND={},GONE={};
 const VIEW={tab:lsGet("cabTab","h"),day:null,pr:lsGet("cabPr","all"),ed:null};
+window.__agTab=t=>{if(t){VIEW.tab=t;lsSet("cabTab",t)}return VIEW.tab};
 const MON=[{a:"08:45",b:"11:00",d:30,s:45},{a:"14:00",b:"18:30",d:30,s:45}];
 const defCfg=()=>({id:"main",pr:[
  {id:"p1",nom:"Alex",col:"#2d7a5f",bg:"#c8a27a",mig2:1,days:{1:clone(MON),3:[{a:"13:00",b:"19:00",d:30,s:45}],5:[{a:"13:00",b:"19:00",d:30,s:45}]},mig3:1},
@@ -2640,7 +2646,7 @@ function cabHtml(){const c=cfg(),day=VIEW.day||(VIEW.day=today()),md=mode(),sel=
  else{const m0=monday(day),hasAny=d=>A.some(x=>x.date==d&&!x.blk)||prs.some(p=>segsOf2(p,d).length),days=[1,2,3,4,5,6,0].map(w=>shift(m0,(w+6)%7)).filter(d=>{const w=wday(d);return w>=1&&w<=5||(w==6&&(c.sat||hasAny(d)))||(w==0&&(c.sun||hasAny(d)))});
   h+=`<div class="card"><p style="margin:0 0 6px"><b>Semaine du ${esc(frDay(m0))}</b> <span class="sm2">· glisse vers la gauche ou la droite pour changer de semaine</span></p><div id="cabsw" style="touch-action:pan-y">${weekHtml(prs,days)}</div></div>`}
  return h}
-const as0=agSide;agSide=function(L){try{const pb=document.createElement("button");pb.type="button";pb.className="pri phoneonly";pb.dataset.cab="tab";pb.dataset.a1="c";pb.dataset.cabMain="1";pb.style.cssText="width:100%;margin:2px 0 6px";pb.textContent="🏥 Planning du cabinet (humains et chiens)";L.append(pb)}catch(e){}return as0(L)};
+const as0=agSide;agSide=function(L){const lk=VIEW.tab=="c"&&Date.now()-PINT>=9e5;try{const pb=document.createElement("button");pb.type="button";pb.className="pri phoneonly";pb.dataset.cab="tab";pb.dataset.a1="c";pb.dataset.cabMain="1";pb.style.cssText="width:100%;margin:2px 0 6px";pb.textContent="🏥 Planning du cabinet (humains et chiens)";L.append(pb)}catch(e){}if(lk){const t=document.createElement("button");t.type="button";t.dataset.cab="tab";t.dataset.a1="h";t.dataset.cabMain="1";t.style.cssText="width:100%;margin:2px 0 6px";t.textContent="🐴 Tournées chevaux 🔒";L.append(t);return}return as0(L)};
 const ag0=agView;
 agView=function(){if(VIEW.tab=="c"){try{document.body.classList.add("agph")}catch(e){}setTimeout(()=>{try{if(fin=="agenda")renderList()}catch(e){}},0);return tabsHtml()+cabHtml()}return tabsHtml()+ag0()};
 
@@ -2716,6 +2722,7 @@ document.addEventListener("pointercancel",()=>{SW=null});
 let WH=0;document.addEventListener("wheel",e=>{if(fin!="agenda"||VIEW.tab!="c")return;if(!(e.target.closest&&e.target.closest("#cabsw")))return;if(Math.abs(e.deltaX)>Math.abs(e.deltaY)*1.5&&Math.abs(e.deltaX)>40&&Date.now()-WH>500){WH=Date.now();swGo(e.deltaX>0?1:-1)}},{passive:true});
 function setSt(id,v){const x=A.find(y=>y.id==id);if(!x)return;x.st=x.st==v?"":v;PEND[id]=Date.now();try{db.doc("cab/"+id).set(x)}catch(e){}if(VIEW.ed&&VIEW.ed.id==id)VIEW.ed=null;redraw(true)}
 document.addEventListener("click",e=>{if(Date.now()-LASTDRAG<500&&e.target.closest&&e.target.closest("[data-rz],[data-gc]")){e.preventDefault();return}const b=e.target.closest&&e.target.closest("[data-cab]");if(!b)return;const a=b.dataset.cab,a1=b.dataset.a1,a2=b.dataset.a2;
+ if(a=="tab"&&a1=="h"&&VIEW.tab!="h"&&Date.now()-PINT>=9e5&&!b._pk){pinGate().then(k=>{if(k){b._pk=1;VIEW.tab="h";lsSet("cabTab","h");fin="agenda";renderMain();if(b.dataset.cabMain)try{window._agToMain&&window._agToMain()}catch(er){}}});return}
  if(a=="tab"){VIEW.tab=a1;lsSet("cabTab",a1);fin="agenda";renderMain();if(b.dataset.cabMain){try{window._agToMain&&window._agToMain()}catch(er){}}return}
  if(fin!="agenda"||VIEW.tab!="c")return;
  if(a=="bmode"){VIEW.bm=!VIEW.bm;if(VIEW.bm)VIEW.rm=false;redraw(true)}
