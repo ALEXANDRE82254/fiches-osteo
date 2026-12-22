@@ -1609,6 +1609,8 @@ async function pinGate(){if(Date.now()-PINT<9e5)return true;if(Date.now()<PINL){
    const np=await pinBox("Nouveau code à 4 chiffres",true,true);if(!np)return false;try{await pinPut(np)}catch(e){st("Code non modifié");return false}PINT=Date.now();PINF=0;st("Nouveau code enregistré (le même pour l’entrée)");return true}
   const hp=await sha(p);if(D2.some(x=>x.h==hp)){PINT=Date.now();PINF=0;return true}
   err="Code incorrect.";if(bad())return false}}
+/* tant que l’appli est utilisée, les zones privées restent ouvertes ; elles se referment après 15 min sans toucher l’appli */
+["pointerdown","keydown"].forEach(t=>document.addEventListener(t,()=>{if(Date.now()-PINT<9e5)PINT=Date.now()},true));
 /* agenda : les tournées chevaux demandent le code, le planning du cabinet reste libre */
 const finLocked=f=>(f=="pay"||f=="rec"||f=="math"||(f=="agenda"&&window.__agTab&&window.__agTab()=="h"))&&Date.now()-PINT>=9e5;
 async function finOpen(f){if(!finLocked(f)||await pinGate())return true;if(f=="agenda"){window.__agTab("c");st("Tournées chevaux : code nécessaire. Voici le planning du cabinet.");return true}return false}
