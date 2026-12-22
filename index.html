@@ -71,6 +71,9 @@ body.pdfmode .app>aside,body.pdfmode .app>main{display:none}body.pdfmode #pa{dis
 #tools.open .tgZ{background:var(--c1);border-color:var(--cg)}#tools.open .tgC{background:var(--c3);border-color:var(--cv)}#tools.open .tgD{background:var(--cb);border-color:var(--cbd)}
 #tools.open .tg button,#tools.open .tg .btn{min-height:44px;background:var(--card)}
 #tools.open #prset,#tools.open #ibset{min-height:46px;background:var(--c1);color:var(--tx);border:2px solid var(--cg);font-weight:600;text-align:left}#tools.open .tgb{flex-wrap:wrap}#tools.open .tgb>*{flex:1 1 150px;text-align:center;font-size:13px;min-height:44px}#tools.open .tgb2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#tools.open .tgb2>*{min-height:44px;font-size:13px;text-align:center;display:flex;align-items:center;justify-content:center;margin:0}@media(max-width:340px){#tools.open .tgb2{grid-template-columns:1fr}}
+#tools.open #prset{display:block;width:100%;box-sizing:border-box;white-space:normal;line-height:1.25;text-align:left;overflow-wrap:anywhere;padding:9px 12px;font-size:15px}#tools.open #prset .prsub{font-weight:400;font-size:12.5px;opacity:.85}#tools.open #wizbtn{display:block;width:100%;box-sizing:border-box;white-space:normal;line-height:1.25;text-align:left;padding:9px 12px;min-height:46px;margin:6px 0;font-weight:600}.prx{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}.prx button{flex:1 1 140px;min-height:44px;font-size:14px}
+body.no-chien #top [data-top="chien"],body.no-cheval #top [data-top="cheval"],body.no-humain #top [data-top="humain"],body.no-ped [data-hsub="ped"],body.no-cab [data-cab="tab"],body.no-cab #cabset{display:none!important}
+.wz{position:fixed;inset:0;z-index:90;background:var(--bg);color:var(--tx);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 28px}.wz .wzin{max-width:620px;margin:0 auto}.wz h2{margin:6px 0 8px;font-size:21px}.wz p,.wz li{font-size:15.5px;line-height:1.45}.wz .wzbar{height:6px;border-radius:3px;background:rgba(127,127,127,.25);overflow:hidden;margin:6px 0 10px}.wz .wzbar i{display:block;height:100%;background:var(--cg,#2e7d32)}.wz .wzbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.wz .wzbtns button{flex:1 1 110px;min-height:46px;font-size:15px}.wz .wzbig{display:block;width:100%;box-sizing:border-box;min-height:48px;margin:8px 0;font-size:15px;white-space:normal;text-align:left}.wz label.wzf{display:block;margin:8px 0 2px;font-size:14px;font-weight:600}.wz input[type=text],.wz input[type=date],.wz input[type=number],.wz textarea{width:100%;box-sizing:border-box;font-size:16px}.wz .wzck{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:15.5px}.wz .wzck input{width:22px;height:22px}.wz .wzchk div{margin:5px 0;font-size:15px}
 </style></head><body>
 <div class="app">
 <aside><div class="row" id="top"><button data-top="chien">🐕🐈 Chiens et chats</button><button data-top="cheval">🐴 Chevaux</button><button data-top="humain">👤 Humains</button><button id="memob" title="À faire (mémos)" aria-label="À faire" style="flex:0 0 auto">📝</button><button id="gear" title="Réglages, praticien, sauvegarde…" aria-label="Réglages" style="flex:0 0 auto">⚙</button></div>
@@ -1425,8 +1428,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.c
   m.textContent="";openPdf(h,null)}catch(er){m.textContent="Échec : "+((er&&er.message)||er)}finally{b.disabled=false}});
 
 const DOSBTN='<p class="np"><button class="pri" data-dossier>📁 Exporter le dossier complet (fichier avec photos)</button> <span class="sm2" id="dosm"></span></p>';
-const dogDef=d=>{const a=nz(String((d&&d.age)||"")),w=a.match(/(\d+)\s*(semaine|sem)/),m=a.match(/(\d+)\s*mois/);return(w&&+w[1]<13)||(m&&+m[1]<3)?40:60};
-const hDef=(k,date)=>k=="ped"?"55":((date||today())>="2027-01-01"?"65":"60");
+const dogDef=d=>{const a=nz(String((d&&d.age)||"")),w=a.match(/(\d+)\s*(semaine|sem)/),m=a.match(/(\d+)\s*mois/);const pu=!!((w&&+w[1]<13)||(m&&+m[1]<3));const t=window.__tarGet?window.__tarGet(pu?"chiot":"chien"):null;if(t!==null&&t!==undefined)return t===""?"":(parseFloat(t)||"");return pu?40:60};
+const hDef=(k,date)=>{const t=window.__tarGet?window.__tarGet(k,date||today()):null;if(t!==null&&t!==undefined)return t;return k=="ped"?"55":((date||today())>="2027-01-01"?"65":"60")};
 document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-dossier]");if(!b)return;const d=obj(),k=kind();if(!d)return;const msg=document.getElementById("dosm");msg.textContent="Préparation du dossier…";b.disabled=true;
  try{const {nm,html}=await dossierHtml(k,d);
   const fn2=nm.replace(/[^A-Za-z0-9À-ÿ \-]/g,"").trim()+" - dossier ostéo.html",dl=await claude.use("downloads");if(!dl){msg.textContent="Enregistrement impossible ici : ouvre l’application dans Chrome.";return}
@@ -1570,7 +1573,7 @@ function mathPost(){const t=document.getElementById("mtt"),l=document.getElement
 
 
 /* ===== sauvegarde / restauration complète ===== */
-const BKC=["dogs","horses","clients","ecuries","vets","humans","peds","contacts","photos","math","memos","agenda","prats","cab","cabcfg","cabct"];
+const BKC=["dogs","horses","clients","ecuries","vets","humans","peds","contacts","photos","math","memos","agenda","prats","cab","cabcfg","cabct","tarifs"];
 async function bkExport(b){if(!db){st("Stockage indisponible");return}b.disabled=true;try{const out={app:"fiches-osteo",date:new Date().toISOString(),c:{}};
  for(const c of BKC){st("Sauvegarde : "+c+"…");const s=await db.collection(c).get();out.c[c]=s.docs.map(x=>({id:x.id||(x.data()||{}).id,data:x.data()}))}
  const dl=await claude.use("downloads");if(!dl){st("Enregistrement impossible ici");return}
@@ -2099,7 +2102,7 @@ async function agAutoLoc(){if(agLocBusy||fin!="agenda")return;agLocBusy=true;let
 {const rm0=renderMain;renderMain=function(){const r=rm0.apply(this,arguments);if(fin=="agenda")setTimeout(agAutoLoc,400);setTimeout(agRemBadge,50);return r}}
 /* ===== Agenda : rappels SMS la veille (à valider d'un appui sur « Envoyer ») ===== */
 const REM_TPL="Bonjour, je vous confirme mon passage demain [jour date] vers [heure] à [écurie] pour [chevaux]. Alexandre Le Guillanton, ostéopathe D.O., étiopathe animalier (osteo-equin.fr)";
-const remTpl=()=>{try{return localStorage.getItem("agRemTpl")||REM_TPL}catch(e){return REM_TPL}};
+const remTpl=()=>{try{const v=localStorage.getItem("agRemTpl");if(v)return v}catch(e){}try{const p=prCur()||{};if(p.nom&&prName(p)!=prName(P0)){const nm=[p.pre,p.nom].filter(Boolean).join(" ");return"Bonjour, je vous confirme mon passage demain [jour date] vers [heure] à [écurie] pour [chevaux]. "+nm+(p.tit?", "+p.tit:"")+(p.web?" ("+String(p.web).replace(/^https?:\/\//,"")+")":"")}}catch(e){}return REM_TPL};
 const REMK={C:{n:"contact",t:"tel",lab:"Responsable d’écurie"},C2:{n:"contact2",t:"tel2",lab:"Propriétaire qui m’a appelé"}};
 const remStamp=ts=>{try{const d=new Date(ts);return d.toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+" à "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}catch(e){return""}};
 function agRemRow(x){return'<div class="inl" style="gap:6px 14px;flex-wrap:wrap;margin-top:6px;padding:6px 8px;border:1px dashed var(--bd);border-radius:8px"><span class="sm2"><b>🔔 Prévenir par SMS la veille :</b></span>'+Object.keys(REMK).map(k=>'<span class="inl" style="gap:6px"><label class="sm2"><input type="checkbox" data-agrem="'+x.id+':'+k+'"'+(x["rem"+k]?" checked":"")+'> '+REMK[k].lab+'</label>'+(x["done"+k]?'<span class="sm2" style="color:var(--ac)">✔ prévenu(e) le '+remStamp(x["done"+k])+'</span><button type="button" data-agremundo="'+x.id+':'+k+'" style="font-size:12px;padding:1px 8px">annuler</button>':"")+'</span>').join("")+'</div>'}
@@ -2149,9 +2152,10 @@ setInterval(agRemBadge,30000);setTimeout(agRemBadge,2500);
 /* ===== Praticiens : fiche, choix à l'ouverture, « séance faite par », factures et bilans à leur nom ===== */
 const P0={id:"p0",nom:"Le Guillanton",pre:"Alexandre",tit:"Ostéopathe D.O. Humain – Étiopathie équine",dip:"Ostéopathe D.O. (2002)\nÉTIOPATHE Animalier (2006)",num:"ADELI 827102666",siret:"",adr:"17 place du Centre Commercial",cp:"82710",vil:"Bressols",cab:"05 63 27 56 62",por:"06 99 81 06 00",web:"www.osteo-equin.fr",webh:"www.osteopathe-etiopathe.com",spe:"D.O. de l’école d’ostéopathie de Genève · Étiopathe\nMédecine traditionnelle chinoise\nOstéopathie du nourrisson · Ostéopathie posturale\nMéthode C.O.R.P.S. : asthme – eczéma – psoriasis",iban:"",bic:"CMCIFR2A",jours:[],col:"#2f6f5e",ico:""};
 const PJ=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"],PCOL=["#2f6f5e","#1d5fa8","#a0522d","#7a3f9a","#b7791f","#b03a5b"],PICO=["","🐴","🐕","🐈","👤","👶","🌿","⭐"];
+const P0BLANK={id:"p0",nom:"",pre:"",tit:"",dip:"",num:"",siret:"",adr:"",cp:"",vil:"",cab:"",por:"",web:"",webh:"",spe:"",iban:"",bic:"",jours:[],col:"#2f6f5e",ico:""};
 let PST=[],PR="p0",PRok=false,PRseen=false;
 try{PST=JSON.parse(localStorage.getItem("pratsCache")||"[]")||[]}catch(e){}
-const prAll=()=>{const s=PST.find(p=>p.id=="p0"),o=PST.filter(p=>p.id!="p0").sort((a,b)=>String(a.id).localeCompare(String(b.id)));return[Object.assign({},P0,s||{})].concat(o)};
+const prAll=()=>{const s=PST.find(p=>p.id=="p0"),o=PST.filter(p=>p.id!="p0").sort((a,b)=>String(a.id).localeCompare(String(b.id)));return[Object.assign({},(!s&&window.__newProfile&&window.__newProfile())?P0BLANK:P0,s||{})].concat(o)};
 const prGet=id=>prAll().find(p=>p.id==id)||prAll()[0],prCur=()=>prGet(PR),prAct=()=>prAll().filter(p=>!p.off);
 const prOf=c=>prGet((c&&c.prat)||"p0");
 const prName=p=>[p.pre,p.nom].filter(Boolean).join(" ")||"Praticien";
@@ -2202,7 +2206,7 @@ function prGate(force){const L=prAct();document.body.classList.add("prgate");
 /* choisir qui a fait une séance */
 function prWho(cid){prBox("prwho",'<h2>Qui a fait cette séance ?</h2><div class="prl">'+prAct().map(p=>'<button type="button" data-prwho="'+esc(p.id)+'" data-cid="'+esc(cid)+'">'+prAv(p,56)+'<b>'+esc(prName(p))+'</b></button>').join("")+'</div><p><button type="button" data-prclose>Annuler</button></p>')}
 /* liste dans les réglages */
-function prList(){prBox("prlist",'<h2>Praticiens</h2>'+prAll().map(p=>'<div class="prr"'+(p.off?' style="opacity:.55"':"")+'>'+prAv(p,44)+'<b>'+esc(prName(p))+(p.off?" (retiré)":"")+'</b><button type="button" data-predit="'+esc(p.id)+'">Modifier</button></div>').join("")+'<p class="prm sub" role="status"></p><p><button type="button" class="pri" data-prnew>+ Nouveau praticien</button> <button type="button" data-prclose>Fermer</button></p>')}
+function prList(){prBox("prlist",'<h2>Praticiens</h2>'+prAll().map(p=>'<div class="prr"'+(p.off?' style="opacity:.55"':"")+'>'+prAv(p,44)+'<b>'+esc(prName(p))+(p.off?" (retiré)":"")+'</b><button type="button" data-predit="'+esc(p.id)+'">Modifier</button></div>').join("")+'<div class="prx"><button type="button" data-tarifs>💶 Mes tarifs</button><button type="button" data-wiz>🧭 Pas à pas</button></div><p class="prm sub" role="status"></p><p><button type="button" class="pri" data-prnew>+ Nouveau praticien</button> <button type="button" data-prclose>Fermer</button></p>')}
 /* fiche du praticien */
 let PE=null;
 function prForm(p,first,isNew){PE={p:Object.assign({},p,{jours:(p.jours||[]).slice()}),first,isNew,sig:null};
@@ -2259,9 +2263,9 @@ function prMark(){const d=obj();if(fin||!d||!d.consults)return;d.consults.forEac
 /* ouverture de l'appli */
 function prStart(force){if(PRok&&!force)return;const L=prAct(),p0=prGet("p0");let s=null,later=false;try{s=JSON.parse(sessionStorage.getItem("prat")||"null");later=sessionStorage.getItem("pratLater")=="1"}catch(e){}
  if(!force&&s&&Date.now()-s.t<144e5&&L.some(p=>p.id==s.id)){prSet(s.id);return}
- if(L.length==1&&!L[0].h){if(!p0.ok&&!later){prForm(p0,true,false);return}prSet(L[0].id);return}
+ if(L.length==1&&!L[0].h){if(!p0.ok&&!later&&!(window.__newProfile&&window.__newProfile()&&!localStorage.getItem("wizAuto"))){prForm(p0,true,false);return}prSet(L[0].id);return}
  prGate(false)}
-(function(){const t=document.getElementById("tools");if(t&&!document.getElementById("prset")){const b=document.createElement("button");b.type="button";b.id="prset";b.className="pri";b.style.fontSize="13px";b.textContent="👤 Praticien : coordonnées, photo, signature, IBAN";t.querySelector(".row").insertAdjacentElement("afterend",b)}
+(function(){const t=document.getElementById("tools");if(t&&!document.getElementById("prset")){const b=document.createElement("button");b.type="button";b.id="prset";b.className="pri";b.style.fontSize="13px";b.innerHTML='<b>👤 Praticien et tarifs</b><br><span class="prsub">coordonnées, photo, signature, IBAN, tarifs</span>';t.querySelector(".row").insertAdjacentElement("afterend",b)}
  prChip();let n=0;const go=()=>{if(!db){if(++n<60)setTimeout(go,250);else prStart();return}
   db.collection("prats").onSnapshot(q=>{PST=q.docs.map(x=>x.data()).filter(p=>p&&p.id).map(p=>JSON.parse(JSON.stringify(p)));try{localStorage.setItem("pratsCache",JSON.stringify(PST))}catch(e){}prChip();if(!PRseen){PRseen=true;prStart()}else if(!PE&&PRok&&!prAct().some(p=>p.id==PR))prStart(true)},()=>{if(!PRseen){PRseen=true;prStart()}})};
  if(PST.length&&prAct().length>1)prStart();go()})();
@@ -2600,4 +2604,85 @@ document.addEventListener("change",e=>{const el=e.target;if(el.dataset&&el.datas
 })();
 </script>
 </body></html>
+<script>
+/* ===== Tarifs réglables, assistant « pas à pas », fiches à activer ===== */
+(function(){
+"use strict";
+const $=(s,r)=> (r||document).querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}};
+const num=v=>String(v==null?"":v).replace(",",".").replace(/[^\d.]/g,"");
+let TAR=null,OPT={act:{humain:1,ped:1,chien:1,cheval:1},lieu:{cabinet:1,domicile:1,tournee:1}};
+window.__TAR=null;
+/* --- vrai profil neuf : aucune donnée, aucun praticien enregistré, aucun tarif --- */
+window.__newProfile=function(){try{if(window.__TAR)return false;if(typeof PST!=="undefined"&&PST.some(p=>p.id=="p0"))return false;return["dog","horse","human","ped","client"].every(k=>!(D[k]&&D[k].length))}catch(e){return false}};
+window.__tarGet=function(k,date){const T=window.__TAR;if(!T)return window.__newProfile()?"":null;
+ if(k=="ped")return num(T.enf);if(k=="chien")return num(T.chien);if(k=="chiot")return num(T.chiot||T.chien);
+ const d=date||(typeof today==="function"?today():new Date().toISOString().slice(0,10));
+ return(T.adNew&&T.adFrom&&d>=T.adFrom)?num(T.adNew):num(T.ad)};
+const redraw=()=>{try{renderMain()}catch(e){}};
+function applyAct(){const b=document.body,a=OPT.act||{},l=OPT.lieu||{};
+ b.classList.toggle("no-humain",a.humain===0);b.classList.toggle("no-ped",a.ped===0||a.humain===0);b.classList.toggle("no-chien",a.chien===0);b.classList.toggle("no-cheval",a.cheval===0);b.classList.toggle("no-cab",l.cabinet===0)}
+function listen(){try{db.collection("tarifs").onSnapshot(s=>{s.docs.forEach(x=>{const o=x.data();if(!o)return;if(o.id=="main"){TAR=o;window.__TAR=o}else if(o.id=="opts"){OPT={act:Object.assign({humain:1,ped:1,chien:1,cheval:1},o.act||{}),lieu:Object.assign({cabinet:1,domicile:1,tournee:1},o.lieu||{})}}});applyAct();redraw()},()=>{})}catch(e){}}
+function saveOpts(){OPT.id="opts";try{db.doc("tarifs/opts").set(OPT)}catch(e){}applyAct()}
+/* --- formulaire des tarifs (utilisé dans la fenêtre « Mes tarifs » et dans l'assistant) --- */
+function tarVals(){if(TAR)return TAR;if(window.__newProfile())return{ad:"",adNew:"",adFrom:"",enf:"",chien:"",chiot:""};return{ad:"60",adNew:"65",adFrom:"2027-01-01",enf:"55",chien:"60",chiot:"40"}}
+function tarForm(box){const v=tarVals();
+ box.innerHTML='<p class="sm2">Ce sont les prix proposés d’office quand tu ouvres une nouvelle consultation. Tu peux toujours les changer pour une consultation précise.</p>'
+ +'<label class="wzf">Consultation adulte (€)</label><input type="text" inputmode="decimal" data-t="ad" value="'+esc(v.ad)+'" placeholder="ex. 60"><div class="sm2">Le prix habituel d’une consultation d’adulte.</div>'
+ +'<label class="wzf">Nouveau prix adulte (€), facultatif</label><input type="text" inputmode="decimal" data-t="adNew" value="'+esc(v.adNew)+'" placeholder="ex. 65"><label class="wzf">… à partir du</label><input type="date" data-t="adFrom" value="'+esc(v.adFrom)+'"><div class="sm2">Pour une hausse de tarif : à partir de cette date, les nouvelles consultations adulte prennent ce prix.</div>'
+ +'<label class="wzf">Consultation enfant (€)</label><input type="text" inputmode="decimal" data-t="enf" value="'+esc(v.enf)+'" placeholder="ex. 55"><div class="sm2">Fiches enfants (pédiatriques).</div>'
+ +'<label class="wzf">Chien ou chat (€)</label><input type="text" inputmode="decimal" data-t="chien" value="'+esc(v.chien)+'" placeholder="ex. 60"><div class="sm2">Fiches chiens et chats.</div>'
+ +'<label class="wzf">Chiot ou chaton (€)</label><input type="text" inputmode="decimal" data-t="chiot" value="'+esc(v.chiot)+'" placeholder="ex. 40"><div class="sm2">Pour un animal de moins de 3 mois : l’appli le reconnaît d’après l’âge de la fiche.</div>'
+ +'<div class="sm2" style="margin-top:8px">Pour les chevaux, le prix se note à chaque consultation.</div><p><button type="button" class="pri wzbig" data-tsave>💾 Enregistrer mes tarifs</button></p><div class="sm2" data-tmsg role="status"></div>';
+ box.querySelector("[data-tsave]").onclick=function(){const o={id:"main"};box.querySelectorAll("[data-t]").forEach(i=>{o[i.dataset.t]=i.dataset.t=="adFrom"?i.value:num(i.value)});TAR=o;window.__TAR=o;try{db.doc("tarifs/main").set(o)}catch(e){}const m=box.querySelector("[data-tmsg]");if(m)m.textContent="Tarifs enregistrés ✓";redraw()}}
+function tarPanel(){const o=document.createElement("div");o.id="tarpanel";o.className="prov";o.style.zIndex="97";o.innerHTML='<div class="prin"><h2>💶 Mes tarifs</h2><div id="tarbox" class="wz" style="position:static;padding:0;background:none;overflow:visible;inset:auto"></div><p><button type="button" id="tarx" class="wzbig" style="min-height:46px;width:100%">Fermer</button></p></div>';const old=$("#tarpanel");if(old)old.remove();document.body.appendChild(o);tarForm(o.querySelector("#tarbox"));o.querySelector("#tarx").onclick=()=>o.remove()}
+/* --- accès aux réglages --- */
+function openTools(){const t=$("#tools");if(t&&!t.classList.contains("open")){const g=$("#gear");if(g)g.click()}}
+function openCab(){const o=$("#prlist");if(o)o.remove();openTools();setTimeout(()=>{const d=$("#cabset details");if(d){d.open=true;d.scrollIntoView({block:"start"})}},60)}
+/* --- l'assistant --- */
+const STEPS=7;
+function chkItems(){let pr={};try{pr=prCur()||{}}catch(e){}let ib="";try{ib=(prAll()[0]||{}).iban||pr.iban||""}catch(e){}let nc=0;try{nc=CONT.length}catch(e){}
+ const a=OPT.act||{};return[["Mon identité de praticien",!!(pr.nom||pr.pre)],["Mon IBAN pour les factures",!!ib],["Mes tarifs",!!TAR],["Ma clé pour l’analyse IA (facultatif)",!!ls("aiKey")],["Mes fiches activées",[a.humain,a.chien,a.cheval].some(x=>x!==0)],["Mes contacts importés",nc>0],["Sauvegarde Google Drive",ls("gd_on")=="1"]]}
+function openWiz(start){const old=$("#wiz");if(old)old.remove();let n=Math.min(STEPS,Math.max(1,parseInt(start||ls("wizStep")||"1",10)||1));
+ const o=document.createElement("div");o.id="wiz";o.className="wz";document.body.appendChild(o);
+ const btn=(t,f,c)=>{const b=document.createElement("button");b.type="button";b.className="wzbig"+(c?" "+c:"");b.textContent=t;b.onclick=f;return b};
+ const clickId=id=>()=>{const b=document.getElementById(id);if(b)b.click()};
+ function draw(){ls("wizStep",String(n));o.innerHTML="";const w=document.createElement("div");w.className="wzin";o.appendChild(w);
+  w.innerHTML='<div class="sm2">Étape '+n+' sur '+STEPS+'</div><div class="wzbar"><i style="width:'+Math.round(n/STEPS*100)+'%"></i></div>';
+  const body=document.createElement("div");w.appendChild(body);const H=h=>{const d=document.createElement("div");d.innerHTML=h;while(d.firstChild)body.appendChild(d.firstChild)};
+  if(n==1){H('<h2>🧭 Bienvenue</h2><p>Cette appli range tes fiches (humains, enfants, chiens, chevaux), tes rendez-vous, tes factures et tes recettes.</p><p>On la règle ensemble en 7 petites étapes, environ 10 minutes. Tu peux t’arrêter quand tu veux : ce que tu as fait est gardé. Pour reprendre, va dans ⚙ Réglages puis « 🧭 Utiliser l’application pas à pas ».</p>')}
+  if(n==2){H('<h2>👤 Ton identité de praticien</h2><p>Ton nom, ton titre, ton adresse, tes téléphones, ton e-mail et ton site sont écrits sur tes <b>factures</b>, tes <b>comptes rendus</b> et tes <b>SMS</b>. Le numéro ADELI est facultatif. Ta <b>photo</b> (le bouton 📷 la prend avec l’appareil) et ta <b>signature</b> (à dessiner au doigt) apparaissent aussi sur tes factures.</p><p>Touche le bouton, remplis ce que tu peux, enregistre, puis reviens ici.</p>');body.appendChild(btn("👤 Ouvrir ma fiche praticien",clickId("prset"),"pri"))}
+  if(n==3){H('<h2>🏦 Ton IBAN et ton BIC</h2><p>L’IBAN et le BIC s’impriment sur tes <b>factures</b>, pour que tes patients puissent te payer par virement.</p><p>Ils restent seulement <b>sur cet appareil et dans ton Drive</b>. Ils ne sont jamais dans le code public de l’appli.</p>');body.appendChild(btn("🏦 Saisir mon IBAN et mon BIC",clickId("ibset"),"pri"))}
+  if(n==4){H('<h2>💶 Tes tarifs</h2>');const b=document.createElement("div");body.appendChild(b);tarForm(b)}
+  if(n==5){H('<h2>🔑 La clé pour l’analyse IA</h2><p>Cette clé permet à l’appli de <b>corriger et résumer ce que tu dictes</b> avec le micro, et de lire la photo d’un ancien dossier. C’est facultatif : sans clé, l’appli fonctionne, seule cette aide est en pause.</p><p>Chaque praticien crée sa propre clé et paie directement son usage, quelques centimes. Le guide t’explique pas à pas, et un bouton permet de la tester.</p><p class="sm2">Statut : <b>'+(ls("aiKey")?"clé enregistrée ✓":"non enregistrée")+'</b></p>');body.appendChild(btn("🔑 Ouvrir le guide de la clé",clickId("aiset"),"pri"))}
+  if(n==6){const a=OPT.act||{},l=OPT.lieu||{};H('<h2>🗂 Tes fiches</h2><p>Coche ce que tu soignes. Ce qui n’est pas coché est caché dans les menus, <b>sans rien effacer</b> : tu peux le remettre quand tu veux.</p><div class="wzck"><input type="checkbox" id="wa1" '+(a.humain!==0?"checked":"")+'><label for="wa1">Humains (adultes)</label></div><div class="wzck"><input type="checkbox" id="wa2" '+(a.ped!==0?"checked":"")+'><label for="wa2">Enfants</label></div><div class="wzck"><input type="checkbox" id="wa3" '+(a.chien!==0?"checked":"")+'><label for="wa3">Chiens et chats</label></div><div class="wzck"><input type="checkbox" id="wa4" '+(a.cheval!==0?"checked":"")+'><label for="wa4">Chevaux</label></div><h2 style="font-size:18px;margin-top:18px">📍 Où consultes-tu ?</h2><div class="wzck"><input type="checkbox" id="wl1" '+(l.cabinet!==0?"checked":"")+'><label for="wl1">Au cabinet</label></div><div class="wzck"><input type="checkbox" id="wl2" '+(l.domicile!==0?"checked":"")+'><label for="wl2">À domicile</label></div><div class="wzck"><input type="checkbox" id="wl3" '+(l.tournee!==0?"checked":"")+'><label for="wl3">En tournée (écuries)</label></div><p class="sm2">« Au cabinet » affiche ou cache le planning du cabinet.</p>');
+   const sv=()=>{OPT.act={humain:$("#wa1").checked?1:0,ped:$("#wa2").checked?1:0,chien:$("#wa3").checked?1:0,cheval:$("#wa4").checked?1:0};OPT.lieu={cabinet:$("#wl1").checked?1:0,domicile:$("#wl2").checked?1:0,tournee:$("#wl3").checked?1:0};saveOpts()};
+   ["wa1","wa2","wa3","wa4","wl1","wl2","wl3"].forEach(i=>$("#"+i).addEventListener("change",sv))}
+  if(n==7){H('<h2>✅ Les dernières choses</h2><p>Quatre réglages utiles, puis ton bilan.</p>');
+   body.appendChild(btn("🏥 Régler le planning du cabinet",()=>{o.remove();openCab()}));
+   body.appendChild(btn("📇 Importer mes contacts",()=>{o.remove();openTools();setTimeout(()=>{const t=$("#tools .tgC");if(t)t.scrollIntoView({block:"start"})},60)}));
+   body.appendChild(btn("☁ Sauvegarde Google Drive",()=>{const b=[...document.querySelectorAll("#st button")].find(x=>/☁/.test(x.textContent));if(b)b.click()}));
+   H('<label class="wzf">💬 Mon texte de rappel SMS / WhatsApp (écuries)</label><textarea id="wsms" rows="4"></textarea><div class="sm2">Les mots entre crochets, comme [écurie] ou [chevaux], sont remplacés tout seuls.</div>');
+   const ta=$("#wsms");try{ta.value=remTpl()}catch(e){ta.value=""}ta.addEventListener("change",()=>{ls("agRemTpl",ta.value.trim()||null)});
+   H('<div class="wzchk"><h2 style="font-size:18px;margin-top:20px">Ton bilan</h2>'+chkItems().map(x=>'<div>'+(x[1]?"✅":"⬜")+" "+esc(x[0])+'</div>').join("")+'</div>')}
+  const nav=document.createElement("div");nav.className="wzbtns";w.appendChild(nav);
+  const nb=(t,f,c)=>{const b=document.createElement("button");b.type="button";b.textContent=t;if(c)b.className=c;b.onclick=f;nav.appendChild(b)};
+  if(n>1)nb("← Précédent",()=>{n--;draw();o.scrollTop=0});
+  if(n<STEPS){nb("Passer",()=>{n++;draw();o.scrollTop=0});nb("Suivant →",()=>{n++;draw();o.scrollTop=0},"pri")}else nb("Terminer ✓",()=>{ls("wizDone","1");o.remove()},"pri");
+  nb("Fermer ✕",()=>o.remove())}
+ draw()}
+window.__openWiz=openWiz;
+/* --- boutons --- */
+function addBtn(){const t=$("#tools");if(!t||$("#wizbtn"))return;const b=document.createElement("button");b.type="button";b.id="wizbtn";b.className="pri";b.innerHTML="🧭 Utiliser l’application pas à pas<br><span style=\"font-weight:400;font-size:12.5px\">identité, IBAN, tarifs, clé IA, fiches, planning</span>";const p=$("#prset");(p||t.querySelector(".row")).insertAdjacentElement("afterend",b)}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("#wizbtn,[data-wiz],[data-tarifs],[data-cabplan]");if(!t)return;
+ if(t.id=="wizbtn"||t.hasAttribute("data-wiz")){const p=$("#prlist");if(p)p.remove();openWiz()}
+ else if(t.hasAttribute("data-tarifs"))tarPanel();else if(t.hasAttribute("data-cabplan"))openCab()});
+/* --- démarrage --- */
+function start(){addBtn();listen();applyAct();
+ const go=()=>setTimeout(()=>{try{if(!ls("wizAuto")&&window.__newProfile()&&!$("#gateov")&&!$("#prgate")){ls("wizAuto","1");openWiz(1)}}catch(e){}},1800);
+ try{(window.__appReady||Promise.resolve()).then(go)}catch(e){go()}}
+if(document.readyState=="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+</script>
 </body></html>
