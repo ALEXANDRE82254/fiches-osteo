@@ -1755,13 +1755,13 @@ let VETREF=[];
   if(f=="vref"){if(!q.trim()){const ci=inpOf(ck());const L=ci&&ci.value.trim()?refsOf(ci.value):[];show(inp,L,"Référents connus de cette clinique :");return}
    const seen=new Map();pairs().forEach(p=>{const k=nzs(p.r);if(!seen.has(k)||(!seen.get(k).c&&p.c))seen.set(k,{t:p.r,sub:p.c,c:p.c})});
    (CONT||[]).forEach(c=>{const n=cn(c);if(n&&!seen.has(nzs(n)))seen.set(nzs(n),{t:n,sub:"",c:""})});
-   show(inp,match([...seen.values()],q))}
-  else{show(inp,match(clinics().map(t=>({t,c:t})),q))}};
+   show(inp,match([...seen.values()].filter(x=>nzs(x.t)!=nzs(q)),q))}
+  else{show(inp,match(clinics().filter(t=>nzs(t)!=nzs(q)).map(t=>({t,c:t})),q))}};
  const sel='input[data-f="vref"]:not([data-c]),input[data-f="clinique"]:not([data-c]),input[data-f="vet"]:not([data-c])';
  document.addEventListener("input",e=>{const t=e.target;if(t.matches&&t.matches(sel)){t.removeAttribute("list");sugg(t)}});
  document.addEventListener("focusin",e=>{const t=e.target;if(t.matches&&t.matches(sel)){t.removeAttribute("list");if(t.dataset.f=="vref"&&!t.value.trim())sugg(t)}});
- document.addEventListener("focusout",e=>{const t=e.target;if(t.matches&&t.matches(sel))setTimeout(hide,250)});
- window.addEventListener("scroll",hide,true);
+ document.addEventListener("focusout",e=>{const t=e.target;if(t.matches&&t.matches(sel))setTimeout(()=>{if(tgt===t&&document.activeElement!==t)hide()},250)});
+ const place=()=>{if(!box||!tgt)return;if(!document.body.contains(tgt)){hide();return}const r=tgt.getBoundingClientRect();if(r.bottom<0||r.top>window.innerHeight){hide();return}box.style.left=Math.max(4,r.left)+"px";box.style.top=(r.bottom+2)+"px"};window.addEventListener("scroll",place,true);window.addEventListener("resize",place);
  const rec=()=>{const d=cur();if(!d)return;const r=(d.vref||"").trim(),c=(d[ck()]||"").trim();if(!r||!c||!db)return;
   if(VETREF.some(x=>nzs(x.r)==nzs(r)&&nzs(x.c)==nzs(c)))return;VETREF.push({r,c});try{db.doc("vetref/k0").set({l:VETREF})}catch(e){}};
  document.addEventListener("change",e=>{const t=e.target;if(!t.matches||!t.matches(sel))return;
