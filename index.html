@@ -2238,10 +2238,11 @@ let A=[],CFG=null,PEND={},GONE={};
 const VIEW={tab:lsGet("cabTab","h"),day:null,pr:lsGet("cabPr","all"),ed:null};
 const MON=[{a:"08:45",b:"11:00",d:30,s:45},{a:"14:00",b:"18:30",d:30,s:45}];
 const defCfg=()=>({id:"main",pr:[
- {id:"p1",nom:"Alex",col:"#2d7a5f",bg:"#c8a27a",mig2:1,days:{1:clone(MON),3:[{a:"13:00",b:"19:00",d:30,s:45}],5:clone(MON)}},
+ {id:"p1",nom:"Alex",col:"#2d7a5f",bg:"#c8a27a",mig2:1,days:{1:clone(MON),3:[{a:"13:00",b:"19:00",d:30,s:45}],5:[{a:"13:00",b:"19:00",d:30,s:45}]},mig3:1},
  {id:"p2",nom:"Bertrand",col:"#2f6fb0",bg:"#7aa6c8",days:{2:[{a:"13:00",b:"19:30",d:30,s:15}],4:[{a:"13:00",b:"19:30",d:30,s:15}]}}]});
 const cfg=()=>{if(!CFG)CFG=defCfg();let ch=false;CFG.pr.forEach(p=>{if(!p.days)p.days={};if(!p.bg)p.bg=p.id=="p1"&&p.nom=="Alex"?"#c8a27a":p.id=="p2"&&p.nom=="Bertrand"?"#7aa6c8":(p.col||"#9ab0a5");if(p.id=="p2"&&p.nom=="Bertrand")[2,4].forEach(w=>{const r=p.days[w];if(r&&r.length==1&&r[0].a=="13:00"&&r[0].b=="19:00"&&+r[0].d==30&&+r[0].s==15)r[0].b="19:30"});
- if(p.id=="p1"&&p.nom=="Alex"&&!p.mig2){p.mig2=1;ch=true;Object.keys(p.days).forEach(w=>(p.days[w]||[]).forEach(r=>{if(+r.d==45&&+r.s==45)r.d=30}))}});
+ if(p.id=="p1"&&p.nom=="Alex"&&!p.mig2){p.mig2=1;ch=true;Object.keys(p.days).forEach(w=>(p.days[w]||[]).forEach(r=>{if(+r.d==45&&+r.s==45)r.d=30}))}
+ if(p.id=="p1"&&p.nom=="Alex"&&!p.mig3){p.mig3=1;ch=true;const f=p.days[5];if(f&&f.length==2&&f[0].a=="08:45"&&f[0].b=="11:00"&&+f[0].d==30&&+f[0].s==45&&f[1].a=="14:00"&&f[1].b=="18:30"&&+f[1].d==30&&+f[1].s==45)p.days[5]=[{a:"13:00",b:"19:00",d:30,s:45}]}});
  if(ch)setTimeout(()=>{try{db.doc("cabcfg/main").set(CFG)}catch(e){}},0);return CFG};
 const prOf=id=>cfg().pr.find(p=>p.id==id);
 const mode=()=>lsGet("cabMode","")||"week";
