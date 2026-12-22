@@ -2891,6 +2891,34 @@ document.addEventListener("change",e=>{const el=e.target;if(el.dataset&&el.datas
 </script>
 </body></html>
 <script>
+/* ===== historique des séances et des factures, en haut de chaque fiche (humain, enfant, chien, cheval) ===== */
+(function(){
+ const HO={};
+ const D8=x=>x&&/^\d{4}-\d\d-\d\d/.test(x)?x.slice(8,10)+"/"+x.slice(5,7)+"/"+x.slice(0,4):"sans date",cut=s=>{s=String(s||"").replace(/\s+/g," ").trim();return s.length>80?s.slice(0,78)+"…":s};
+ const price=(k,d,c)=>{const v=c.tarif||(k=="human"||k=="ped"?hDef(k,c.date):k=="dog"&&c.pay?dogDef(d):"");const n=parseFloat(String(v||"").replace(",",".").replace(/[^\d.]/g,""));return isNaN(n)?"":String(n).replace(".",",")+" €"};
+ const paid=c=>c.pay===true||c.pay=="Payé",open=c=>/attente|impay/i.test(typeof c.pay=="string"?c.pay:"");
+ const line=(l,b)=>'<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--bd);padding:8px 0"><div style="flex:1;min-width:0;font-size:14px;line-height:1.35">'+l+'</div>'+b+'</div>';
+ const bs='style="font-size:13px;padding:6px 10px;flex:none"';
+ function build(){const old=document.getElementById("histo");if(old)old.remove();const k=kind(),d=obj(),m=document.getElementById("main");if(fin||!cur||!d||!m||!["human","ped","dog","horse"].includes(k))return;
+  const all=sorted(d).slice().reverse(),L=all.filter(c=>c.date&&c.date<=today()),card=m.querySelector(".card");if(!all.length||!card)return;
+  const y=today().slice(0,4),ny=L.filter(c=>c.date.slice(0,4)==y).length,t=new Date(today()),ya=new Date(t);ya.setFullYear(t.getFullYear()-1);const n12=L.filter(c=>new Date(c.date)>ya).length,Y={};L.forEach(c=>{const q=c.date.slice(0,4);Y[q]=(Y[q]||0)+1});
+  let gap="";if(L.length>1){const g=Math.round((new Date(L[0].date)-new Date(L[L.length-1].date))/864e5/(L.length-1));gap=g<14?"tous les "+Math.max(1,g)+" jours":g<60?"toutes les "+Math.round(g/7)+" semaines":"tous les "+Math.round(g/30.4)+" mois"}
+  const o=HO[d.id]||(HO[d.id]={}),b=document.createElement("div");b.id="histo";b.className="card np";
+  const sum=(t1,t2)=>'<summary style="cursor:pointer;font-size:15px;padding:4px 0"><b>'+t1+'</b> <span class="sm2" style="font-weight:400">'+t2+'</span></summary>';
+  b.innerHTML='<details data-hh="s"'+(o.s?" open":"")+'>'+sum("🗓 Historique des séances",all.length+" séance"+(all.length>1?"s":"")+(L[0]?" · dernière le "+D8(L[0].date):""))
+   +'<p style="font-size:14px;margin:6px 0">Cette année : <b>'+ny+'</b> · 12 derniers mois : <b>'+n12+'</b>'+(gap?' · en moyenne <b>'+gap+'</b>':"")+(Object.keys(Y).length>1?'<br><span class="sm2">Par année : '+Object.keys(Y).sort().reverse().map(q=>q+" : "+Y[q]).join(" · ")+'</span>':"")+'</p>'
+   +all.map(c=>line('<b>'+D8(c.date)+'</b>'+(c.date>today()?" (à venir)":"")+(cut(c.motif)?'<br><span class="sm2">'+eh(cut(c.motif))+'</span>':""),'<button type="button" data-hgo="'+esc(c.id)+'" '+bs+'>Ouvrir</button>')).join("")+'</details>'
+   +'<details data-hh="f"'+(o.f?" open":"")+' style="border-top:1px solid var(--bd);margin-top:6px;padding-top:4px">'+sum("🧾 Historique des factures",(()=>{const n=all.filter(open).length;return n?n+" en attente de paiement":""})())
+   +'<label class="sm2" style="display:block;margin:8px 0">Chercher une date <input type="date" data-hfd style="width:auto"></label>'
+   +all.map(c=>{const p=price(k,d,c);return'<div data-hfr="'+esc(c.date||"")+'">'+line('<b>'+D8(c.date)+'</b>'+(p?" · "+p:"")+'<br><span class="sm2">'+(paid(c)?"✔ payé"+(c.pmode?" ("+eh(String(c.pmode).toLowerCase())+")":""):open(c)?"en attente de paiement":"règlement non renseigné")+'</span>','<button type="button" class="pri" data-fact="'+esc(c.id)+'" '+bs+'>🧾 Facture</button>')+'</div>'}).join("")+'<p class="sm2" data-hfn hidden>Aucune séance à cette date.</p></details>';
+  card.insertAdjacentElement("afterend",b)}
+ document.addEventListener("toggle",e=>{const x=e.target;if(x&&x.matches&&x.matches("details[data-hh]")&&cur){(HO[cur]||(HO[cur]={}))[x.dataset.hh]=x.open}},true);
+ document.addEventListener("input",e=>{const i=e.target;if(!i.matches||!i.matches("[data-hfd]"))return;const d=i.closest("details");let n=0;d.querySelectorAll("[data-hfr]").forEach(r=>{const ok=!i.value||r.dataset.hfr==i.value;r.hidden=!ok;if(ok)n++});d.querySelector("[data-hfn]").hidden=n>0});
+ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-hgo]");if(!b)return;const a=document.getElementById(b.dataset.hgo);if(!a)return;let p=a;while(p&&p.id!="main"){if(p.tagName=="DETAILS")p.open=true;p=p.parentElement}a.querySelectorAll(":scope>details").forEach(x=>x.open=true);a.style.scrollMarginTop="64px";a.scrollIntoView({block:"start"});a.style.outline="3px solid var(--ac,#2f6f5e)";setTimeout(()=>{a.style.outline=""},1500)});
+ const rm=renderMain;renderMain=function(){const r=rm.apply(this,arguments);try{build()}catch(e){}return r};
+ /* une date, un règlement ou un tarif modifié : l'historique suit */
+ document.addEventListener("change",e=>{const t=e.target;if(t.matches&&t.matches('[data-c][data-f="date"],[data-c][data-f="tarif"],[data-c][data-f="pmode"],[data-c][data-f="motif"],[data-hpay],input[type=checkbox]')&&!t.closest("#histo"))setTimeout(()=>{try{build()}catch(x){}},80)})
+})();
 /* ===== Tarifs réglables, assistant « pas à pas », fiches à activer ===== */
 (function(){
 "use strict";
