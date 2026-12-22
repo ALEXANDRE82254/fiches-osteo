@@ -66,6 +66,7 @@ window.__driveLink=function(blob,name,info){if(!tok)return Promise.resolve(null)
 try{document.documentElement.classList.add("hasdrive")}catch(e){}
 window.__osteoChanged=schedule;
 function connect(interactive){if(interactive)needAuth=false;return token(interactive).then(function(){return sync()}).catch(function(e){set(interactive?"Drive : "+(e&&e.message||e):"Drive : touche « Reconnecter » pour synchroniser");if(btn){btn.style.display="";if(!interactive)btn.textContent="☁ Reconnecter Google Drive"}})}
+window.__driveConnect=function(){return connect(true).then(function(){if(tok&&btn)btn.textContent="☁ Synchroniser maintenant";return !!tok})};
 function ui(){var st=document.getElementById("st");if(!st)return;var w=document.createElement("div");w.style.cssText="display:flex;gap:6px;align-items:center;flex-wrap:wrap";btn=document.createElement("button");btn.textContent="☁ Connecter Google Drive";btn.style.fontSize="13px";lab=document.createElement("span");lab.style.cssText="font-size:12px";accEl=document.createElement("div");accEl.style.cssText="font-size:12px;flex-basis:100%;display:none";w.append(btn,lab,accEl);st.parentNode.insertBefore(w,st);showAcc();
  if(!CFG.clientId){btn.textContent="☁ Google Drive : à configurer";btn.onclick=function(){set("Il manque l’identifiant client Google (fichier config.js).")};return}
  btn.onclick=function(){connect(true).then(function(){if(tok)btn.textContent="☁ Synchroniser maintenant"})};
