@@ -1,6 +1,7 @@
-/* Anciens patients Kiné 4000 : import sur l'appareil (PATIENTS.TXT + TRAITEMENT.TXT), recherche, ouverture en fiche.
+/* Anciens patients et bilans Kiné 4000 : import sur l'appareil (PATIENTS.TXT + TRAITEMENT.TXT, et DSMDOC.FIC + DSMDOC.MMO pour les bilans), recherche, ouverture en fiche.
    Aucune donnée de patient dans ce fichier : il est public. Rangement : collection « kine », par paquets de 400.
-   Une ligne = [n°, nom, prénom, naissance, tél, tél 2, adresse, CP, ville, note, type (h/dog/client/ecurie), [[date, séances]…], homonyme] */
+   Une ligne = [n°, nom, prénom, naissance, tél, tél 2, adresse, CP, ville, note, type (h/dog/client/ecurie), [[date, séances, n° traitement]…], homonyme]
+   Bilans : collection « kineb », mêmes paquets, {n° patient : [{t:"a"|"e", d, h:[[titre, texte]…], c:[[date, motif, traitement, suite]…], p:{champs à préremplir}}…]} */
 (function(){
 "use strict";
 const N=400,MAX=40;let KA=[],IDX=null,on=false;
@@ -14,7 +15,7 @@ function typ(n,p){const w=(key(n)+" "+key(p)).split(" "),h=x=>w.includes(x);if(/
 function parseP(t){const out=[];let c=null,bad=0;t.split(/\r?\n/).forEach(l=>{const n=l.split(";").length-1;
   if(n>=9&&/^\d{1,6};[^;]+;[^;]*;(Monsieur|Madame|Enfant|Mademoiselle|)(;|$)/.test(l)){c=l.split(";");out.push(c)}
   else if(l.trim()){if(c&&c.length<13){const x=l.split(";");c[c.length-1]+="\n"+x[0];c.push(...x.slice(1))}else bad++}});return{out,bad}}
-function parseT(t){const out=[],re=/^\d{1,6};([^;\r\n]*);([^;\r\n]*);(\d{0,8});[^;\r\n]*;(\d*);\d*;[^;\r\n]*;/gm;let m;while((m=re.exec(t)))out.push({k:key(m[1])+"|"+key(m[2]),d:isoD(m[3]),n:+m[4]||0});return out}
+function parseT(t){const out=[],re=/^(\d{1,6});([^;\r\n]*);([^;\r\n]*);(\d{0,8});[^;\r\n]*;(\d*);\d*;[^;\r\n]*;/gm;let m;while((m=re.exec(t)))out.push({id:+m[1],k:key(m[2])+"|"+key(m[3]),d:isoD(m[4]),n:+m[5]||0});return out}
 function build(P,T){const by=new Map(),rows=[];let dup=0;
  P.forEach(p=>{const a=clean(p[4]),b=clean(p[5]),r=[p[0],clean(p[1]),clean(p[2]),isoD(p[8]),tel(p[10]),tel(p[11]),[a,b].filter(Boolean).join(", "),/^\d{5}$/.test(p[6].trim())?p[6].trim():"",clean(p[7]),[p[9],p[12]].map(clean).filter(Boolean).join(" · "),typ(p[1],p[2]),[],0];
   const k=key(r[1])+"|"+key(r[2]),L=by.get(k)||[],s=r[3]&&L.find(x=>x[3]==r[3]);
@@ -22,20 +23,64 @@ function build(P,T){const by=new Map(),rows=[];let dup=0;
    if(!s[7]&&!s[8]&&!s[6]){s[6]=r[6];s[7]=r[7];s[8]=r[8]}if(!s[5])s[5]=r[5];if(r[9]&&!s[9].includes(r[9]))s[9]=[s[9],r[9]].filter(Boolean).join(" · ");return}
   L.push(r);by.set(k,L);rows.push(r)});
  let tr=0;by.forEach(L=>{if(L.length>1)L.forEach(r=>r[12]=1)});
- T.forEach(t=>{const L=by.get(t.k);if(!L||L.length!=1||!t.d)return;L[0][11].push([t.d,t.n]);tr++});
+ T.forEach(t=>{const L=by.get(t.k);if(!L||L.length!=1||!t.d)return;L[0][11].push([t.d,t.n,t.id]);tr++});
  rows.forEach(r=>r[11].sort((a,b)=>a[0]<b[0]?-1:1));return{rows,dup,tr}}
+/* --- bilans : base « DSMDOC » de Kiné 4000 (lecture seule) --- */
+const DEC=new TextDecoder("windows-1252"),ENT={amp:"&",lt:"<",gt:">",quot:'"',apos:"'"};
+const unx=t=>t.replace(/&(?:#(\d+)|(\w+));/g,(m,n,w)=>n?(+n<32&&n!=10&&n!=13&&n!=9?" ":String.fromCharCode(n)):ENT[w]||m).replace(/\r\n?/g,"\n").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+function memo(M,V,o){const L=[];let n=0;while(o>0&&o+21<=M.length&&n++<60){const u=Math.min(V.getUint32(o+6,true),9000);L.push(M.subarray(o+21,o+21+u));const lo=V.getUint32(o+11,true),hi=V.getUint32(o+15,true);if(hi||!lo)break;o=lo}
+ let z=0;L.forEach(x=>z+=x.length);const B=new Uint8Array(z);z=0;L.forEach(x=>{B.set(x,z);z+=x.length});return DEC.decode(B.subarray(19))}
+function docs(fb,mb){const F=new Uint8Array(fb),M=new Uint8Array(mb),V=new DataView(mb),VF=new DataView(fb),R=161,out=[],dg=(p,n)=>{for(let i=0;i<n;i++){const c=F[p+i];if(c<48||c>57)return false}return true},ok=p=>F[p]===0&&dg(p+1,8)&&F[p+9]===0&&F[p+10]===50&&F[p+11]===48&&dg(p+12,6);
+ let p=0;for(p=2000;p<F.length-R;p++)if(ok(p)&&(p+R+18>F.length||ok(p+R)))break;
+ for(;p+101<=F.length;p+=R){if(!ok(p))continue;const o=VF.getUint32(p-47,true);if(o===0xffffffff)continue;const s=(a,b)=>DEC.decode(F.subarray(p+a,p+b)).replace(/\0/g,"");
+  const x=memo(M,V,o),e=x.indexOf("</VALEURS>"),h=/^([^\r\n\0]{3,80}\.rmf)\r?\n/.exec(x);if(!h||e<0)continue;const v={},re=/<(\w+)>([^<]+)<\//g,t=x.slice(0,e);let m;while((m=re.exec(t))){const w=unx(m[2]);if(w)v[m[1]]=w}
+  out.push({f:h[1],d:s(10,18),/* table et n° sont écrits au début de l'enregistrement, avant le texte */tab:s(-77,-70),id:+s(-70,-60).replace(/\D/g,"")||0,v})}return out}
+const jn=(a,s)=>a.filter(Boolean).join(s||" "),uq=a=>a.filter((x,i)=>x&&a.indexOf(x)==i);
+function form(g){const v=g.v,ped=/diatrique/.test(g.f),hum=/HUMAINE/.test(g.f),H=[],h=(t,...a)=>{const x=jn(uq(a)," · ");if(x&&x!="0")H.push([t,x])},on=n=>v["COCHE_"+n]=="1",S=n=>v["SAISIE_"+n],B=n=>v["COMBO_"+n],N=(a,...k)=>k.map(i=>v[a+i]),P={};
+ if(!ped&&!hum){Object.keys(v).forEach(k=>{if(v[k]!="0"&&v[k]!="-1"&&!/^ALIB/.test(k))H.push([k.replace(/_/g," ").toLowerCase(),v[k]])});return{t:"x",d:isoD(g.d),h:H,c:[],p:{}}}
+ h("Antécédents ostéo",v.C1_COCHE_1=="1"&&"Jamais",v.C1_ATD);h("Envoyé par",v.C1_ENVO);
+ if(ped){const lieu=jn([B(7),S(1)]),acc=jn(uq([S(9),S(12)])," · ");
+  h("Grossesse",B(5)&&"n° "+B(5),S(2));h("Travail de la maman",S(3),on(1)&&"en arrêt",S(4));h("Accouchement",isoD(S(5))?"le "+fr(isoD(S(5))):S(5),(B(6)||S(6))&&"terme J"+(B(6)||" ")+(S(6)||""),S(7));h("Lieu",lieu);h("Obstétricien",S(8));h("Déroulement",acc);h("Temps de travail",S(10)&&S(10)+" h",on(2)&&"déclenchement",S(11));h("Instrumental",B(1));
+  h("Poids et taille",S(13)&&S(13)+(/\d$/.test(S(13))?" kg":""),S(14)&&S(14)+(/\d$/.test(S(14))?" cm":""));h("Reprise de la maman",S(15));
+  h("Médecin",jn([B(3)&&B(3).toLowerCase(),S(27)]));h("Vaccins",S(28));h("Divers",S(29));
+  Object.assign(P,{gr_d:S(2),trm:S(3),acc_d:isoD(S(5)),lieu,obst:S(8),acc_n:jn(uq([acc,B(1),S(11)])," · "),ped_m:S(27),vacc:S(28),divers:S(29)})}
+ else{const gen=jn(uq(N("GENE",1,2,3,4,5,6,7,8,9))," · "),chr=jn(uq(N("CHR",1,2,3,4,5,6,7,8,9,10,11,12,13).map(x=>x&&x.replace(/^CESARIENNEFRACTURES$/,"CESARIENNE")))," · "),med=jn(uq([17,18,20,21,22].map(B).concat(S(23)).filter(x=>x!="D"&&x!="G"))," · "),dig=jn(uq([B(13),B(25),B(26),S(20)])," · "),gu=jn(uq([B(14),B(27),B(28),S(22)])," · "),mus=jn(uq([B(15),B(29),S(19)])," · "),orl=jn(uq([B(16),B(23),B(24),S(21)])," · "),sp=jn(uq([B(8),S(32),B(56),S(33),B(30),S(41),S(25)].filter(x=>x!="0"))," · ");
+  h("Médecin traitant",v.MED_TRAIT);h("Général",gen);h("Fractures",v.FRACTURES);h("Chirurgie",chr);h("Digestif",dig);h("Génito-urinaire",gu);h("Musculo-squelettique",mus);h("O.R.L.",orl);h("Médicaments",med);h("Travail",S(24));h("Sport",sp);
+  Object.assign(P,{mt:v.MED_TRAIT,pg1:gen?"Autre":"",pg1_n:gen,dg1_n:dig,gu1_n:gu,orl1_n:orl,md1_n:med,travail:S(24),sp1_n:sp,autre:jn([v.FRACTURES&&"Fractures : "+v.FRACTURES,chr&&"Chirurgie : "+chr,mus&&"Musculo-squelettique : "+mus],"\n")})}
+ const C=[];for(let n=1;n<=10;n++){const q=r=>Object.keys(v).filter(k=>r.test(k)).map(k=>v[k]),c="C"+n+"_",t="T"+n+"_",M=[];
+  if(ped&&n==1){const m=(i,l,j,x)=>{if(on(i)||S(j))M.push(jn([l+(x?" "+x:""),S(j)]," : "))};m(3,"Rotation cervicale privilégiée",16,B(2));m(4,"Hoquet",17,on(5)&&"(in utero)");if(on(5)&&!on(4)&&!S(17))M.push("Hoquet in utero");m(6,"Régurgitations",18);if(on(7))M.push("Colites");m(8,"Allaitement",19);m(9,"Constipation",20);m(10,"Otites",21,jn([on(11)&&"G",on(12)&&"D"]));m(13,"Rhinopharyngite",22);m(14,"Conjonctivite",23);m(15,"Hyperactif",24);m(16,"Problèmes de sommeil",25);if(S(26))M.push(S(26))}
+  if(v[c+"POURC"]||v[c+"TEXTEPOURC"])M.push("Douleur restante : "+jn([v[c+"POURC"]&&v[c+"POURC"]+" %",v[c+"TEXTEPOURC"]]));
+  for(let j=1;j<=3;j++){const a=c+j+"_",niv=j==1?q(new RegExp("^C"+n+"_\\d+$")):[],cot=j==1?q(new RegExp("^C"+n+"_COMBO(_\\d+)?$")):[];
+   const l=jn([v[a+"DOU"]||v[a+"DOU1"],v[a+"CER"],jn(niv),jn(cot),v[a+"ILIA"]&&"· irradiation "+jn([v[a+"ILIA"],v[a+"POST"]]),!v[a+"ILIA"]&&v[a+"POST"],(v[a+"DEPUIS_JOUR"]||v[a+"DEPUIS_MOIS"]||v[a+"DEPUIS_MOIS1"])&&"· depuis "+jn([v[a+"DEPUIS_JOUR"],(v[a+"DEPUIS_MOIS"]||v[a+"DEPUIS_MOIS1"]||"").toLowerCase()])]);if(l)M.push(l.replace(/^· /,""));
+   if(v[a+"TEXTE"])M.push(v[a+"TEXTE"]);["TEXTEA","TEXTEB"].forEach(x=>v[a+x]&&M.push(v[a+x]));const g2=jn([v[a+"COMB_AGG"],v[a+"TEXTEC"]]," · ");if(g2)M.push("Aggravants : "+g2)}
+  const dj=jn([(v[t+"OSTE_COM"]||v[t+"OSTE1_COM"])&&"Dejarnette "+jn([v[t+"OSTE_COM"]&&"K"+v[t+"OSTE_COM"],v[t+"OSTE1_COM"]]),jn(q(new RegExp("^T"+n+"_COMBO_\\d+$"))),v[t+"OSTE_TEXTE"]]," · "),tr=jn([dj,v[t+"TRAIT"],v[t+"TRAIT1"]],"\n"),su=jn([(v[t+"REVOIR"]||v[t+"REVOIR_2COMB"]||v[t+"REVOIR_TEXTE"])&&"À revoir : "+jn([v[t+"REVOIR"],(v[t+"REVOIR_2COMB"]||"").toLowerCase(),v[t+"REVOIR_TEXTE"]]),v[t+"FAIRE"]&&"Prochaine séance : "+v[t+"FAIRE"]],"\n");
+  const da=isoD(v[c+"DATE"]);if(da||M.length||tr||su)C.push([da,M.join("\n"),tr,su])}
+ Object.keys(P).forEach(k=>P[k]||delete P[k]);return{t:ped?"e":"a",d:isoD(g.d),h:H,c:C,p:P}}
+async function impB(fb,mb,rows,say){say("Lecture des bilans…");await new Promise(r=>setTimeout(r,30));const G=docs(fb,mb),byT=new Map(),byP=new Map();rows.forEach((r,i)=>{byP.set(+r[0],i);r[11].forEach(t=>t[2]&&byT.set(t[2],i))});
+ const n=Math.ceil(rows.length/N),out=Array.from({length:n},()=>({}));let ok=0,no=0,sc=0;
+ G.forEach(g=>{const i=g.tab=="OKINE"?byT.get(g.id):g.tab=="PATIENT"?byP.get(g.id):null;if(i==null){no++;return}const x=form(g);sc+=x.c.length;const o=out[Math.floor(i/N)],k=rows[i][0];(o[k]=o[k]||[]).push(x);ok++});
+ out.forEach(o=>Object.keys(o).forEach(k=>o[k].sort((a,b)=>((a.c[0]||[])[0]||a.d)<((b.c[0]||[])[0]||b.d)?1:-1)));
+ for(let i=0;i<n;i++){await db.doc("kineb/b"+i).set({b:out[i],n:i});say("Bilans… "+Math.round(100*(i+1)/n)+" %")}
+ (await db.collection("kineb").get()).docs.forEach(x=>{if(!(+x.id.slice(1)<n))db.doc("kineb/"+x.id).delete()});BC={};return{lus:G.length,ok,no,sc}}
+let BC={};async function bilans(id){const i=KA.findIndex(r=>r[0]===id);if(i<0)return[];const c=Math.floor(i/N);if(!BC[c]){try{const s=await db.doc("kineb/b"+c).get();BC[c]=s.exists?s.data().b||{}:{}}catch(e){return[]}}return BC[c][id]||[]}
+/* cases vides de la fiche complétées une seule fois, avec le bilan le plus récent ; rien n'est remplacé */
+function prefill(k,d,L){if(d.k4a||!L.length)return false;const w=k=="ped"?"e":k=="human"?"a":"";if(!w)return false;const M=L.filter(x=>x.t==w);if(!M.length)return false;d.k4a=1;const pg=[1,2,3,4,5,6].some(i=>d["pg"+i]||d["pg"+i+"_n"]);
+ M.forEach(x=>Object.keys(x.p).forEach(f=>{if(/^pg/.test(f)&&pg)return;if(!d[f])d[f]=x.p[f]}));const ds=[].concat(...L.map(x=>x.c.map(c=>c[0]))).filter(Boolean).sort();if(ds[0]&&(!d.d0||ds[0]<d.d0))d.d0=ds[0];return true}
 async function imp(files){const S=document.getElementById("k4st"),say=t=>{if(S)S.textContent=t;st(t)};
- try{let P=null,T=null,bad=0;for(const f of files){const t=new TextDecoder("windows-1252").decode(await f.arrayBuffer());
+ try{let P=null,T=null,bad=0,fb=null,mb=null;for(const f of files){if(/\.fic$/i.test(f.name)){if(/^dsmdoc/i.test(f.name))fb=await f.arrayBuffer();continue}if(/\.mmo$/i.test(f.name)){if(/^dsmdoc/i.test(f.name))mb=await f.arrayBuffer();continue}const t=new TextDecoder("windows-1252").decode(await f.arrayBuffer());
    if(/^\d{1,6};[^;\r\n]+;[^;\r\n]*;(Monsieur|Madame|Enfant|Mademoiselle);/m.test(t)){const r=parseP(t);P=r.out;bad=r.bad}
    else if(/^\d{1,6};[^;\r\n]*;[^;\r\n]*;\d{8};\d*;\d*;\d*;/m.test(t))T=parseT(t)}
+  if(!P&&fb&&mb&&db&&KA.length&&KA.some(r=>r[11].some(t=>t[2]))){const b=await impB(fb,mb,KA,say);window.__k4rep={bilans:b};say("✓ "+b.ok+" bilans importés ("+b.sc+" consultations).");return}
+  if(!P&&(fb||mb)){say(fb&&mb?"Importe d’abord les patients (PATIENTS.TXT et TRAITEMENT.TXT), puis les bilans.":"Il faut les deux fichiers ensemble : DSMDOC.FIC et DSMDOC.MMO.");return}
   if(!P||!P.length){say("Il me faut le fichier PATIENTS.TXT.");return}
   if(!db){say("Appli pas encore prête : réessaie dans quelques secondes.");return}
   if(!T){say("Il me faut aussi TRAITEMENT.TXT : choisis les deux fichiers ensemble.");return}
   const r=build(P,T),n=Math.ceil(r.rows.length/N),old=await db.collection("kine").get();
   for(let i=0;i<n;i++){await db.doc("kine/k"+i).set({l:r.rows.slice(i*N,(i+1)*N),n:i});say("Import… "+Math.round(100*(i+1)/n)+" %")}
   for(const x of old.docs)if(!(+x.id.slice(1)<n))await db.doc("kine/"+x.id).delete();
-  window.__k4rep={lus:P.length,ranges:r.rows.length,doublons:r.dup,traitements:T.length,rattaches:r.tr,illisibles:bad};
-  say("✓ "+r.rows.length+" anciens patients importés ("+r.dup+" doublons regroupés, "+r.tr+" traitements rattachés). Cherche un nom pour les retrouver.")
+  let b=null;if(fb&&mb)b=await impB(fb,mb,r.rows,say);
+  window.__k4rep={bilans:b,lus:P.length,ranges:r.rows.length,doublons:r.dup,traitements:T.length,rattaches:r.tr,illisibles:bad};
+  say("✓ "+r.rows.length+" anciens patients importés ("+r.dup+" doublons regroupés, "+r.tr+" traitements rattachés)"+(b?" et "+b.ok+" bilans, soit "+b.sc+" consultations":". Étape 2 : touche encore le bouton et choisis DSMDOC.FIC et DSMDOC.MMO dans C:\\X4\\DONNEE pour les bilans")+". Cherche un nom pour les retrouver.")
  }catch(e){say("Échec de l’import : "+(e&&e.message||e))}}
 /* --- recherche --- */
 function idx(){if(!IDX)IDX=KA.map(r=>key([r[1],r[2],r[8]].join(" "))+" "+digs(r[4])+" "+digs(r[5]));return IDX}
@@ -62,19 +107,33 @@ function openK(r){const l=linked(r);if(l){go(l[0],l[1].id);return}
  if(k!="client"&&k!="ecurie"&&r[11].length&&(neu||!d.d0))d.d0=r[11][0][0];
  d.k4=r[0];d.k4h={t:r[11],n:r[9],t2:r[4]&&r[5]&&digs(r[4])!=digs(r[5])?r[5]:"",hom:r[12]||0};
  if(neu)D[k].push(d);touch(k,d);go(k,d.id);st("Fiche ouverte depuis Kiné 4000 ✓")}
-/* --- rappel de l'ancien dossier dans la fiche --- */
-function card(){const m=document.getElementById("main");if(!m||fin)return;const o=m.querySelector("#k4card");if(o)o.remove();const d=typeof obj=="function"&&obj();if(!d||!d.k4h||!m.children.length)return;const H=d.k4h,T=H.t||[],n=T.reduce((a,x)=>a+(x[1]||0),0);
- const c=document.createElement("details");c.id="k4card";c.className="card np";
- c.innerHTML='<summary style="cursor:pointer;font-weight:700">📁 Ancien dossier Kiné 4000'+(T.length?" : "+n+" séance"+(n>1?"s":"")+", de "+T[0][0].slice(0,4)+" à "+T[T.length-1][0].slice(0,4):"")+'</summary>'
+/* --- ancien dossier et bilans dans la fiche --- */
+function card(){const m=document.getElementById("main");if(!m||fin)return;const o=m.querySelector("#k4card");if(o)o.remove();const d=obj(),k=kind();if(!d||!d.k4h||!m.children.length)return;const H=d.k4h,T=H.t||[],n=T.reduce((a,x)=>a+(x[1]||0),0);
+ const c=document.createElement("details");c.id="k4card";c.className="card np";c.open=card.o!==false;c.addEventListener("toggle",()=>{card.o=c.open});
+ const at=[...m.querySelectorAll("h3")].find(x=>/^consultations/i.test(x.textContent.trim()));at&&at.parentNode==m?m.insertBefore(c,at):m.append(c);
+ const draw=L=>{const nb=L.reduce((a,x)=>a+x.c.length,0);c.innerHTML='<summary>📁 Kiné 4000'+(nb?" : "+nb+" consultation"+(nb>1?"s":"")+" dans "+L.length+" bilan"+(L.length>1?"s":""):T.length?" : "+n+" séance"+(n>1?"s":""):"")+'</summary>'
   +(H.t2?'<p>Autre téléphone : '+esc(H.t2)+'</p>':"")+(H.n?'<p>Note : '+esc(H.n)+'</p>':"")
-  +(T.length?'<ul style="margin:6px 0;padding-left:20px">'+T.slice().reverse().map(x=>'<li>Traitement commencé le '+fr(x[0])+(x[1]?' : '+x[1]+' séance'+(x[1]>1?'s':''):'')+'</li>').join("")+'</ul>':'<p class="sub">'+(H.hom?"Plusieurs patients portent ce nom : les séances n’ont pas été rattachées, à vérifier dans Kiné 4000.":"Aucun traitement daté.")+'</p>');
- m.append(c)}
-const RL=window.renderList0;window.renderList0=function(){RL();try{search()}catch(e){}};
-const RM=window.renderMain;window.renderMain=function(){RM();try{card()}catch(e){}};
+  +L.map((x,i)=>{const cs=x.c.slice().sort((a,b)=>a[0]<b[0]?1:-1),ds=cs.map(y=>y[0]).filter(Boolean);return'<details class="k4b"'+(i==0?" open":"")+'><summary>'+(x.t=="e"?"👶 Bilan enfant":x.t=="a"?"🧑 Bilan adulte":"📄 Bilan")+(ds.length?" · "+fr(ds[ds.length-1])+(ds.length>1?" → "+fr(ds[0]):""):x.d?" · "+fr(x.d):"")+'</summary>'
+   +(x.h.length?'<dl class="k4h">'+x.h.map(y=>'<div class="'+(/^(Médicaments|Aggr)/.test(y[0])?"kmed":/^Sport/.test(y[0])?"kspo":/^(Général|Médecin)/.test(y[0])?"kgn":/^(Antécédents ostéo|Envoyé)/.test(y[0])?"kvi":"")+'"><dt>'+esc(y[0])+'</dt><dd>'+esc(y[1])+'</dd></div>').join("")+'</dl>':"")
+   +cs.map(y=>'<div class="k4c"><b class="k4d">'+(fr(y[0])||"Sans date")+'</b>'+(y[1]?'<div class="k4m">'+esc(y[1])+'</div>':"")+(y[2]?'<div class="k4t"><b>Traitement</b>\n'+esc(y[2])+'</div>':"")+(y[3]?'<div class="k4s">'+esc(y[3])+'</div>':"")+'</div>').join("")+'</details>'}).join("")
+  +(T.length?'<details class="k4b"'+(L.length?"":" open")+'><summary>🗓 Traitements ('+n+' séance'+(n>1?"s":"")+')</summary><ul style="margin:6px 0;padding-left:20px">'+T.slice().reverse().map(x=>'<li>Traitement commencé le '+fr(x[0])+(x[1]?' : '+x[1]+' séance'+(x[1]>1?'s':''):'')+'</li>').join("")+'</ul></details>':'<p class="sub">'+(H.hom?"Plusieurs patients portent ce nom : séances et bilans à vérifier dans Kiné 4000.":"Aucun traitement daté.")+'</p>')};
+ draw([]);bilans(d.k4).then(L=>{if(obj()!==d||!c.isConnected)return;if(prefill(k,d,L)){touch(k,d);renderMain();return}draw(L);try{tabs()}catch(e){}}).catch(()=>{})}
+/* --- onglets façon Kiné 4000 : raccourcis vers les parties de la fiche --- */
+const SHORT=[[/coordonn|^fiche|^cheval\b|^client|^[ée]curie/i,"👤 Fiche"],[/kin[ée] 4000/i,"📁 Kiné 4000"],[/ant[ée]c[ée]dent|habitus|anamn/i,"🩺 Antécédents"],[/^consultation|^suivi et soins/i,"🗓 Séances"],[/v[ée]t[ée]rinaire/i,"🏥 Véto"],[/chevaux|chiens/i,"🐾 Animaux"]];
+function tabs(){const m=document.getElementById("main");if(!m)return;const o=m.querySelector("#k4tabs");if(o)o.remove();if(fin||!obj()||!m.children.length)return;const seen=new Set(),L=[];
+ [...m.children].forEach(x=>{const h=x.matches("h3")?x:x.matches(".card,details,article")?x.querySelector("summary,h3"):null;if(!h||x.id=="olddocs"||x.id=="histo"||x.matches("article"))return;const t=h.textContent.trim(),s=SHORT.find(y=>y[0].test(t));if(!s||seen.has(s[1]))return;seen.add(s[1]);L.push([s[1],x])});
+ if(L.length<2)return;const b=document.createElement("div");b.id="k4tabs";b.className="np";b.setAttribute("role","navigation");b.setAttribute("aria-label","Parties de la fiche");
+ L.forEach(([t,x])=>{const q=document.createElement("button");q.type="button";q.textContent=t;q.onclick=()=>{const dt=x.matches("details")?x:x.querySelector(":scope>details");if(dt)dt.open=true;b.querySelectorAll("button").forEach(z=>z.classList.toggle("on",z==q));x.style.scrollMarginTop=(b.offsetHeight+8)+"px";x.scrollIntoView({behavior:"smooth",block:"start"})};b.append(q)});
+ L[0][1].before(b)}
+/* --- liste façon Kiné 4000 : nombre de séances et dernière séance à droite --- */
+function deco(){const L=document.getElementById("list");if(!L)return;let i=0;const k0=kind();L.classList.toggle("k4l",!!k0);if(!k0)return;
+ L.querySelectorAll(".it").forEach(b=>{b.classList.toggle("alt",i++%2==1);if(b.querySelector(".k4r"))return;let n=0,dt="";if(b.dataset.did&&D[b.dataset.kk]){const d=D[b.dataset.kk].find(x=>x.id==b.dataset.did);if(!d)return;const cs=(d.consults||[]).map(c=>c.date).filter(x=>x&&x<=today()).sort();n=cs.length;dt=cs[n-1]||""}if(!n)return;const s=document.createElement("span");s.className="k4r";s.innerHTML='<b>'+n+'</b> séance'+(n>1?'s':'')+'<br>'+fr(dt);b.prepend(s)})}
+const RL=window.renderList0;window.renderList0=function(){RL();try{search()}catch(e){}try{deco()}catch(e){}};
+const RM=window.renderMain;window.renderMain=function(){RM();try{card()}catch(e){}try{tabs()}catch(e){}};
 /* --- bouton dans Réglages --- */
-function ui(){const g=document.querySelector("#tools .tgD .tgb2");if(!g||document.getElementById("k4f"))return;const l=document.createElement("label");l.className="btn";l.style.cssText="text-align:center;font-size:13px;grid-column:1/-1";l.innerHTML='📁 Importer mes patients Kiné 4000 (PATIENTS.TXT + TRAITEMENT.TXT)<input type="file" id="k4f" accept=".txt,.TXT,text/plain" multiple hidden>';const s=document.createElement("div");s.id="k4st";s.className="sm2";s.style.gridColumn="1/-1";s.setAttribute("role","status");g.append(l,s);
+function ui(){const g=document.querySelector("#tools .tgD .tgb2");if(!g||document.getElementById("k4f"))return;const l=document.createElement("label");l.className="btn";l.style.cssText="text-align:center;font-size:13px;grid-column:1/-1";l.innerHTML='📁 Importer Kiné 4000 (1 : patients, 2 : bilans)<input type="file" id="k4f" accept=".txt,.TXT,.fic,.FIC,.mmo,.MMO,text/plain" multiple hidden>';const s=document.createElement("div");s.id="k4st";s.className="sm2";s.style.gridColumn="1/-1";s.setAttribute("role","status");g.append(l,s);
  l.querySelector("input").onchange=e=>{const f=[...e.target.files];e.target.value="";if(f.length)imp(f)}}
-try{BKC.includes("kine")||BKC.push("kine")}catch(e){}
+try{["kine","kineb"].forEach(x=>BKC.includes(x)||BKC.push(x))}catch(e){}
 function start(){if(on)return;if(!db){setTimeout(start,400);return}on=true;db.collection("kine").onSnapshot(s=>{KA=[].concat(...s.docs.map(x=>x.data()).filter(Boolean).sort((a,b)=>a.n-b.n).map(x=>x.l||[]));IDX=null;const e=document.getElementById("k4st");if(e&&KA.length&&!/Import…|✓|Échec/.test(e.textContent))e.textContent=KA.length+" anciens patients Kiné 4000 disponibles";clearTimeout(start.t);start.t=setTimeout(()=>{try{renderList()}catch(x){}},300)},()=>{})}
 ui();start();
 })();

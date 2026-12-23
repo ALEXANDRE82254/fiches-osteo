@@ -93,6 +93,25 @@ body.no-chien #top [data-top="chien"],body.no-cheval #top [data-top="cheval"],bo
 #main .kcons [data-f=irr]{background-color:rgba(63,154,75,.2)}#main .kcons [data-f=dep]{background-color:rgba(215,225,60,.32)}#main .kcons [data-f=aggr]{background-color:rgba(226,90,110,.2);border-color:#d5707f}
 #main .kcons{--tr:#c62832;--tr2:rgba(198,40,50,.06)}#main .kcons .ktt{color:var(--k-red)!important;font-size:16px}
 #main .kcons .kbx>.hrow>b.sm2,#main .kcons .kbx>.grid label>span{color:var(--k-nav);font-weight:700}
+/* fiche enfant */
+#main .kdiv{background:rgba(70,180,190,.17);border-radius:8px;padding:2px 8px 6px;margin-top:8px}#main .khab.kped .hh,#main .khab.kped .hrow>b.sm2{color:var(--k-nav);font-weight:700}
+#main .kpc .hrow:has(>.kvl){background:rgba(170,90,210,.17);border-radius:8px;padding:6px 8px}#main .kpc .kvl{color:var(--k-vio);font-weight:700}
+#main .kmot{background:rgba(226,90,110,.17);border-radius:10px;padding:8px 10px;margin:8px 0}#main .kmot>summary{color:var(--k-nav)}
+#main .kpc .kbx{background:rgba(215,225,60,.17)!important}
+/* liste, onglets et bilans façon Kiné 4000 (toutes les fiches, ordinateur et téléphone) */
+:root{--k-l1:#fdfbf1;--k-l2:#d9e6f7;--k-sel:#f7c566;--k-bar:#2f5ea8;--k-lbd:#b9cbe4;--k-ltx:#1b2733;--k-lmu:#4b5d70}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--k-l1:#232a30;--k-l2:#2b3a4e;--k-sel:#8a5d12;--k-bar:#27497f;--k-lbd:#3b4c63;--k-ltx:#eef3f8;--k-lmu:#b4c3d4}}
+:root[data-theme="dark"]{--k-l1:#232a30;--k-l2:#2b3a4e;--k-sel:#8a5d12;--k-bar:#27497f;--k-lbd:#3b4c63;--k-ltx:#eef3f8;--k-lmu:#b4c3d4}
+#list.k4l{gap:0;border:1px solid var(--k-lbd);border-radius:8px}#list.k4l:empty{border:0}
+#list.k4l .it{background:var(--k-l1);color:var(--k-ltx);border:0;border-bottom:1px solid var(--k-lbd);border-radius:0;margin:0;overflow-wrap:anywhere}#list.k4l .it.alt{background:var(--k-l2)}
+#list.k4l .it small{color:var(--k-lmu)}#list.k4l .it:hover{filter:brightness(.96)}#list.k4l .it.on{background:var(--k-sel)!important;font-weight:700}#list.k4l .it.on small,#list.k4l .it.on .k4r{color:var(--k-ltx);font-weight:400}
+.k4r{float:right;text-align:right;font-size:11.5px;line-height:1.3;color:var(--k-lmu);margin-left:8px;font-weight:400}
+#k4tabs{position:sticky;top:0;z-index:20;display:flex;gap:3px;overflow-x:auto;background:var(--k-bar);border-radius:8px;padding:5px 5px 0;margin:0 0 12px;scrollbar-width:none}#k4tabs::-webkit-scrollbar{display:none}
+#k4tabs button{flex:1 0 auto;white-space:nowrap;border:0;border-radius:7px 7px 0 0;background:rgba(255,255,255,.16);color:#fff;font-size:14px;padding:9px 12px;min-height:40px}#k4tabs button.on{background:var(--bg)!important;color:var(--tx);font-weight:700}
+#k4card>summary{color:var(--k-nav);font-weight:700;font-size:15px}.k4b{border:1px solid var(--k-lbd);border-radius:8px;margin:8px 0;overflow:hidden}.k4b>summary{background:var(--k-l2);color:var(--k-ltx);font-weight:700;padding:9px 10px;margin:0!important}.k4b>ul{padding-right:10px}
+.k4h{margin:0;padding:4px 10px;background:rgba(240,170,110,.15)}.k4h>div{display:flex;gap:4px 10px;padding:4px 6px;border-radius:6px;margin:2px 0}.k4h dt{flex:0 0 150px;font-weight:700;color:var(--k-nav);font-size:13.5px}.k4h dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}.k4h .kgn dt{color:var(--k-red)}.k4h .kvi dt,.k4h .kspo dt{color:var(--k-vio)}.k4h .kmed dt{color:var(--k-red)}
+.k4c{padding:8px 10px;border-top:1px solid var(--k-lbd)}.k4d{color:var(--k-nav)}.k4m,.k4t,.k4s{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:5px;padding:4px 9px;border-left:4px solid #3f9a4b}.k4t{border-left-color:#c62832}.k4t b{color:var(--k-red)}.k4s{border-left-color:var(--k-bar)}
+@media(max-width:760px){.k4h>div{display:block}#k4tabs button{padding:9px 10px;font-size:13.5px}}
 </style>
 </head><body>
 <div class="app">
@@ -1384,7 +1403,7 @@ HDEPP=["Depuis la naissance","1 jour","3 jours","5 jours","1 semaine","2 semaine
 HPFICHE=[["nom","Nom de famille de l’enfant"],["pre","Prénom de l’enfant"],["naiss","Date de naissance","d"],["par","Nom des parents (tape pour chercher dans mes contacts)"],["tel","Téléphone"],["email","E-mail"],["adr","Adresse (rue)","a",0,4,2],["cp","Code postal et ville","z",0,6],["ss","N° de sécurité sociale (assuré)"],["rat","Rattachement au contrat (si différent)"],["d0","1re consultation","d"]];
 const hck=(k,l,c)=>'<label class="inl" style="gap:4px"><input type="checkbox" data-f="'+k+'"'+(c?' data-c="'+c+'"':"")+'>'+l+'</label>';
 const htl=(k,ph,list,c)=>'<input type="text" list="'+list+'" data-f="'+k+'"'+(c?' data-c="'+c+'"':"")+' placeholder="'+ph+'" style="flex:1 1 200px">';
-function pedAnt(d){return'<div class="card"><details data-fd="'+d.id+'_h"'+(FOPEN[d.id+"_h"]===false?"":" open")+'><summary style="cursor:pointer;font-weight:700;font-size:15px">ANTÉCÉDENTS (GROSSESSE ET ACCOUCHEMENT)</summary>'
+function pedAnt(d){return'<div class="card khab kped"><details data-fd="'+d.id+'_h"'+(FOPEN[d.id+"_h"]===false?"":" open")+'><summary style="cursor:pointer;font-weight:700;font-size:15px">ANTÉCÉDENTS (GROSSESSE ET ACCOUCHEMENT)</summary>'
  +'<div class="inl hrow"><b class="hh" style="margin:0">Grossesse</b>'+hsf("gr","—",HGR)+'</div><div class="grid">'+fld(["gr_d","Déroulement de la grossesse","a",0,6,3])+'</div>'
  +'<div class="inl hrow"><b class="sm2">Travail de la maman :</b>'+htf("trm","Profession")+hck("arret","En arrêt")+'</div>'
  +'<div class="inl hrow"><b class="sm2">Date de l’accouchement :</b><input type="date" data-f="acc_d"><b class="sm2">Terme :</b>'+hsf("terme","—",HTERME)+hsf("terme_j","Jours / terme",HTJ)+'</div>'
@@ -1393,8 +1412,8 @@ function pedAnt(d){return'<div class="card"><details data-fd="'+d.id+'_h"'+(FOPE
  +'<div class="inl hrow"><b class="sm2">Temps de travail :</b>'+hsf("tps","—",HTPS)+hck("decl","Déclenchement")+htf("decl_n","Précisions du déclenchement")+'</div>'
  +'<div class="inl hrow"><b class="sm2">Type d’accouchement :</b>'+hck("avb","Voie basse (AVB)")+'<b class="sm2">Instrumental :</b>'+hsf("instr","—",["Ventouse","Spatules","Forceps","Césarienne"])+'</div>'
  +'<div class="inl hrow"><b class="sm2">Poids :</b>'+hsf("poids","—",HPOIDS)+'<b class="sm2">Taille :</b>'+hsf("taille","—",HTAILLE)+'<b class="sm2">Reprise de la maman :</b><input type="date" data-f="rep_m"></div>'
- +'<b class="hh">Médecin pédiatre</b><div class="inl hrow">'+htf("ped_m","Pédiatre : tape le début du nom")+'</div>'
- +'<div class="grid">'+fld(["vacc","Vaccins","a",0,6,2])+fld(["divers","Divers","a",0,6,3])+'</div></details></div>'}
+ +'<div class="kdiv"><b class="hh">Médecin pédiatre</b><div class="inl hrow">'+htf("ped_m","Pédiatre : tape le début du nom")+'</div>'
+ +'<div class="grid">'+fld(["vacc","Vaccins","a",0,6,2])+fld(["divers","Divers","a",0,6,3])+'</div></div></details></div>'}
 const LOGES=["Feu","Bois","Eau","Métal","Terre","Feu ministre"],POULS=["Haut","Bas","Important","Faible","Filant","Tendu","Glissant","Rugueux","Rapide","Lent","Irrégulier"];
 function acuMig(id){try{const o=obj(),c=o&&(o.consults||[]).find(x=>x.id==id);if(c&&(c.ac1||c.ac2||c.ac3)){c.ac_t=[c.ac_t,c.ac1,c.ac2,c.ac3].filter(Boolean).join(", ");c.ac1=c.ac2=c.ac3=""}}catch(e){}return""}
 const LG_Z=["Pointe","Milieu","Racine","Bord gauche","Bord droit"],LG_C=["Pâle","Rose","Rouge","Rouge foncé","Violacée","Bleutée"],LG_E=["Fin","Blanc","Jaune","Gras","Épais","Absent","Décollé"],LG_F=["Normale","Gonflée","Fine","Dentelée","Fissurée","Déviée","Tremblante","Raide"],LG_P=["Chaleur","Froid","Humidité","Vide de Qi","Vide de Sang","Stase de Sang","Stase de Qi","Vide de Yin","Feu"];
@@ -1446,9 +1465,9 @@ function acuBlock(id){acuMig(id);return mtcPanel("ac",id,"🪡 Bilan acupuncture
 function nextRow(id){return'<div class="inl hrow nxr"><b class="sm2">À faire</b>'+htf("next","À faire prochaine séance (3 mots)",id)+'<b class="sm2">Revoir</b>'+hsf("revoir","—",["1 semaine","2 semaines","3 semaines","4 semaines","1 mois","2 mois","3 mois","6 mois"],id)+'</div>'}
 function jarRow(c,id){return'<div class="inl hrow"><b class="sm2">Dejarnette</b>'+hsf("dj_k","—",["1","2","3"],id)+hsf("dj_c","Côté…",["Gauche","Droite"],id)+hsf("dj_r","Réduction…",["1 cm","1,5 cm","2 cm"],id)+djBlock(c,id)+htf("dj_n","Précisions (ex. vrille bassin antérieur G)",id)+'</div><div class="sm2" data-djs style="margin:0 0 6px"></div>'}
 function pCons(d,c,i){if(c.pay===true)c.pay="Payé";const id=c.id,L=(...a)=>'<div class="inl hrow">'+a.join("")+'</div>';
- return'<article class="card" id="'+id+'"><header class="chd" style="display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap"><b style="white-space:nowrap">Consultation '+(i+1)+'</b><input type="date" data-f="date" data-c="'+id+'" style="width:auto;flex:none"><span style="flex:1"></span><button class="pri" data-fact="'+id+'" style="white-space:nowrap">🧾 Facture PDF</button><button data-delc="'+id+'" title="Supprimer cette consultation" aria-label="Supprimer" style="padding:2px 8px">🗑</button></header><p class="sm2" id="sn_'+id+'" style="font-size:13px">'+sinceHtml(d,c)+'</p>'
- +(i==0?L('<b class="sm2">ATCD ostéo :</b>',hsf("ao","—",["Jamais","Déjà vu un ostéo"],id),htf("ao_n","Nom de l’ostéo",id)+htf("ao_p","Adressé par (nom, prénom)",id)):"")
- +'<details'+(i==0?" open":"")+'><summary style="cursor:pointer;font-weight:700">Motifs de la consultation (cases à cocher)</summary>'
+ return'<article class="card kcons kpc" id="'+id+'"><header class="chd" style="display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap"><b style="white-space:nowrap">Consultation '+(i+1)+'</b><input type="date" data-f="date" data-c="'+id+'" style="width:auto;flex:none"><span style="flex:1"></span><button class="pri" data-fact="'+id+'" style="white-space:nowrap">🧾 Facture PDF</button><button data-delc="'+id+'" title="Supprimer cette consultation" aria-label="Supprimer" style="padding:2px 8px">🗑</button></header><p class="sm2" id="sn_'+id+'" style="font-size:13px">'+sinceHtml(d,c)+'</p>'
+ +(i==0?L('<b class="sm2 kvl">ATCD ostéo :</b>',hsf("ao","—",["Jamais","Déjà vu un ostéo"],id),htf("ao_n","Nom de l’ostéo",id)+htf("ao_p","Adressé par (nom, prénom)",id)):"")
+ +'<details class="kmot"'+(i==0?" open":"")+'><summary style="cursor:pointer;font-weight:700">Motifs de la consultation (cases à cocher)</summary>'
  +L(hck("m_rot","Rotation cervicale privilégiée",id),hsf("m_rot_c","Côté…",["Gauche","Droite"],id))
  +L(hck("m_hoq","Hoquet",id),hck("m_inu","In utero",id),hck("m_agg","Aggravé depuis la naissance",id))
  +L(hck("m_reg","Régurgitations",id),hsf("m_reg_n","Nombre…",HNREG,id),hsf("m_reg_f","—",["par jour","tous les 2 jours"],id))
@@ -1459,8 +1478,8 @@ function pCons(d,c,i){if(c.pay===true)c.pay="Payé";const id=c.id,L=(...a)=>'<di
  +L(hck("m_cj","Conjonctivite",id),hsf("m_cj_c","Œil…",["Gauche","Droit","Les deux"],id))
  +L(hck("m_hyp","Hyperactif",id))
  +L(hck("m_som","Problèmes de sommeil",id),hsf("m_som_h","Heure du réveil…",HHEU,id),hsf("m_som_n","Réveils par nuit…",HNUIT,id))
- +'</details><div class="grid mbox">'+fld(["motif","Autres motifs / motif de consultation","a",0,6,3],id)+L('<b class="sm2">Depuis quand :</b>',hsf("dep","—",HDEPP,id))+'</div>'
- +'<div style="border:2px solid var(--tr);border-left:6px solid var(--tr);background:var(--tr2);border-radius:10px;padding:8px 10px;margin:10px 0"><b style="color:var(--tr)">TRAITEMENT OSTÉOPATHIQUE</b>'
+ +'</details><div class="grid mbox">'+fld(["motif","Autres motifs / motif de consultation","a",0,6,3],id)+L('<b class="sm2 kdep">Depuis quand :</b>',hsf("dep","—",HDEPP,id))+'</div>'
+ +'<div class="kbx" style="border:2px solid var(--tr);border-left:6px solid var(--tr);background:var(--tr2);border-radius:10px;padding:8px 10px;margin:10px 0"><b class="ktt" style="color:var(--tr)">TRAITEMENT OSTÉOPATHIQUE</b>'
  +jarRow(c,id)+L(hck("corps_ck","Méthode C.O.R.P.S.",id),hsf("corps_t","—",["Entier","Sans les côtes"],id),hsf("moneron","Méthode Moneyron…",["Méthode Moneyron partie haute","Méthode Moneyron jusqu’aux adducteurs","Méthode Moneyron entier"],id))
  +'<div class="grid">'+fld(["trait","Détail du traitement","a",0,6,3],id)+'</div>'
  +acuBlock(id)+nextRow(id)+'</div>'
