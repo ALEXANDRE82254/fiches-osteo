@@ -31,10 +31,10 @@ window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 /* même numéro que V dans sw.js : à changer ensemble */
-var VER="217";
+var VER="218";
 var ov=null;
-function show(html){if(!ov){ov=document.createElement("div");ov.id="gateov";ov.style.cssText="position:fixed;inset:0;z-index:9999;background:#fff;color:#23302b;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif";(document.body||document.documentElement).appendChild(ov)}
- ov.innerHTML='<div style="max-width:340px;width:90%;text-align:center"><img src="icon-192.png" width="96" height="96" alt="" style="margin-bottom:8px">'+html+'<p style="font-size:12px;color:#888;margin-top:22px">Version '+VER+'</p></div>';return ov}
+function show(html){if(!ov){ov=document.createElement("div");ov.id="gateov";ov.style.cssText="position:fixed;inset:0;z-index:9999;background:#fcfdff url(cabinet.svg) center bottom/max(100%,820px) auto no-repeat;color:#23302b;display:flex;align-items:flex-start;justify-content:center;font-family:system-ui,sans-serif;overflow:auto;padding:max(14px,3vh) 0 20px;box-sizing:border-box";(document.body||document.documentElement).appendChild(ov)}
+ ov.innerHTML='<div style="max-width:330px;width:86%;text-align:center;background:rgba(255,255,255,.93);border-radius:20px;padding:14px 18px 6px;box-shadow:0 8px 30px rgba(27,44,74,.22)"><img src="icon-192.png" width="96" height="96" alt="Logo" style="margin-bottom:2px"><div style="font-weight:800;font-size:19px;color:#1f2f86">Easy Digital App</div>'+html+'<p style="font-size:12px;color:#888;margin:8px 0 4px">Version '+VER+'</p></div>';return ov}
 var IS='style="width:100%;box-sizing:border-box;padding:10px;font-size:22px;text-align:center;letter-spacing:6px;border:1px solid #bbb;border-radius:8px;margin:6px 0"',BS='style="padding:10px 18px;font-size:16px;border-radius:8px;border:1px solid #888;background:#eee;margin:4px"',BP='style="padding:10px 18px;font-size:16px;border-radius:8px;border:0;background:#2f5d50;color:#fff;margin:4px"',DS='style="width:100%;box-sizing:border-box;padding:10px;font-size:16px;border:1px solid #bbb;border-radius:8px;margin:6px 0"';
 function q(id){return ov.querySelector("#"+id)}
 function msg(t){q("m").textContent=t}

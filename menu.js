@@ -3,7 +3,7 @@
 (function(){
 "use strict";
 const T=document.getElementById("tools");if(!T)return;
-const NEWS=[["217","Réglages rangés dans un menu, avec cette page de nouveautés."],["216","Planning du cabinet avec une colonne par praticien, vues 1 jour, 3 jours, semaine et 10 jours. Les anciens patients se retrouvent en donnant un rendez-vous."],["215","Import des anciens bilans Kiné 4000. Listes en deux tons, onglets bleus en haut des fiches, couleurs sur la fiche enfant."],["214","Couleurs sur la fiche ostéo adulte."],["213","Import des anciens patients Kiné 4000."]];
+const NEWS=[["218","L’appli s’appelle Easy Digital App. Page d’accueil avec des dessins à toucher, ta journée, tes rappels, et un écran d’ouverture qui montre le cabinet."],["217","Réglages rangés dans un menu, avec cette page de nouveautés."],["216","Planning du cabinet avec une colonne par praticien, vues 1 jour, 3 jours, semaine et 10 jours. Les anciens patients se retrouvent en donnant un rendez-vous."],["215","Import des anciens bilans Kiné 4000. Listes en deux tons, onglets bleus en haut des fiches, couleurs sur la fiche enfant."],["214","Couleurs sur la fiche ostéo adulte."],["213","Import des anciens patients Kiné 4000."]];
 /* [clé, icône, titre, détail, action directe] ; sans action : ouvre une page */
 const M=[["G","Moi et mon cabinet"],
  ["profil","👤","Mon profil","Coordonnées, photo, signature, IBAN, mot de passe",()=>{const w=document.createElement("div"),b=document.createElement("button");w.className="prov";w.style.display="none";b.dataset.predit=prCur().id;w.append(b);document.body.append(w);b.click();w.remove()}],
@@ -49,10 +49,10 @@ function show(p){split();PG=p;T.classList.toggle("mn",p!="all");const all=p=="al
  T.scrollTop=0}
 function dot(){const g=$i("gear");if(!g)return;g.style.position="relative";let d=g.querySelector(".mnd");if(seen()){d&&d.remove();return}if(!d){d=document.createElement("span");d.className="mnd";d.style.cssText="position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:#d6303f";g.append(d)}}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("#gear,#mnh button,#mnb button,[data-mn],[data-mnteam]");if(!t)return;
- if(t.id=="gear"){show(e.isTrusted?"":"all");return}/* ouverture par l'appli (guide pas à pas) : tout est visible, comme avant */
+ if(t.id=="gear"){show(e.isTrusted||window.__menuUser?"":"all");window.__menuUser=0;return}/* ouverture par l'appli (guide pas à pas) : tout est visible, comme avant */
  if(t.hasAttribute("data-mnx")){const c=$i("toolsx");c&&c.click();return}
  if(t.hasAttribute("data-mnb")){show("");return}
  if(t.hasAttribute("data-mnteam")){const c=$i("prset");c&&c.click();return}
  const m=M.find(z=>z[0]==t.dataset.mn);if(!m)return;if(m[4])m[4]();else show(m[0])});
-dot();
+window.__menu=show;dot();
 })();
