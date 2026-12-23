@@ -95,7 +95,7 @@ function search(){const q=document.getElementById("q"),L=document.getElementById
  const h=document.createElement("div");h.className="sm2";h.style.cssText="margin:8px 0 2px;font-weight:700";h.textContent="📁 Anciens patients Kiné 4000 ("+hit.length+")";L.append(h);
  hit.slice(0,MAX).forEach(r=>{const b=document.createElement("button");b.className="it";b.dataset.k4=r[0];b.textContent=({dog:"🐾 ",client:"👤 ",ecurie:"🏠 "}[r[10]]||"📁 ")+r[1].toUpperCase()+" "+cap(r[2]);const s=document.createElement("small");s.textContent=[r[3]&&"né(e) le "+fr(r[3]),r[8]&&cap(r[8]),r[4]].filter(Boolean).join(" · ");b.append(s);b.onclick=()=>openK(r);L.append(b)});
  if(hit.length>MAX){const p=document.createElement("div");p.className="sm2";p.textContent="… et "+(hit.length-MAX)+" autres : ajoute le prénom.";L.append(p)}}
-function openK(r){const l=linked(r);if(l){go(l[0],l[1].id);return}
+function openK(r,quiet){const l=linked(r);if(l){if(quiet)return l;go(l[0],l[1].id);return}
  const strip=s=>clean(s.replace(/^A\s+(?=CHEVAUX|ECURIE)/i,"").replace(/\b(CHIEN|CHAT|CHEVAUX|CHEVAL|ECURIE)\b/gi," "));
  let k=r[10],d=null;if(k=="h"){const y=r[3]?(Date.now()-new Date(r[3]))/31557600000:99;k=y<15?"ped":"human";for(const x of["human","ped"]){const e=D[x].find(o=>!o.k4&&same(x,o,r));if(e){d=e;k=x;break}}}
  const put=(f,v)=>{if(v&&!d[f])d[f]=v},neu=!d;if(neu)d={id:k[0]+"k4"+r[0],nom:"",consults:[]};
@@ -106,7 +106,10 @@ function openK(r){const l=linked(r);if(l){go(l[0],l[1].id);return}
  put("tel",r[4]||r[5]);put("adr",r[6]);if(!d.cp&&!d.ville&&(r[7]||r[8])){d.cp=r[7];d.vil=cap(r[8]);d.ville=(d.cp+" "+d.vil).trim()}
  if(k!="client"&&k!="ecurie"&&r[11].length&&(neu||!d.d0))d.d0=r[11][0][0];
  d.k4=r[0];d.k4h={t:r[11],n:r[9],t2:r[4]&&r[5]&&digs(r[4])!=digs(r[5])?r[5]:"",hom:r[12]||0};
- if(neu)D[k].push(d);touch(k,d);go(k,d.id);st("Fiche ouverte depuis Kiné 4000 ✓")}
+ if(neu)D[k].push(d);touch(k,d);if(quiet)return[k,d];go(k,d.id);st("Fiche ouverte depuis Kiné 4000 ✓")}
+/* pour le planning du cabinet : retrouver un ancien patient et créer sa fiche sans quitter le planning */
+window.__k4find=(q,max)=>{const w=key(q).split(" ").filter(Boolean);if(!w.length||w.join("").length<2)return[];const I=idx(),o=[];for(let i=0;i<KA.length&&o.length<(max||6);i++)if((KA[i][10]=="h"||KA[i][10]=="dog")&&w.every(x=>(" "+I[i]).includes(" "+x))&&!linked(KA[i]))o.push({id:KA[i][0],l:KA[i][1].toUpperCase()+" "+cap(KA[i][2]),tel:KA[i][4]||KA[i][5],n:fr(KA[i][3])});return o};
+window.__k4fiche=id=>{const r=KA.find(x=>x[0]===id);return r?openK(r,true):null};
 /* --- ancien dossier et bilans dans la fiche --- */
 function card(){const m=document.getElementById("main");if(!m||fin)return;const o=m.querySelector("#k4card");if(o)o.remove();const d=obj(),k=kind();if(!d||!d.k4h||!m.children.length)return;const H=d.k4h,T=H.t||[],n=T.reduce((a,x)=>a+(x[1]||0),0);
  const c=document.createElement("details");c.id="k4card";c.className="card np";c.open=card.o!==false;c.addEventListener("toggle",()=>{card.o=c.open});
