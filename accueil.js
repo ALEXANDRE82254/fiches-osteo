@@ -62,6 +62,8 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
 const RM0=window.renderMain;window.renderMain=function(){const r=RM0.apply(this,arguments);try{if(WANT&&fin&&Date.now()-WANT<12e4)close();else bar()}catch(e){}return r};
 const RL0=window.renderList;window.renderList=function(){const r=RL0.apply(this,arguments);try{clearTimeout(RL0.t);RL0.t=setTimeout(()=>{draw();bar()},120)}catch(e){}return r};
 setInterval(()=>{if(document.visibilityState=="visible"){draw();bar()}},6e4);
+/* tâches : l'accueil suit tout de suite chaque changement */
+const MB0=window.memoBadge;window.memoBadge=function(){const r=MB0.apply(this,arguments);try{draw();BS="";bar()}catch(e){}return r};
 open("");
 /* après l'ouverture (code, praticien), les données arrivent : on redessine */
 [1500,4000].forEach(t=>setTimeout(()=>{draw();BS="";bar()},t));if(window.__appReady)window.__appReady.then(()=>setTimeout(()=>{draw();BS="";bar()},400));
