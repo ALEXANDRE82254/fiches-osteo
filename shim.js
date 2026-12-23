@@ -31,7 +31,7 @@ window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 /* même numéro que V dans sw.js : à changer ensemble */
-var VER="211";
+var VER="212";
 var ov=null;
 function show(html){if(!ov){ov=document.createElement("div");ov.id="gateov";ov.style.cssText="position:fixed;inset:0;z-index:9999;background:#fff;color:#23302b;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif";(document.body||document.documentElement).appendChild(ov)}
  ov.innerHTML='<div style="max-width:340px;width:90%;text-align:center"><img src="icon-192.png" width="96" height="96" alt="" style="margin-bottom:8px">'+html+'<p style="font-size:12px;color:#888;margin-top:22px">Version '+VER+'</p></div>';return ov}
@@ -88,6 +88,12 @@ function start(){if(gating)return;gating=true;ov=null;
  var st=document.createElement("style");st.id="gatecss";st.textContent="body>*:not(#gatecover):not(#gateov){visibility:hidden}";document.head.appendChild(st);
  var cv=document.createElement("div");cv.id="gatecover";cv.style.cssText="position:fixed;inset:0;background:#fff;z-index:9998";document.body.appendChild(cv);
  gate().then(function(){released=true;gating=false;if(ov)ov.remove();cv.remove();st.remove();window.__appReadyOk()}).catch(function(e){show('<p>Stockage local indisponible sur ce navigateur.</p>')})}
+/* bandeau « nouvelle version » : compare le numéro en ligne à celui de l'appli ouverte */
+function verCheck(){if(!navigator.onLine||document.getElementById("newver"))return;fetch("sw.js?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){var m=t.match(/osteo-v(\d+)/);if(!m||+m[1]<=+VER||document.getElementById("newver"))return;
+ var b=document.createElement("button");b.id="newver";b.type="button";b.textContent="🔄 Nouvelle version "+m[1]+" : touche ici pour mettre à jour";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:9000;width:max-content;max-width:calc(100vw - 24px);background:#1d4d3c;color:#fff;border:0;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;box-shadow:0 3px 12px rgba(0,0,0,.35)";
+ b.onclick=function(){b.disabled=true;b.textContent="Mise à jour…";try{document.activeElement&&document.activeElement.blur()}catch(e){}var go=function(){location.reload()};var u=navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration().then(function(r){return r&&r.update()}).catch(function(){}):Promise.resolve();Promise.race([u,new Promise(function(r){setTimeout(r,4000)})]).then(function(){setTimeout(go,1200)})};
+ document.body.appendChild(b)}).catch(function(){})}
+setTimeout(verCheck,8000);setInterval(verCheck,3e5);document.addEventListener("visibilitychange",function(){if(document.visibilityState=="visible")setTimeout(verCheck,1500)});
 if("serviceWorker"in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 /* appli laissée de côté plus de 2 minutes : on redemande le code au retour (rien de ce qui est saisi n'est perdu) */
 var away=0;document.addEventListener("visibilitychange",function(){if(document.visibilityState=="hidden"){away=Date.now();return}if(away&&released&&!gating&&Date.now()-away>12e4){try{window.__relock&&window.__relock()}catch(e){}start()}away=0});

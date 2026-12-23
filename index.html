@@ -23,7 +23,7 @@ button,.btn{font:inherit;cursor:pointer;border:1px solid var(--bd);background:va
 .it{text-align:left;display:block;width:100%}.it small{display:block;color:var(--mu)}
 main{overflow:auto;padding:18px 24px}
 h1{margin:0 0 2px;font-size:22px}.sub{color:var(--mu);margin-bottom:12px}
-.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px 12px;margin-bottom:14px}.tact{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.tact a{flex:1 1 90px;min-height:40px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bd);border-radius:8px;text-decoration:none;color:inherit;font-size:14px;cursor:pointer}.tact a.off{opacity:.4}.w2{grid-column:span 2}.w3{grid-column:span 3}.w4{grid-column:span 4}.w6{grid-column:1/-1}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px 12px;margin-bottom:14px}.tact{grid-column:1/-1;display:flex;gap:5px;flex-wrap:nowrap;margin-top:-4px}.tact a{flex:none;padding:3px 8px;white-space:nowrap;border:1px solid var(--bd);border-radius:8px;text-decoration:none;color:inherit;font-size:12.5px;cursor:pointer}.tact a.off{opacity:.4}.w2{grid-column:span 2}.w3{grid-column:span 3}.w4{grid-column:span 4}.w6{grid-column:1/-1}
 h3{margin:6px 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--ac)}
 label{display:block}label span{display:block;font-size:13px;color:var(--mu);margin-bottom:3px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:0 0 14px}
@@ -2160,12 +2160,12 @@ window.addEventListener("resize",()=>{try{if(innerWidth>760)document.body.classL
   if(!c||fin){if(b)b.remove();return}
   const f=m.querySelector('[data-f="'+c.t+'"]:not([data-c])');if(!f){if(b)b.remove();return}
   const d=obj()||{},tel=(f.value||"").trim(),nom=c.n?val(m,c.n):[val(m,"pn"),val(m,"pp")].filter(Boolean).join(" ");
-  if(!b){b=document.createElement("div");b.id="ownact";b.className="np";b.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px;grid-column:1/-1";const L=f.closest("label")||f;L.insertAdjacentElement("afterend",b)}
+  if(!b){b=document.createElement("div");b.id="ownact";b.className="np";b.style.cssText="display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;margin:-4px 0 4px;grid-column:1/-1";const L=f.closest("label")||f;L.insertAdjacentElement("afterend",b)}
   const num=intl(tel);if(num.length<8){b.style.display="none";return}b.style.display="flex";
-  const bt="text-decoration:none;padding:6px 10px;font-size:14px";
+  const bt="text-decoration:none;padding:3px 8px;font-size:12.5px;white-space:nowrap;flex:none;margin:0;min-height:0";
   const cap=x=>x.replace(/\s+/g," ").trim();
   const vc="BEGIN:VCARD\nVERSION:3.0\nFN:"+cap(nom||"Propriétaire")+(c.x(d)?" (propriétaire de "+cap(c.x(d))+")":"")+"\nTEL;TYPE=CELL:+"+num+"\nEND:VCARD";
-  b.innerHTML='<a class="btn" style="'+bt+'" href="tel:+'+num+'">📞 Appeler</a><a class="btn" style="'+bt+'" target="_blank" rel="noopener" href="https://wa.me/'+num+'">💬 WhatsApp</a><a class="btn" style="'+bt+'" href="sms:+'+num+'">✉ SMS</a><a class="btn" style="'+bt+'" download="'+cap((nom||"contact").replace(/[^\wÀ-ÿ -]/g,""))+'.vcf" href="data:text/vcard;charset=utf-8,'+encodeURIComponent(vc)+'">📇 Enregistrer dans mes contacts</a>'
+  b.innerHTML='<a class="btn" style="'+bt+'" href="tel:+'+num+'">📞 Appeler</a><a class="btn" style="'+bt+'" target="_blank" rel="noopener" href="https://wa.me/'+num+'">💬 WhatsApp</a><a class="btn" style="'+bt+'" href="sms:+'+num+'">✉ SMS</a><a class="btn" style="'+bt+'" download="'+cap((nom||"contact").replace(/[^\wÀ-ÿ -]/g,""))+'.vcf" href="data:text/vcard;charset=utf-8,'+encodeURIComponent(vc)+'" title="Enregistrer dans les contacts de cet appareil">📇 Enregistrer</a>'
  }catch(e){}}
  const rm=renderMain;renderMain=function(){const r=rm.apply(this,arguments);ownBar();setTimeout(ownBar,150);setTimeout(ownBar,700);return r};
  document.addEventListener("input",e=>{const t=e.target;if(t&&t.matches&&t.matches('[data-f="ctel"],[data-f="own"],[data-f="tel"],[data-f="pn"],[data-f="pp"]'))ownBar()},true);
