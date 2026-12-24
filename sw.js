@@ -1,4 +1,4 @@
-const V="osteo-v227";
+const V="osteo-v228";
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>c.addAll(["./","index.html","shim.js","sync.js","kine.js","stats.js","icones/patients.webp","icones/chiens.webp","icones/chevaux.webp","icones/agenda.webp","icones/compta.webp","icones/memo.webp","icones/reglages.webp","icones/adulte.webp","icones/enfant.webp","icones/chien.webp","icones/chat.webp","icones/clients.webp","icones/ecuries.webp","icones/cabinet.webp","icones/tournees.webp","icones/impayes.webp","icones/recettes.webp","icones/math.webp","icones/gustave.webp","menu.js","accueil.js","cabinet.svg","cp.js","communes.js","config.js","manifest.webmanifest","icon-192.png","icon-512.png"].map(u=>new Request(u,{cache:"reload"}))).catch(()=>{})))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 const OK=u=>{const h=new URL(u).hostname;return h===location.hostname||h==="cdnjs.cloudflare.com"||h==="fonts.googleapis.com"||h==="fonts.gstatic.com"};
