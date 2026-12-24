@@ -7,6 +7,17 @@ var tok=null,tokExp=0,client=null,fid=null,busy=false,again=false,timer=null,btn
 function set(t){if(lab)lab.textContent=t}
 function loadGsi(){return new Promise(function(ok,ko){if(window.google&&google.accounts&&google.accounts.oauth2)return ok();var s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=ok;s.onerror=function(){ko(new Error("Google indisponible (hors connexion ?)"))};document.head.appendChild(s)})}
 var needAuth=false;
+/* appareil déjà relié avant cette version : ce n'est plus sa première synchronisation */
+try{if(localStorage.getItem("gd_on")=="1"&&!localStorage.getItem("gd_synced"))localStorage.setItem("gd_synced","1")}catch(e){}
+/* premier branchement d'un appareil sur un Drive déjà rempli : l'équipe, le planning, les tarifs et la signature du Drive passent avant ceux de l'appareil.
+   Si un collègue a rempli la première fiche à son nom, elle devient une fiche de plus au lieu de remplacer celle du titulaire. */
+var SHARED=/^(prats|cabcfg|tarifs|settings)$/;
+function premier(remote,rows){if(lsg("gd_synced")=="1")return Promise.resolve(rows);
+ var me=rows.filter(function(r){return r.c=="prats"&&r.id=="p0"&&!r.del&&r.d&&r.d.nom})[0],x=remote["prats__p0.json"],add=Promise.resolve([]);
+ if(me&&x)add=gj(API+"/files/"+x.id+"?alt=media").then(function(r){return r.json()}).then(function(o){var k=function(p){return String((p.nom||"")+"|"+(p.pre||"")).trim().toLowerCase()};if(!o||!o.d||!o.d.nom||k(o.d)==k(me.d))return[];
+  var id="pr"+Date.now().toString(36),d=Object.assign({},me.d,{id:id});delete d.neuf;delete d.h;var L=[{p:"prats/"+id,c:"prats",id:id,d:d,t:Date.now()}],sg=rows.filter(function(r){return r.c=="settings"&&r.id=="signature"&&!r.del})[0];if(sg)L.push({p:"settings/signature_"+id,c:"settings",id:"signature_"+id,d:sg.d,t:Date.now()});
+  return L.reduce(function(q,r){return q.then(function(){return window.__osteo.put(r)})},Promise.resolve()).then(function(){try{prSet(id)}catch(e){}return L})});
+ return add.then(function(L){return rows.concat(L).map(function(r){return SHARED.test(r.c)&&remote[fname(r)]&&!L.includes(r)?Object.assign({},r,{t:-1,d:null}):r})})}
 var forceChooser=false;
 function lsg(k){try{return localStorage.getItem(k)||""}catch(e){return ""}}
 function lss(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){}}
@@ -18,7 +29,7 @@ function reqOpts(interactive){var o={},hint=lsg("gd_hint");
  return o}
 function whoAmI(t){return fetch(API+"/about?fields=user(emailAddress)",{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.ok?r.json():null}).then(function(j){var m=j&&j.user&&j.user.emailAddress;if(m){lss("gd_hint",m);showAcc()}}).catch(function(){})}
 var accEl=null;
-function showAcc(){if(!accEl)return;var m=lsg("gd_hint");accEl.textContent=m?"Compte Drive : "+m+" · ":"";var a=document.createElement("a");a.href="#";a.textContent="changer de compte";a.style.cssText="color:inherit;text-decoration:underline";a.onclick=function(e){e.preventDefault();lss("gd_hint","");lss("gd_consented","");forceChooser=true;tok=null;needAuth=false;showAcc();connect(true).then(function(){forceChooser=false;if(tok&&btn)btn.textContent="☁ Synchroniser maintenant"})};accEl.appendChild(a);accEl.style.display=m?"":"none"}
+function showAcc(){if(!accEl)return;var m=lsg("gd_hint");accEl.textContent=m?"Compte Drive : "+m+" · ":"";var a=document.createElement("a");a.href="#";a.textContent="changer de compte";a.style.cssText="color:inherit;text-decoration:underline";a.onclick=function(e){e.preventDefault();lss("gd_hint","");lss("gd_consented","");lss("gd_synced","0");fid=null;forceChooser=true;tok=null;needAuth=false;showAcc();connect(true).then(function(){forceChooser=false;if(tok&&btn)btn.textContent="☁ Synchroniser maintenant"})};accEl.appendChild(a);accEl.style.display=m?"":"none"}
 function token(interactive){return loadGsi().then(function(){return new Promise(function(ok,ko){
  if(tok&&Date.now()<tokExp-60000)return ok(tok);
  if(!client)client=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:SCOPE,callback:function(r){if(r&&r.access_token){tok=r.access_token;tokExp=Date.now()+(r.expires_in||3600)*1000;try{localStorage.setItem("gd_on","1");localStorage.setItem("gd_consented","1")}catch(e){}needAuth=false;whoAmI(tok);ok(tok)}else{needAuth=true;ko(new Error(r&&r.error||"connexion refusée"))}},error_callback:function(e){needAuth=true;ko(new Error(e&&e.type||"connexion annulée"))}});
@@ -40,12 +51,12 @@ function noPh(d){return d&&!d.photo&&!d.noph}
 function keepPh(r,x){if(r.c!="prats"||!x||!noPh(r.d))return Promise.resolve(r);
  return gj(API+"/files/"+x.id+"?alt=media").then(function(q){return q.json()}).then(function(o){if(!o||!o.d||!o.d.photo)return r;r.d.photo=o.d.photo;return window.__osteo.put(r).then(function(){return r})})}
 function sync(){if(busy){again=true;return Promise.resolve()}busy=true;set("Synchronisation…");var up=0,down=0;
- return folder().then(function(){return Promise.all([listRemote(),window.__osteo.raw().then(function(r){return r.filter(function(x){return x.c!="cfg"})})])}).then(function(a){var remote=a[0],rows=a[1],local={};
+ return folder().then(function(){return Promise.all([listRemote(),window.__osteo.raw().then(function(r){return r.filter(function(x){return x.c!="cfg"})})])}).then(function(a){return premier(a[0],a[1]).then(function(r){return[a[0],r]})}).then(function(a){var remote=a[0],rows=a[1],local={};
   var ups=[],downs=[];rows.forEach(function(r){var n=fname(r);local[n]=1;var x=remote[n];if(!x||(r.t||0)>x.t)ups.push([r,x])});
   var byName={};rows.forEach(function(r){byName[fname(r)]=r});
   Object.keys(remote).forEach(function(n){var r=byName[n];if(!r||remote[n].t>(r.t||0))downs.push([n,remote[n]])});
   var e1=null;return pool(ups,4,function(u){up++;return keepPh(u[0],u[1]).then(function(r){return upload(r,u[1])})}).then(function(x){e1=x;return pool(downs,4,function(d){down++;return gj(API+"/files/"+d[1].id+"?alt=media").then(function(r){return r.json()}).then(function(o){if(!o||!o.c||!o.id||o.c=="cfg")return;var L=byName[d[0]],T=o.t||d[1].t;if(o.c=="prats"&&noPh(o.d)&&L&&L.d&&L.d.photo){o.d.photo=L.d.photo;T=Math.max(T,d[1].t)+1;again=true}return window.__osteo.put({p:o.c+"/"+o.id,c:o.c,id:o.id,d:o.d,t:T,del:o.del?1:undefined})})})}).then(function(e2){if(e1||e2)throw (e1||e2)})})
- .then(function(){set("Drive à jour ✓ "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+(up||down?" (↑"+up+" ↓"+down+")":""))})
+ .then(function(){lss("gd_synced","1");try{window.__sauve&&window.__sauve()}catch(e){}set("Drive à jour ✓ "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+(up||down?" (↑"+up+" ↓"+down+")":""))})
  .catch(function(e){set("Drive : "+(e&&e.message||e))}).then(function(){busy=false;if(again){again=false;return sync()}})}
 function schedule(){if(!tok)return;clearTimeout(timer);timer=setTimeout(function(){sync()},4000)}
 
@@ -69,6 +80,7 @@ window.__driveLink=function(blob,name,info){if(!tok)return Promise.resolve(null)
   return gj(API+"/files/"+f.id+"/permissions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role:"reader",type:"anyone"})}).then(function(){set("Lien Drive créé ✓");return f.webViewLink||("https://drive.google.com/file/d/"+f.id+"/view")})}).catch(function(e){set("Lien non créé : "+(e&&e.message||e));return null})};
 try{document.documentElement.classList.add("hasdrive")}catch(e){}
 window.__osteoChanged=schedule;
+window.__gd={gj:gj,folder:folder};
 function connect(interactive){if(interactive)needAuth=false;return token(interactive).then(function(){return sync()}).catch(function(e){set(interactive?"Drive : "+(e&&e.message||e):"Drive : touche « Reconnecter » pour synchroniser");if(btn){btn.style.display="";if(!interactive)btn.textContent="☁ Reconnecter Google Drive"}})}
 window.__driveConnect=function(){return connect(true).then(function(){if(tok&&btn)btn.textContent="☁ Synchroniser maintenant";return !!tok})};
 function ui(){var st=document.getElementById("st");if(!st)return;var w=document.createElement("div");w.style.cssText="display:flex;gap:6px;align-items:center;flex-wrap:wrap";btn=document.createElement("button");btn.textContent="☁ Connecter Google Drive";btn.style.fontSize="13px";lab=document.createElement("span");lab.style.cssText="font-size:12px";accEl=document.createElement("div");accEl.style.cssText="font-size:12px;flex-basis:100%;display:none";w.append(btn,lab,accEl);st.parentNode.insertBefore(w,st);showAcc();

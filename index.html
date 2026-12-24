@@ -1738,7 +1738,7 @@ function pinBox(title,conf,nodate,err,fpOn){const fpY=!conf&&fpOn===true&&window
  o.querySelector("#pinok").onclick=ok;o.querySelector("#pinno").onclick=()=>end(null);const fg=o.querySelector("#pinfg");if(fg)fg.onclick=()=>end("__forgot");o.addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target.tagName!="BUTTON")ok();if(e.key=="Escape")end(null)})})}
 /* deux codes différents : l'entrée (cfg/applock) et les zones privées du titulaire (cfg/pin, ou son code personnel p0.h) */
 async function pinDocs(){const g=async p=>{const s=await db.doc(p).get();return s.exists?s.data()||null:null};return[await g("cfg/applock"),await g("cfg/pin")]}
-async function privPut(p){const h=await sha(p),[a,b]=await pinDocs(),q=(b&&b.q)||(a&&a.q)||window._pinqh||null;await db.doc("cfg/pin").set({h,q});const o=prGet("p0");if(o.h)await prSave(Object.assign({},o,{h:await sha("pr:p0:"+p)}))}
+async function privPut(p){const h=await sha(p),[a,b]=await pinDocs(),q=(b&&b.q)||(a&&a.q)||window._pinqh||null;await db.doc("cfg/pin").set({h,q});const o=prGet("p0");if(o.h||prAct().length>1)await prSave(Object.assign({},o,{h:await sha("pr:p0:"+p)}))}
 /* nouveau code privé : tapé une fois, forcément différent du code d'entrée */
 async function privNew(t,info){let er="";for(;;){const p=await pinBox(t+(er?'<br><small style="color:#c0392b">'+er+'</small>':""),true,true,"",info);if(!p)return null;const a=(await pinDocs())[0];if(a&&a.h==await sha(p)){er="C’est le code d’entrée : choisis-en un autre.";continue}return p}}
 /* zones privées du praticien en cours : son code personnel s'il en a un ; sinon, pour le titulaire de l'appli (p0), le code d'entrée ou l'empreinte ; les autres praticiens créent leur code à la première ouverture */
@@ -1760,7 +1760,7 @@ async function appGate(){if(Date.now()-PINT<9e5)return true;if(Date.now()<PINL){
  let err="";for(;;){const p=await pinBox("Ton code secret",false,false,err,true);if(!p)return false;
   if(p=="__fp"){PINT=Date.now();PINF=0;return true}
   if(p=="__forgot"){if(!Q.length&&!prGet("p0").sh){st("Aucune date enregistrée : demande-moi de réinitialiser le code");return false}if(!await quest("Code oublié")){if(Date.now()<PINL)return false;continue}return fresh()}
-  const hp=await sha(p);if((ph&&hp==ph)||(own&&await sha("pr:p0:"+p)==own)){PINT=Date.now();PINF=0;return true}
+  const hp=await sha(p);if((ph&&hp==ph)||(own&&await sha("pr:p0:"+p)==own)){PINT=Date.now();PINF=0;if(!own&&prAct().length>1){try{await prSave(Object.assign({},prGet("p0"),{h:await sha("pr:p0:"+p)}))}catch(e){}}return true}
   err=A&&A.h==hp?"C’est le code d’entrée. Ici, il faut ton code secret.":"Code incorrect.";if(bad())return false}}
 /* tant que l’appli est utilisée, les zones privées restent ouvertes ; elles se referment après 15 min sans toucher l’appli */
 ["pointerdown","keydown"].forEach(t=>document.addEventListener(t,()=>{if(Date.now()-PINT<9e5)PINT=Date.now()},true));
@@ -2632,8 +2632,9 @@ async function prCode(p){if(!p.h)return true;if(p.id=="p0"){const t0=PINT;if(PR!
 function prMissing(k,t){prSay(t);const i=document.getElementById("pf_"+k);if(i){i.style.outline="3px solid #c0392b";i.oninput=()=>{i.style.outline=""};i.scrollIntoView({block:"center"});i.focus()}}
 function prSay(t){const m=document.querySelector(".prov .prm");if(m)m.textContent=t;st(t)}
 /* écran « Qui utilise l'appli ? » */
+const prNoms=L=>L.map(p=>'<button type="button" data-prpick="'+esc(p.id)+'">'+prAv(p,64)+'<b>'+esc(prName(p))+'</b>'+(p.h?'<small>🔒 code</small>':"")+'</button>').join("");
 function prGate(force){const L=prAct();document.body.classList.add("prgate");
- const o=prBox("prgate",'<h2>Qui utilise l’appli ?</h2><p class="sub">Touche ton nom. Les séances et les factures seront à ton nom.</p><div class="prl">'+L.map(p=>'<button type="button" data-prpick="'+esc(p.id)+'">'+prAv(p,64)+'<b>'+esc(prName(p))+'</b>'+(p.h?'<small>🔒 code</small>':"")+'</button>').join("")+'</div><p class="prm sub" role="status"></p><p><button type="button" data-prnew>+ Nouveau praticien</button>'+(force?' <button type="button" data-prclose>Annuler</button>':"")+'</p>')}
+ const o=prBox("prgate",'<h2>Qui utilise l’appli ?</h2><p class="sub">Touche ton nom. Les séances et les factures seront à ton nom.</p><div class="prl">'+prNoms(L)+'</div><p class="prm sub" role="status"></p><p><button type="button" data-prnew>+ Nouveau praticien</button>'+(force?' <button type="button" data-prclose>Annuler</button>':"")+'</p>')}
 /* choisir qui a fait une séance */
 function prWho(cid){prBox("prwho",'<h2>Qui a fait cette séance ?</h2><div class="prl">'+prAct().map(p=>'<button type="button" data-prwho="'+esc(p.id)+'" data-cid="'+esc(cid)+'">'+prAv(p,56)+'<b>'+esc(prName(p))+'</b></button>').join("")+'</div><p><button type="button" data-prclose>Annuler</button></p>')}
 /* liste dans les réglages */
@@ -2649,7 +2650,7 @@ function prForm(p,first,isNew){PE={p:Object.assign({},p,{jours:(p.jours||[]).sli
  +'<h3 class="s5">📅 Jours de présence</h3><div class="prc" id="prj">'+PJ.map(j=>'<button type="button" data-prj="'+j+'" aria-pressed="'+PE.p.jours.includes(j)+'">'+j+'</button>').join("")+'</div>'
  +'<h3 class="s3">✍ Signature</h3><canvas id="prcv" width="600" height="220"></canvas><button type="button" data-prsigclr>Effacer la signature</button>'
  +'<details class="prbank" open><summary><b>🏦 Règlement (IBAN), site internet et autres détails</b></summary><div class="pfg">'+F("iban","IBAN pour les virements")+F("bic","BIC",3)+F("web","Site internet",3)+F("webh","Site pour les patients humains (si différent)")+A("dip","Diplômes (compte rendu cheval, un par ligne)",2)+A("spe","Spécialités (facture humaine, une par ligne)",3)+'</div></details>'
- +'<h3 class="s6" id="prmdp">🔑 Mot de passe</h3><p class="sub">'+(p.id=="p0"?"Ton code secret (4 chiffres) ouvre tes impayés, tes recettes, MATH® et les tournées chevaux. Il est différent du code d’entrée.":"4 chiffres demandés quand tu touches ton nom à l’ouverture. Ce code ouvre aussi tes impayés et tes recettes, que les autres praticiens ne voient pas.")+'</p><button type="button" data-prpin>'+(p.id=="p0"?"Changer mon code secret":p.h?"Changer mon code":"Créer mon code")+'</button>'+(p.h&&p.id!="p0"?' <button type="button" data-prpindel>Retirer mon code</button>':"")
+ +'<h3 class="s6" id="prmdp">🔑 Mot de passe</h3><p class="sub">'+(p.id=="p0"?"Ton code secret (4 chiffres) ouvre tes impayés, tes recettes, MATH® et les tournées chevaux. Il est différent du code d’entrée.":"4 chiffres demandés quand tu touches ton nom à l’ouverture. Ce code ouvre aussi tes impayés et tes recettes, que les autres praticiens ne voient pas. "+eh(prName(prGet("p0")))+" voit le nombre de tes séances et leur montant, pour les rétrocessions.")+'</p><button type="button" data-prpin>'+(p.id=="p0"?"Changer mon code secret":p.h?"Changer mon code":"Créer mon code")+'</button>'+(p.h&&p.id!="p0"?' <button type="button" data-prpindel>Retirer mon code</button>':"")
  +'<h4 style="margin:16px 0 4px">🆘 En cas d’oubli</h4><p class="sub">Choisis une question et ta réponse en 4 chiffres. Elle te sera demandée seulement si tu te trompes de code.</p><div class="pfg"><label class="w6"><span>Ma question</span><select id="prsq">'+SECQ.map(q=>'<option'+(q==p.sq?" selected":"")+'>'+q+'</option>').join("")+'</select></label><label class="w6"><span>Ma réponse (4 chiffres)</span><input type="text" id="prsa" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="····"></label></div><button type="button" class="pri" data-prsec>Enregistrer ma réponse</button> <span class="sub" id="prsm" role="status">'+(p.sh?"✓ Déjà réglée. Remplis de nouveau pour la changer.":"Pas encore réglée.")+'</span>'
  +'<p class="prm" role="status" style="color:#c0392b;font-weight:700"></p><p class="prb"><button type="button" class="pri" data-prok>✔ Valider ma fiche</button>'+(first?"":'<button type="button" data-prclose>Annuler</button>')+(!isNew&&p.id!="p0"?'<button type="button" data-proff>'+(p.off?"Remettre dans la liste":"Retirer de la liste")+'</button>':"")+'</p>');
  if(first)o.dataset.must="1";
@@ -2714,7 +2715,7 @@ function prStart(force){if(PRok&&!force)return;const L=prAct(),p0=prGet("p0");le
  prGate(false)}
 (function(){const t=document.getElementById("tools");if(t&&!document.getElementById("prset")){const b=document.createElement("button");b.type="button";b.id="prset";b.className="pri";b.style.fontSize="13px";b.innerHTML='<b>👤 Praticien et tarifs</b><br><span class="prsub">coordonnées, photo, signature, IBAN, tarifs</span>';t.querySelector(".row").insertAdjacentElement("afterend",b)}
  prChip();let n=0;const go=()=>{if(!db){if(++n<60)setTimeout(go,250);else prStart();return}
-  db.collection("prats").onSnapshot(q=>{PST=q.docs.map(x=>x.data()).filter(p=>p&&p.id).map(p=>JSON.parse(JSON.stringify(p)));try{localStorage.setItem("pratsCache",JSON.stringify(PST))}catch(e){}prChip();if(PE&&PE.first&&prGet("p0").ok){PE=null;const f=document.getElementById("prform");if(f)f.remove();st("Fiches récupérées du Drive ✓");prStart(true)}else if(!PRseen){PRseen=true;prStart()}else if(!PE&&PRok&&!prAct().some(p=>p.id==PR))prStart(true)},()=>{if(!PRseen){PRseen=true;prStart()}})};
+  db.collection("prats").onSnapshot(q=>{PST=q.docs.map(x=>x.data()).filter(p=>p&&p.id).map(p=>JSON.parse(JSON.stringify(p)));try{localStorage.setItem("pratsCache",JSON.stringify(PST))}catch(e){}prChip();{const z=document.querySelector("#prgate .prl"),h=z&&prNoms(prAct());if(z&&z._h!==h){z._h=h;z.innerHTML=h}}/* appareil neuf : les noms arrivent un par un */if(PE&&PE.first&&prGet("p0").ok){PE=null;const f=document.getElementById("prform");if(f)f.remove();st("Fiches récupérées du Drive ✓");prStart(true)}else if(!PRseen){PRseen=true;prStart()}else if(!PE&&PRok&&!prAct().some(p=>p.id==PR))prStart(true)},()=>{if(!PRseen){PRseen=true;prStart()}})};
  if(PST.length&&prAct().length>1)prStart();go()})();
 /* seuils de TVA (Recettes) : par praticien, consultations animales réglées ; les ventes MATH® comptent dans le total du praticien p0 */
 const TVS={serv:37500,servMaj:41250,tot:85000};
@@ -3324,6 +3325,8 @@ if(document.readyState=="loading")document.addEventListener("DOMContentLoaded",s
 <script src="kine.js"></script>
 <script src="mail.js"></script>
 <script src="stats.js"></script>
+<script src="equipe.js"></script>
+<script src="drivesauve.js"></script>
 <script src="reprise.js"></script>
 <script src="sauve.js"></script>
 <script src="menu.js"></script>
