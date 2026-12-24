@@ -89,7 +89,7 @@ const KS=["human","ped","dog","client","ecurie"];
 function linked(r){for(const k of KS){const d=D[k].find(x=>x.k4===r[0]);if(d)return[k,d]}return null}
 function search(){const q=document.getElementById("q"),L=document.getElementById("list");if(!q||!L||!KA.length||!kind())return;const raw=key(q.value);if(raw.length<2)return;
  const num=digs(q.value),w=num.length>=6&&!/[a-z]/.test(raw)?[num]:raw.split(" "),I=idx(),done=new Set();KS.forEach(k=>D[k].forEach(d=>d.k4&&done.add(d.k4)));
- const hit=[];for(let i=0;i<KA.length;i++)if(w.every(x=>I[i].includes(x))&&!done.has(KA[i][0]))hit.push(KA[i]);
+ const hit=[];for(let i=0;i<KA.length;i++)if(w.every(x=>I[i].includes(x))&&!done.has(KA[i][0])&&(PR=="p0"||(KA[i][10]!="client"&&KA[i][10]!="ecurie")))hit.push(KA[i]);
  if(!hit.length)return;if(!L.children.length)L.textContent="";
  const f=w[0];hit.sort((a,b)=>(key(b[1]).startsWith(f)-key(a[1]).startsWith(f))||(a[1]+" "+a[2]).localeCompare(b[1]+" "+b[2],"fr"));
  const h=document.createElement("div");h.className="sm2";h.style.cssText="margin:8px 0 2px;font-weight:700";h.textContent="📁 Anciens patients "+(hit.every(r=>!r[13])?"Kiné 4000 ":hit.every(r=>r[13]==hit[0][13])?hit[0][13]+" ":"")+"("+hit.length+")";L.append(h);
