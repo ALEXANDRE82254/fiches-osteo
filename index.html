@@ -1505,7 +1505,8 @@ function pCons(d,c,i){if(c.pay===true)c.pay="Payé";const id=c.id,L=(...a)=>'<di
  +L(hck("m_som","Problèmes de sommeil",id),hsf("m_som_h","Heure du réveil…",HHEU,id),hsf("m_som_n","Réveils par nuit…",HNUIT,id))
  +'</details><div class="grid mbox">'+fld(["motif","Autres motifs / motif de consultation","a",0,6,3],id)+L('<b class="sm2 kdep">Depuis quand :</b>',hsf("dep","—",HDEPP,id))+'</div>'
  +'<div class="kbx" style="border:2px solid var(--tr);border-left:6px solid var(--tr);background:var(--tr2);border-radius:10px;padding:8px 10px;margin:10px 0"><b class="ktt" style="color:var(--tr)">TRAITEMENT OSTÉOPATHIQUE</b>'
- +jarRow(c,id)+L(hck("corps_ck","Méthode C.O.R.P.S.",id),hsf("corps_t","—",["Entier","Sans les côtes"],id),hsf("moneron","Méthode Moneyron…",["Méthode Moneyron partie haute","Méthode Moneyron jusqu’aux adducteurs","Méthode Moneyron entier"],id))
+  +L('<b class="sm2">Torsion crânienne</b>',hsf("tors","Côté…",["Droite","Gauche","Pas de torsion"],id),hsf("tors_g","Importance…",["+","++","+++"],id))+'<div class="sm2" data-tors style="margin:0 0 6px"></div>'
+  +jarRow(c,id)+L(hck("corps_ck","Méthode C.O.R.P.S.",id),hsf("corps_t","—",["Entier","Sans les côtes"],id),hsf("moneron","Méthode Moneyron…",["Méthode Moneyron partie haute","Méthode Moneyron jusqu’aux adducteurs","Méthode Moneyron entier"],id))
  +'<div class="grid">'+fld(["trait","Détail du traitement","a",0,6,3],id)+'</div>'
  +acuBlock(id)+nextRow(id)+'</div>'
  +phRow(id)+L('<b class="sm2">Règlement :</b>',htf("tarif","Tarif €",id,"190px"),hsf("pmode","Mode de règlement…",hPM(c),id),hPay(c),'<button class="pri" data-fact="'+id+'">🧾 Facture PDF</button>')+'</article>'}
