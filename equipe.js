@@ -23,7 +23,7 @@ function html(){const Y=yr(rows()),W=who(Y),F=Y.filter(x=>!RM||x.d.slice(5,7)==R
  +(W.some(w=>w.id==SN)?'<p class="sub">« Sans nom » : séance sans praticien. Ouvre la fiche et touche « Choisir » à côté de « Praticien non précisé ».</p>':"")
  +'<p><button type="button" data-eqx="m">⬇ Nombre par mois (Excel)</button> <button type="button" data-eqx="d">⬇ Liste des séances (Excel)</button></p></div>'}
 const f0=finView;finView=function(){const h=f0.apply(this,arguments);if(fin!="rec")return h;
- try{if(PR!="p0")return h.replace('<div class="card"','<p class="sub">'+eh(prName(prGet("p0")))+' voit aussi le nombre de tes séances et leur montant, pour les rétrocessions.</p><div class="card"');
+ try{if(PR!="p0")return h;
   if(prAct().length<2&&!rows().some(x=>x.pr!=SN&&x.pr!="p0"))return h;return h.replace('<div class="card"',()=>html()+'<div class="card"')}catch(e){console.error(e);return h}};
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-eqx]");if(!b||PR!="p0"||finLocked("rec"))return;const Y=yr(rows()),W=who(Y);
  if(b.dataset.eqx=="m")saveCsv("Séances équipe par mois "+RY+".csv",[["Mois"].concat(...W.map(w=>[w.n+" : séances",w.n+" : jours",w.n+" : montant (€)"]))].concat(MN.map((n,i)=>[n].concat(...W.map(w=>{const l=Y.filter(x=>x.pr==w.id&&+x.d.slice(5,7)==i+1);return[l.length,days(l),cm(sum(l))]})))));
