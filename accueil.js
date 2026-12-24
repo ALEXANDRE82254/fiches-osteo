@@ -50,16 +50,18 @@ function run(z){/* réglages et mémos s'ouvrent par-dessus ; le reste quitte l'
  if(z[0]=="reglages"){if(document.body.classList.contains("home"))close();window.__menuUser=1;tap("#gear");return}
  if(z[0]=="memo"){tap("#memob");return}
  if(z[0]=="gustave"){/* simple lien : le code se tape sur le site de Gustave, l'appli ne le voit pas */window.open("https://www.gustave.app/","_blank","noopener");return}
- if(z[0]=="cabinet"||z[0]=="tournees"){window.__agTab&&window.__agTab(z[0]=="cabinet"?"c":"h");if(fin=="agenda"){fin=""}}
+ if(z[0]=="cabinet"||z[0]=="tournees"){window.__agTab&&window.__agTab(z[0]=="cabinet"?"c":"h");CW=z[0]=="cabinet"?Date.now():0;if(fin=="agenda"){fin=""}}
  if(/data-fin/.test(z[2])){WANT=Date.now();const was=fin,want=/"(\w+)"\]$/.exec(z[2])[1];tap(z[2]);if(was==want&&fin==want)setTimeout(()=>{if(fin==want)close()},60);return}
  tap(z[2]);if(z[3])tap(z[3]);close()}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-h]:not([data-rz]),[data-hap],[data-hsave]");if(!t||!(t.closest("#hb")||t.closest("#home")))return;e.preventDefault();
  if(t.dataset.hsave){close();window.__menuUser=1;tap("#gear");window.__menu&&window.__menu("save");return}
- if(t.dataset.hap){const v=window.__cab&&window.__cab.open(t.dataset.hap);if(v){fin="";close();go(v[0],v[1]);renderList()}else{WANT=Date.now();window.__agTab&&window.__agTab("c");tap('#finnav [data-fin="agenda"]')}return}
+ if(t.dataset.hap){const v=window.__cab&&window.__cab.open(t.dataset.hap);if(v){fin="";close();go(v[0],v[1]);renderList()}else{WANT=CW=Date.now();window.__agTab&&window.__agTab("c");tap('#finnav [data-fin="agenda"]')}return}
  const k=t.dataset.h;if(k=="home"){open("");return}
  const sub=t.closest(".hsub")&&V&&SUB[V][1].find(z=>z[0]==k);if(sub){run(sub);return}
  if(k=="cabinet"){run(SUB.agenda[1][0]);return}const z=HOME.find(x=>x[0]==k);if(!z)return;if(z[2]=="v"){const K=kids(k);K.length==1?run(K[0]):open(k);return}run(z)});
-const RM0=window.renderMain;window.renderMain=function(){const r=RM0.apply(this,arguments);try{if(WANT&&fin&&Date.now()-WANT<12e4)close();else bar()}catch(e){}return r};
+/* CW : sur téléphone, le dessin « Planning du cabinet » montre tout de suite le planning, sans passer par la liste */
+let CW=0;
+const RM0=window.renderMain;window.renderMain=function(){const r=RM0.apply(this,arguments);try{if(CW&&fin=="agenda"){if(Date.now()-CW<8000&&window.__agTab()=="c"&&window._agToMain)window._agToMain();CW=0}}catch(e){}try{if(WANT&&fin&&Date.now()-WANT<12e4)close();else bar()}catch(e){}return r};
 const RL0=window.renderList;window.renderList=function(){const r=RL0.apply(this,arguments);try{clearTimeout(RL0.t);RL0.t=setTimeout(()=>{draw();bar()},120)}catch(e){}return r};
 setInterval(()=>{if(document.visibilityState=="visible"){draw();bar()}},6e4);
 /* tâches : l'accueil suit tout de suite chaque changement */
