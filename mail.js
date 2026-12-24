@@ -1,0 +1,27 @@
+/* Boîte mail préférée : choisie une fois sur chaque appareil, puis utilisée par tous les boutons e-mail de l'appli.
+   L'appli ne se connecte à aucune boîte et n'envoie rien : elle ouvre le message prêt, c'est le praticien qui l'envoie. */
+(function(){
+"use strict";
+const AND=/Android/i.test(navigator.userAgent),N={gmail:"Gmail",outlook:"Outlook ou Hotmail",sys:"Me laisser choisir à chaque fois"};
+const key=()=>{let p="";try{p=(prCur()||{}).id||""}catch(e){}return"mailPref:"+p};
+const get=()=>{try{return JSON.parse(localStorage.getItem(key())||"null")}catch(e){return null}};
+const set=v=>{try{v?localStorage.setItem(key(),JSON.stringify(v)):localStorage.removeItem(key())}catch(e){}};
+const enc=encodeURIComponent,e1=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function parse(u){const s=String(u).slice(7),i=s.indexOf("?"),o={to:decodeURIComponent(i<0?s:s.slice(0,i)),subject:"",body:""};if(i>=0)s.slice(i+1).split("&").forEach(p=>{const j=p.indexOf("="),k=p.slice(0,j).toLowerCase();if(k in o)o[k]=decodeURIComponent(p.slice(j+1))});return o}
+function link(m,p){
+ if(!p||p.a=="sys")return"mailto:"+m.to+"?subject="+enc(m.subject)+"&body="+enc(m.body);
+ if(AND)return"intent:"+m.to+"?subject="+enc(m.subject)+"&body="+enc(m.body)+"#Intent;scheme=mailto;package="+(p.a=="gmail"?"com.google.android.gm":"com.microsoft.office.outlook")+";end";
+ return p.a=="gmail"?"https://mail.google.com/mail/?"+(p.e?"authuser="+enc(p.e)+"&":"")+"view=cm&fs=1&to="+enc(m.to)+"&su="+enc(m.subject)+"&body="+enc(m.body):"https://outlook.live.com/mail/0/deeplink/compose?to="+enc(m.to)+"&subject="+enc(m.subject)+"&body="+enc(m.body)}
+const WO=window.open.bind(window);
+function send(u){const m=parse(u),p=get();if(!p){pick(m);return}const l=link(m,p);if(/^https/.test(l))WO(l,"_blank","noopener");else location.href=l}
+window.open=function(u){if(/^mailto:/i.test(String(u||""))){send(u);return null}return WO.apply(null,arguments)};
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href^="mailto:"]');if(!a||e.defaultPrevented)return;e.preventDefault();send(a.getAttribute("href"))});
+/* première fois : on demande la boîte, puis le message s'ouvre dedans */
+function form(){const p=get()||{};return'<div class="mlf">'+Object.keys(N).map(k=>'<label style="display:flex;gap:10px;align-items:center;min-height:46px;font-size:16px"><input type="radio" name="mla" value="'+k+'"'+((p.a||"gmail")==k?" checked":"")+' style="width:20px;height:20px;flex:none"> '+N[k]+'</label>').join("")+(AND?"":'<label style="display:block;margin-top:6px">Mon adresse Gmail (utile si tu en as plusieurs)<input type="email" class="mle" autocomplete="email" autocapitalize="off" placeholder="nom@gmail.com" value="'+e1(p.e)+'" style="width:100%;font-size:16px;box-sizing:border-box"></label>')+"</div>"}
+const read=b=>{const r=b.querySelector("[name=mla]:checked"),i=b.querySelector(".mle");return{a:r?r.value:"gmail",e:i?i.value.trim():(get()||{}).e||""}};
+function pick(m){const o=document.createElement("div");o.id="mlov";o.setAttribute("role","dialog");o.setAttribute("aria-label","Choisir ma boîte mail");o.style.cssText="position:fixed;inset:0;z-index:9500;background:rgba(15,25,45,.55);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box";
+ o.innerHTML='<div class="card" style="max-width:420px;width:100%;max-height:100%;overflow:auto;border-radius:16px;padding:16px;margin:0"><h3 style="margin:0 0 4px">📧 Avec quelle boîte mail ?</h3><p class="sm2" style="margin:0 0 6px">Je la retiens : tu n’auras plus à choisir sur cet appareil.</p>'+form()+'<div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="pri mlok" style="flex:1;min-height:46px">Continuer</button><button type="button" class="mlno" style="min-height:46px">Annuler</button></div></div>';
+ document.body.append(o);o.addEventListener("click",e=>{if(e.target==o||e.target.closest(".mlno")){o.remove();return}if(e.target.closest(".mlok")){set(read(o));o.remove();const u="mailto:"+m.to+"?subject="+enc(m.subject)+"&body="+enc(m.body);send(u)}})}
+window.__mail={html:()=>'<div id="mlset"><p>Tous les boutons e-mail de l’appli ouvriront cette boîte, avec le message déjà écrit. Tu n’as plus qu’à l’envoyer.</p>'+form()+'<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button type="button" class="pri" data-mlsave>✔ Retenir cette boîte</button><button type="button" data-mltry>📧 Essayer</button></div><p id="mlm" role="status" style="font-weight:600;min-height:20px"></p><p class="sm2">Le choix vaut pour cet appareil et ce praticien. Fais-le une fois sur le téléphone, la tablette et l’ordinateur.'+(AND?" Si l’application Gmail ou Outlook contient plusieurs adresses, vérifie l’expéditeur en haut du message.":" Tu dois être déjà connecté à cette boîte dans ce navigateur.")+"</p></div>",_link:link,_parse:parse};
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-mlsave],[data-mltry]");if(!t)return;const b=document.getElementById("mlset"),v=read(b);set(v);document.getElementById("mlm").textContent="✓ Retenu : "+N[v.a]+(v.e&&v.a=="gmail"?" ("+v.e+")":"")+".";if("mltry"in t.dataset){let a="";try{a=(prCur()||{}).mail||(prCur()||{}).email||""}catch(x){}send("mailto:"+(v.e||a)+"?subject="+enc("Essai Easy Digital App")+"&body="+enc("Si tu vois ce message, le bouton e-mail ouvre la bonne boîte."))}});
+})();
