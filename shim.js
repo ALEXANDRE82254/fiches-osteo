@@ -31,7 +31,7 @@ window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 /* même numéro que V dans sw.js : à changer ensemble */
-var VER="232";
+var VER="233";
 var ov=null;
 /* écran d'ouverture, d'après l'image d'Alex : ses dessins autour, le logo, le nom et le code au milieu */
 var GCSS=`#gateov{position:fixed;inset:0;z-index:9999;overflow:auto;box-sizing:border-box;color:#f2f6fa;color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#05080d radial-gradient(60% 55% at 50% 45%,#12303a 0,#0a141c 55%,#05080d 100%)}
@@ -70,8 +70,9 @@ function show(html){if(!ov){var s=document.createElement("style");s.textContent=
 var BS='class="gb"',BP='class="gb pr"',DS="";
 /* quatre cases et un clavier ; vis = chiffres visibles (création du code) */
 function pad(){return'<div class="gd"><i></i><i></i><i></i><i></i><input id="a" name="z'+Date.now()+'" type="text" inputmode="none" maxlength="4" autocomplete="off" data-lpignore="true" aria-label="Code à 4 chiffres"></div><p id="m" role="alert"></p><div class="gk">'+[1,2,3,4,5,6,7,8,9].map(function(n){return'<button type="button" data-n="'+n+'">'+n+'</button>'}).join("")+'<span></span><button type="button" data-n="0">0</button><button type="button" data-n="x" aria-label="Effacer">⌫</button></div>'}
-function padOn(vis){var a=q("a"),B=ov.querySelectorAll(".gd i"),dr=function(){a.value=a.value.replace(/\D/g,"").slice(0,4);B.forEach(function(b,i){b.textContent=i<a.value.length?(vis?a.value[i]:"●"):"";b.className=i==a.value.length?"on":""})};a.oninput=dr;
- ov.querySelector(".gk").onclick=function(e){var n=e.target.dataset&&e.target.dataset.n;if(!n)return;a.value=n=="x"?a.value.slice(0,-1):(a.value+n).slice(0,4);msg("");dr()};dr();a.focus({preventScroll:true})}
+/* fin = appelée toute seule dès le 4e chiffre (code existant seulement, jamais à la création) */
+function padOn(vis,fin){var a=q("a"),tm=0,au=function(){clearTimeout(tm);if(fin&&a.value.length==4)tm=setTimeout(function(){if(a.isConnected&&a.value.length==4)fin()},150)},B=ov.querySelectorAll(".gd i"),dr=function(){a.value=a.value.replace(/\D/g,"").slice(0,4);B.forEach(function(b,i){b.textContent=i<a.value.length?(vis?a.value[i]:"●"):"";b.className=i==a.value.length?"on":""})};a.oninput=function(){msg("");dr();au()};
+ ov.querySelector(".gk").onclick=function(e){var n=e.target.dataset&&e.target.dataset.n;if(!n)return;a.value=n=="x"?a.value.slice(0,-1):(a.value+n).slice(0,4);msg("");dr();au()};dr();a.focus({preventScroll:true})}
 function q(id){return ov.querySelector("#"+id)}
 function msg(t){q("m").textContent=t}
 var fails=0,lock=0;
@@ -92,7 +93,7 @@ var FP={ok:false,
 window.__fp=FP;
 /* opts : create = nouveau code (tapé une seule fois, chiffres visibles) ; date = question de secours ; err = message ; forgot = bouton « Code oublié ? » (après une erreur) */
 function ask(title,opts){return new Promise(function(res){opts=opts||{};var f=!opts.create&&FP.has(),act=!opts.create&&FP.ok&&!f;
- show('<h2>'+title+'</h2>'+(f?'<button id="fp" '+BP+'>👆 Ouvrir avec mon empreinte</button><p>ou tape ton code</p>':"<p>"+(opts.create?"Choisis 4 chiffres faciles à retenir":"Saisis ton code d’accès")+"</p>")+pad()+(opts.date?'<p style="font-size:13px">Pour retrouver ton code si tu l’oublies : date de naissance de ton fils (ou une autre date que tu retiendras)</p><input id="d" type="date" aria-label="Date de secours">':"")+'<button id="ok" '+BP+'>VALIDER</button>'+(f?'<button id="fx" '+BS+' style="font-size:13px;font-weight:500">On me demande un code PIN : retirer l’empreinte ici</button>':"")+(act?'<p><label style="display:inline-flex;gap:8px;align-items:center"><input id="fa" type="checkbox" style="width:20px;height:20px"> 👆 Activer mon empreinte</label></p>':"")+(opts.forgot?'<button id="fg" '+BS+'>Code oublié ? Répondre à la question</button>':""));padOn(opts.create);
+ show('<h2>'+title+'</h2>'+(f?'<button id="fp" '+BP+'>👆 Ouvrir avec mon empreinte</button><p>ou tape ton code</p>':"<p>"+(opts.create?"Choisis 4 chiffres faciles à retenir":"Saisis ton code d’accès")+"</p>")+pad()+(opts.date?'<p style="font-size:13px">Pour retrouver ton code si tu l’oublies : date de naissance de ton fils (ou une autre date que tu retiendras)</p><input id="d" type="date" aria-label="Date de secours">':"")+'<button id="ok" '+BP+'>VALIDER</button>'+(f?'<button id="fx" '+BS+' style="font-size:13px;font-weight:500">On me demande un code PIN : retirer l’empreinte ici</button>':"")+(act?'<p><label style="display:inline-flex;gap:8px;align-items:center"><input id="fa" type="checkbox" style="width:20px;height:20px"> 👆 Activer mon empreinte (à cocher avant le code)</label></p>':"")+(opts.forgot?'<button id="fg" '+BS+'>Code oublié ? Répondre à la question</button>':""));padOn(opts.create,opts.create?null:function(){q("ok").click()});
   if(opts.err)msg(opts.err);
   var go=function(){var a=q("a").value;if(!/^\d{4}$/.test(a)){msg("Le code comporte 4 chiffres.");return}if(opts.date&&!q("d").value){msg("Indique la date de naissance.");return}res({p:a,d:opts.date?q("d").value:"",f:!!(q("fa")&&q("fa").checked)})};
   q("ok").onclick=go;ov.onkeydown=function(e){if(e.key=="Enter"&&e.target.tagName!="BUTTON")go()};var fg=q("fg");if(fg)fg.onclick=function(){res("forgot")};
@@ -102,7 +103,7 @@ function offerFp(want){return new Promise(function(res){var no;try{no=localStora
  show('<h2>👆 Ton empreinte</h2><p>La prochaine fois, veux-tu ouvrir l’appli avec l’empreinte déjà enregistrée sur cet appareil ?</p><p style="font-size:13px">⚠ Si l’appareil te demande un <b>code PIN</b> au lieu du doigt, il n’a pas d’empreinte : annule et touche « Non ».</p><p style="font-size:13px">Ton code marchera toujours.</p><p id="m"></p><button id="ok" '+BP+'>Oui, activer</button><button id="no" '+BS+'>Non</button>');
  q("ok").onclick=function(){q("ok").disabled=true;msg("");FP.add().then(function(){res()},function(){q("ok").disabled=false;msg("L’empreinte n’a pas été activée. Réessaie, ou touche Non.")})};
  q("no").onclick=function(){try{localStorage.setItem("fpNo","1")}catch(e){}res()}})}
-function askSec(t){return new Promise(function(res){show('<h2>Code oublié</h2><p id="qt"></p>'+pad()+'<button id="ok" '+BP+'>VALIDER</button><button id="no" '+BS+'>Retour</button>');padOn();q("qt").textContent=t;ov.onkeydown=function(e){if(e.key=="Enter"&&e.target.tagName!="BUTTON")q("ok").click()};q("ok").onclick=function(){/^\d{4}$/.test(q("a").value)?res(q("a").value):msg("La réponse comporte 4 chiffres.")};q("no").onclick=function(){res(null)}})}
+function askSec(t){return new Promise(function(res){show('<h2>Code oublié</h2><p id="qt"></p>'+pad()+'<button id="ok" '+BP+'>VALIDER</button><button id="no" '+BS+'>Retour</button>');padOn(0,function(){q("ok").click()});q("qt").textContent=t;ov.onkeydown=function(e){if(e.key=="Enter"&&e.target.tagName!="BUTTON")q("ok").click()};q("ok").onclick=function(){/^\d{4}$/.test(q("a").value)?res(q("a").value):msg("La réponse comporte 4 chiffres.")};q("no").onclick=function(){res(null)}})}
 function askDate(){return new Promise(function(res){show('<h2>Code oublié</h2><p>Date de naissance de ton fils (ou la date que tu avais choisie)</p><input id="d" type="date" '+DS+'><p id="m"></p><button id="ok" '+BP+'>Valider</button><button id="no" '+BS+'>Retour</button>');q("ok").onclick=function(){q("d").value?res(q("d").value):msg("Choisis une date.")};q("no").onclick=function(){res(null)}})}
 async function gate(){
  await FP.init();
