@@ -2646,7 +2646,7 @@ function prRead(){document.querySelectorAll("#prform [data-pf]").forEach(i=>PE.p
 function prTvs(){const c=document.getElementById("prtva");if(!c)return;document.getElementById("prtvb").style.display=c.checked?"":"none";document.getElementById("prtvi").textContent=c.checked?"Tes factures animales détailleront le prix hors taxe, la TVA et le total. Le tarif que tu saisis est le total payé par le client. Les factures humaines ne changent pas.":"Tes factures animales afficheront « TVA non applicable », avec l’article de loi. Les factures humaines ne changent pas."}
 document.addEventListener("change",e=>{if(e.target.id=="prtva")prTvs()});
 document.addEventListener("input",e=>{if(PE&&e.target.dataset&&/^(nom|pre)$/.test(e.target.dataset.pf||"")){prRead();prIcos()}});
-document.addEventListener("change",async e=>{if((e.target.id!="prphoto"&&e.target.id!="prphotocam")||!e.target.files[0]||!PE)return;try{PE.p.photo=await shrink(e.target.files[0]);prIcos()}catch(er){prSay("Photo illisible : essaie une autre image.")}e.target.value=""});
+document.addEventListener("change",async e=>{if((e.target.id!="prphoto"&&e.target.id!="prphotocam")||!e.target.files[0]||!PE)return;try{PE.p.photo=await shrink(e.target.files[0]);delete PE.p.noph;prIcos()}catch(er){prSay("Photo illisible : essaie une autre image.")}e.target.value=""});
 document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("button");if(!b)return;const D0=b.dataset,ov=b.closest(".prov");
  if(b.id=="prchip"){prGate(true);return}
  if(b.id=="prset"){prList();return}
@@ -2657,8 +2657,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.c
  else if("prnew"in D0)prForm({id:"pr"+Date.now().toString(36),nom:"",pre:"",adr:P0.adr,cp:P0.cp,vil:P0.vil,jours:[],col:PCOL[prAll().length%PCOL.length],ico:""},false,true);
  else if(D0.predit){const p=prGet(D0.predit);let k=p.id==PR;if(!k){if(p.id=="p0"&&!p.h){const t0=PINT;PINT=0;k=await appGate();PINT=t0}else k=await prCode(p)}if(k){prForm(p,false,false);if(D0.mdp)setTimeout(()=>{const e=document.getElementById("prmdp");if(e)e.scrollIntoView({block:"start"})},60)}}
  else if("prclose"in D0){const f=ov.id=="prform"&&PE.first;if(ov.id=="prform")PE=null;ov.remove();if(f){try{sessionStorage.setItem("pratLater","1")}catch(er){}prSet("p0")}else if(ov.id=="prgate")document.body.classList.remove("prgate")}
- else if("prnoph"in D0){delete PE.p.photo;prIcos()}
- else if(D0.prico!==undefined){PE.p.ico=D0.prico;delete PE.p.photo;prIcos()}
+ else if("prnoph"in D0){delete PE.p.photo;PE.p.noph=1;prIcos()}
+ else if(D0.prico!==undefined){if(PE.p.photo&&!PE.icok){PE.icok=1;prSay("Ce dessin remplacera ta photo. Touche-le encore une fois pour confirmer.");return}PE.p.ico=D0.prico;if(PE.p.photo){delete PE.p.photo;PE.p.noph=1}prIcos()}
  else if(D0.prcol){PE.p.col=D0.prcol;prIcos()}
  else if(D0.prj){const j=PE.p.jours,i=j.indexOf(D0.prj);i<0?j.push(D0.prj):j.splice(i,1);b.setAttribute("aria-pressed",i<0)}
  else if("prsigclr"in D0){const c=document.getElementById("prcv");c.getContext("2d").clearRect(0,0,600,220);PE.sig=""}

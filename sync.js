@@ -35,12 +35,16 @@ function upload(r,ex){var meta={name:fname(r),appProperties:{t:String(r.t)}};if(
  var b="osteo"+Date.now(),body="--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+"\r\n--"+b+"\r\nContent-Type: application/json\r\n\r\n"+JSON.stringify({c:r.c,id:r.id,d:r.d,t:r.t,del:r.del||0})+"\r\n--"+b+"--";
  return gj(UP+"/files"+(ex?"/"+ex.id:"")+"?uploadType=multipart&fields=id",{method:ex?"PATCH":"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body:body})}
 function pool(items,n,fn){var i=0,err=null;return new Promise(function(ok){var run=0;function next(){if(i>=items.length&&run==0)return ok(err);while(run<n&&i<items.length){(function(it){run++;fn(it).catch(function(e){err=e}).then(function(){run--;next()})})(items[i++])}}next()})}
+/* photo du praticien : une fiche remplie de nouveau sans photo (appareil neuf) n'efface pas la photo connue, sauf si elle a été retirée exprès (noph) */
+function noPh(d){return d&&!d.photo&&!d.noph}
+function keepPh(r,x){if(r.c!="prats"||!x||!noPh(r.d))return Promise.resolve(r);
+ return gj(API+"/files/"+x.id+"?alt=media").then(function(q){return q.json()}).then(function(o){if(!o||!o.d||!o.d.photo)return r;r.d.photo=o.d.photo;return window.__osteo.put(r).then(function(){return r})})}
 function sync(){if(busy){again=true;return Promise.resolve()}busy=true;set("Synchronisation…");var up=0,down=0;
  return folder().then(function(){return Promise.all([listRemote(),window.__osteo.raw().then(function(r){return r.filter(function(x){return x.c!="cfg"})})])}).then(function(a){var remote=a[0],rows=a[1],local={};
   var ups=[],downs=[];rows.forEach(function(r){var n=fname(r);local[n]=1;var x=remote[n];if(!x||(r.t||0)>x.t)ups.push([r,x])});
   var byName={};rows.forEach(function(r){byName[fname(r)]=r});
   Object.keys(remote).forEach(function(n){var r=byName[n];if(!r||remote[n].t>(r.t||0))downs.push([n,remote[n]])});
-  var e1=null;return pool(ups,4,function(u){up++;return upload(u[0],u[1])}).then(function(x){e1=x;return pool(downs,4,function(d){down++;return gj(API+"/files/"+d[1].id+"?alt=media").then(function(r){return r.json()}).then(function(o){if(!o||!o.c||!o.id||o.c=="cfg")return;return window.__osteo.put({p:o.c+"/"+o.id,c:o.c,id:o.id,d:o.d,t:o.t||d[1].t,del:o.del?1:undefined})})})}).then(function(e2){if(e1||e2)throw (e1||e2)})})
+  var e1=null;return pool(ups,4,function(u){up++;return keepPh(u[0],u[1]).then(function(r){return upload(r,u[1])})}).then(function(x){e1=x;return pool(downs,4,function(d){down++;return gj(API+"/files/"+d[1].id+"?alt=media").then(function(r){return r.json()}).then(function(o){if(!o||!o.c||!o.id||o.c=="cfg")return;var L=byName[d[0]],T=o.t||d[1].t;if(o.c=="prats"&&noPh(o.d)&&L&&L.d&&L.d.photo){o.d.photo=L.d.photo;T=Math.max(T,d[1].t)+1;again=true}return window.__osteo.put({p:o.c+"/"+o.id,c:o.c,id:o.id,d:o.d,t:T,del:o.del?1:undefined})})})}).then(function(e2){if(e1||e2)throw (e1||e2)})})
  .then(function(){set("Drive à jour ✓ "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+(up||down?" (↑"+up+" ↓"+down+")":""))})
  .catch(function(e){set("Drive : "+(e&&e.message||e))}).then(function(){busy=false;if(again){again=false;return sync()}})}
 function schedule(){if(!tok)return;clearTimeout(timer);timer=setTimeout(function(){sync()},4000)}

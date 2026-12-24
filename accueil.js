@@ -42,7 +42,7 @@ function cards(){const L=window.__cab?window.__cab.day(today()):[],n=new Date(),
  +'<section class="hc"><h2>📝 À faire</h2>'+(T?'<button type="button" class="hrv nx" data-h="cabinet"><span>🔔 '+T+" rappel"+(T>1?"s":"")+" SMS à envoyer pour demain</span></button>":"")+(P.length?P.slice(0,6).map((m,i)=>'<button type="button" class="hrv'+(i%2?" alt":"")+'" data-h="memo"><span>'+esc(m.t)+"</span></button>").join(""):T?"":"<p>Rien en attente.</p>")+"</section>"
  +'<section class="hc"><h2>📊 Mon activité</h2><div><b>'+a+"</b> séance"+(a>1?"s":"")+" notée"+(a>1?"s":"")+" aujourd’hui<br><b>"+b+"</b> ce mois-ci</div>"+(gd?"<p>☁ Google Drive est relié.</p>":ag<0||ag>30?'<button type="button" class="hrv" data-hsave="1"><span class="hal">⚠ '+(ag<0?"Aucune sauvegarde faite sur cet appareil":"Dernière sauvegarde il y a "+ag+" jours")+" : touche ici</span></button>":"<p>💾 Sauvegarde faite "+(ag?"il y a "+ag+" jour"+(ag>1?"s":""):"aujourd’hui")+"</p>")+"</section></div>"}
 function draw(){if(!document.body.classList.contains("home"))return;if(V&&SUB[V])H.innerHTML='<div class="hin"><div class="hhd"><button type="button" data-h="home" aria-label="Retour à l’accueil">◀</button><h1>'+SUB[V][0]+'</h1></div><div class="hgrid hsub">'+kids(V).map(tile).join("")+'</div><div class="hhd"><button type="button" data-h="home" aria-label="Retour à l’accueil">◀</button></div></div>';
- else{const p=prCur()||{};H.innerHTML='<div class="hin"><div class="hhd"><h1>Bonjour'+(p.pre?" "+esc(p.pre):"")+'</h1></div><div class="hgrid">'+shown().map(tile).join("")+"</div>"+cards()+"</div>"}}
+ else{const p=prCur()||{};H.innerHTML='<div class="hin"><div class="hhd"><button type="button" id="hav" title="'+(prAct().length>1?"Changer de praticien":"Ma fiche praticien")+'" aria-label="'+(prAct().length>1?"Changer de praticien":"Ma fiche praticien")+'" style="border:0!important;background:none!important;padding:0!important;border-radius:50%;flex:none;line-height:0;box-shadow:none">'+prAv(p,56)+'</button><h1>Bonjour'+(p.pre?" "+esc(p.pre):"")+'</h1></div><div class="hgrid">'+shown().map(tile).join("")+"</div>"+cards()+"</div>"}}
 function open(v){V=v||"";WANT=0;document.body.classList.add("home");try{sgHide()}catch(e){}draw();bar();H.scrollTop=0;window.scrollTo(0,0)}
 function close(){WANT=0;if(document.body.classList.contains("home")){document.body.classList.remove("home");window.scrollTo(0,0)}BS="";bar()}
 const tap=s=>{const e=$q(s);if(e)e.click()};
@@ -64,6 +64,9 @@ const RL0=window.renderList;window.renderList=function(){const r=RL0.apply(this,
 setInterval(()=>{if(document.visibilityState=="visible"){draw();bar()}},6e4);
 /* tâches : l'accueil suit tout de suite chaque changement */
 const MB0=window.memoBadge;window.memoBadge=function(){const r=MB0.apply(this,arguments);try{draw();BS="";bar()}catch(e){}return r};
+/* photo du praticien à côté du bonjour : suit la fiche, et ouvre le choix du praticien (ou la fiche s'il est seul) */
+const PC0=window.prChip;window.prChip=function(){const r=PC0.apply(this,arguments);try{draw()}catch(e){}return r};
+document.addEventListener("click",e=>{if(!e.target.closest||!e.target.closest("#hav"))return;if(prAct().length>1)prGate(true);else prForm(prCur(),false,false)});
 open("");
 /* après l'ouverture (code, praticien), les données arrivent : on redessine */
 [1500,4000].forEach(t=>setTimeout(()=>{draw();BS="";bar()},t));if(window.__appReady)window.__appReady.then(()=>setTimeout(()=>{draw();BS="";bar()},400));

@@ -31,7 +31,7 @@ window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 /* même numéro que V dans sw.js : à changer ensemble */
-var VER="224";
+var VER="225";
 var ov=null;
 function show(html){if(!ov){ov=document.createElement("div");ov.id="gateov";ov.style.cssText="position:fixed;inset:0;z-index:9999;background:#fcfdff url(cabinet.svg) center bottom/max(100%,820px) auto no-repeat;color:#23302b;display:flex;align-items:flex-start;justify-content:center;font-family:system-ui,sans-serif;overflow:auto;padding:max(14px,3vh) 0 20px;box-sizing:border-box";(document.body||document.documentElement).appendChild(ov)}
  ov.innerHTML='<div style="max-width:330px;width:86%;text-align:center;background:rgba(255,255,255,.93);border-radius:20px;padding:14px 18px 6px;box-shadow:0 8px 30px rgba(27,44,74,.22)"><img src="icon-192.png" width="96" height="96" alt="Logo" style="margin-bottom:2px"><div style="font-weight:800;font-size:19px;color:#1f2f86">Easy Digital App</div>'+html+'<p style="font-size:12px;color:#888;margin:8px 0 4px">Version '+VER+'</p></div>';return ov}
@@ -87,7 +87,9 @@ var gating=false;
 function start(){if(gating)return;gating=true;ov=null;
  var st=document.createElement("style");st.id="gatecss";st.textContent="body>*:not(#gatecover):not(#gateov){visibility:hidden}";document.head.appendChild(st);
  var cv=document.createElement("div");cv.id="gatecover";cv.style.cssText="position:fixed;inset:0;background:#fff;z-index:9998";document.body.appendChild(cv);
- gate().then(function(){released=true;gating=false;if(ov)ov.remove();cv.remove();st.remove();window.__appReadyOk()}).catch(function(e){show('<p>Stockage local indisponible sur ce navigateur.</p>')})}
+ gate().then(function(){released=true;gating=false;if(ov)ov.remove();cv.remove();st.remove();window.__appReadyOk();
+ /* demande au navigateur de ne pas effacer les fiches tout seul quand la mémoire manque */
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(function(k){return k||navigator.storage.persist()}).catch(function(){})}catch(e){}}).catch(function(e){show('<p>Stockage local indisponible sur ce navigateur.</p>')})}
 /* bandeau « nouvelle version » : compare le numéro en ligne à celui de l'appli ouverte */
 function verCheck(){if(!navigator.onLine||document.getElementById("newver"))return;fetch("sw.js?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){var m=t.match(/osteo-v(\d+)/);if(!m||+m[1]<=+VER||document.getElementById("newver"))return;
  var b=document.createElement("button");b.id="newver";b.type="button";b.textContent="🔄 Nouvelle version "+m[1]+" : touche ici pour mettre à jour";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:9000;width:max-content;max-width:calc(100vw - 24px);background:#1d4d3c;color:#fff;border:0;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;box-shadow:0 3px 12px rgba(0,0,0,.35)";
