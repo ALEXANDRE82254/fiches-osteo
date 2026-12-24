@@ -574,7 +574,12 @@ document.addEventListener("click",e=>{const sv=e.target.closest&&e.target.closes
  sv.innerHTML=tgoInner(c);const t=document.getElementById("tgol_"+c.id);if(t)t.textContent=tgoTxt(c);const L=document.getElementById("lnl_"+c.id);if(L)L.innerHTML=lnList(c);const ph=document.getElementById("ph_"+c.id);if(ph)ph.textContent=phTxt(c);touch(k,d)});
 let MEMO=[],MEMOX=[],MEMOauto=false,SMP=null;
 const memoToday=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-function memoBadge(){const ba=document.getElementById("memoban"),P=MEMO.filter(m=>!m.done);if(ba){if(!P.length||fin=="agenda")ba.style.display="none";else{ba.style.display="";let hid=false;try{hid=localStorage.getItem("memoHide")=="1"}catch(e){}if(hid){ba.setAttribute("data-memoeye","1");ba.innerHTML='👁 <b>Mémo ('+P.length+')</b> <span class="sm2">appuie pour afficher</span>'}else{ba.removeAttribute("data-memoeye");ba.innerHTML='<span style="float:right;display:flex;gap:4px"><button type="button" data-memoeye title="Masquer le mémo" style="padding:0 8px;font-size:16px">👁</button><button type="button" data-memoclr title="Effacer tout le mémo" style="padding:0 8px;font-size:16px">🗑</button><button type="button" data-memomic2 title="Dicter un mémo" style="padding:0 8px;font-size:16px">🎤</button></span><b>📝 À faire</b>'+P.slice(0,4).map(m=>'<div style="margin-top:2px">• '+esc(m.t)+"</div>").join("")+(P.length>4?'<div class="sm2">… et '+(P.length-4)+" autre"+(P.length>5?"s":"")+"</div>":"")}}}const b=document.getElementById("memob");if(!b)return;const n=P.length;b.textContent="📝"+(n?" "+n:"")}
+/* À faire : derrière le code secret, et chacun ne voit que ses tâches (m.prat ; sans nom = titulaire) */
+let MEMOA=[],MLK=true;const memoLocked=()=>Date.now()-PINT>=9e5;
+function memoMine(){const A=MEMOA.filter(m=>(m.prat||"p0")==PR);MEMO=A.filter(m=>!m.sup);MEMOX=A.filter(m=>m.sup).sort((a,b)=>b.sup-a.sup)}
+async function memoGate(){if(!memoLocked()||await pinGate()){MLK=false;memoMine();memoBadge();memoOpen()}}
+setInterval(()=>{const k=memoLocked();if(k==MLK)return;MLK=k;if(k)memoClose();memoBadge()},1000);
+function memoBadge(){const LK=memoLocked(),ba=document.getElementById("memoban"),P=LK?[]:MEMO.filter(m=>!m.done);if(LK){const v=document.getElementById("memoov");if(v)v.remove()}if(ba){if(!P.length||fin=="agenda")ba.style.display="none";else{ba.style.display="";let hid=false;try{hid=localStorage.getItem("memoHide")=="1"}catch(e){}if(hid){ba.setAttribute("data-memoeye","1");ba.innerHTML='👁 <b>Mémo ('+P.length+')</b> <span class="sm2">appuie pour afficher</span>'}else{ba.removeAttribute("data-memoeye");ba.innerHTML='<span style="float:right;display:flex;gap:4px"><button type="button" data-memoeye title="Masquer le mémo" style="padding:0 8px;font-size:16px">👁</button><button type="button" data-memoclr title="Effacer tout le mémo" style="padding:0 8px;font-size:16px">🗑</button><button type="button" data-memomic2 title="Dicter un mémo" style="padding:0 8px;font-size:16px">🎤</button></span><b>📝 À faire</b>'+P.slice(0,4).map(m=>'<div style="margin-top:2px">• '+esc(m.t)+"</div>").join("")+(P.length>4?'<div class="sm2">… et '+(P.length-4)+" autre"+(P.length>5?"s":"")+"</div>":"")}}}const b=document.getElementById("memob");if(!b)return;const n=P.length;b.textContent="📝"+(n?" "+n:"")}
 document.addEventListener("click",e=>{const q=e.target.closest&&e.target.closest("[data-memoeye]");if(!q)return;e.stopImmediatePropagation();e.preventDefault();let h=false;try{h=localStorage.getItem("memoHide")=="1"}catch(er){}try{localStorage.setItem("memoHide",h?"0":"1")}catch(er){}memoBadge()},true);
 document.addEventListener("click",e=>{const q=e.target.closest&&e.target.closest("[data-memoclr],[data-memomic2]");if(!q)return;e.stopImmediatePropagation();e.preventDefault();
  if(q.hasAttribute("data-memoclr")){if(!q.dataset.arm){q.dataset.arm="1";q.textContent="⚠ Tout effacer ?";setTimeout(()=>{if(q.isConnected){delete q.dataset.arm;q.textContent="🗑"}},4000);return}
@@ -596,13 +601,13 @@ function memoClose(){const o=document.getElementById("memoov");if(o)o.remove()}
 function memoOpen(){if(document.getElementById("memoov"))return;const o=document.createElement("div");o.id="memoov";o.style.cssText="position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:14px";
  o.innerHTML='<div style="background:var(--card,#fff);color:var(--tx,#23302b);border-radius:12px;max-width:520px;width:100%;max-height:85vh;overflow:auto;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.35)"><div style="display:flex;align-items:center;gap:8px"><b style="font-size:19px;flex:1">📝 À faire</b><button type="button" id="memox" style="font-size:16px">Fermer</button></div><div id="memol"></div><div style="display:flex;gap:6px;margin-top:10px"><input id="memoin" placeholder="Ex. : envoyer les factures à Equisud" style="flex:1;font-size:16px"><button type="button" id="memomic" title="Dicter" style="font-size:16px">🎤</button><button type="button" class="pri" id="memoadd" style="font-size:16px">Ajouter</button></div><div id="memomsg" class="sm2" style="margin-top:4px"></div><div class="sm2" style="margin-top:4px"><a href="#" id="memokey">🔑 Activer le résumé des dictées (clé)</a></div></div>';
  document.body.append(o);memoList();if(SMPclaude){const mk=document.getElementById("memokey");if(mk)mk.style.display="none"}if(!dict){const mm=document.getElementById("memomic");if(mm)mm.style.display="none"}}
-function memoAdd(){const i=document.getElementById("memoin");if(!i)return;const t=i.value.trim();if(!t||!db)return;const id="m"+Date.now().toString(36);const m={id,t,done:false,t0:Date.now()};MEMO.push(m);i.value="";const mg=document.getElementById("memomsg");if(mg)mg.textContent="";memoList();memoBadge();db.doc("memos/"+id).set(m).catch(()=>{});i.focus()}
-function memoStart(){try{db.collection("memos").onSnapshot(s=>{const A=s.docs.map(x=>x.data()).filter(Boolean).sort((a,b)=>(a.t0||0)-(b.t0||0));MEMO=A.filter(m=>!m.sup);MEMOX=A.filter(m=>m.sup).sort((a,b)=>b.sup-a.sup);memoBadge();memoList();
-  if(!MEMOauto){MEMOauto=true;let last="";try{last=localStorage.getItem("memoJour")||""}catch(e){}if(MEMO.some(m=>!m.done)&&last!=memoToday()){try{localStorage.setItem("memoJour",memoToday())}catch(e){}memoOpen()}}},()=>{})}catch(e){}}
+function memoAdd(){const i=document.getElementById("memoin");if(!i)return;const t=i.value.trim();if(!t||!db)return;const id="m"+Date.now().toString(36);const m={id,t,done:false,t0:Date.now(),prat:PR};MEMOA.push(m);MEMO.push(m);i.value="";const mg=document.getElementById("memomsg");if(mg)mg.textContent="";memoList();memoBadge();db.doc("memos/"+id).set(m).catch(()=>{});i.focus()}
+function memoStart(){try{db.collection("memos").onSnapshot(s=>{const A=s.docs.map(x=>x.data()).filter(Boolean).sort((a,b)=>(a.t0||0)-(b.t0||0));MEMOA=A;memoMine();memoBadge();memoList();
+  if(!MEMOauto&&!memoLocked()){MEMOauto=true;let last="";try{last=localStorage.getItem("memoJour")||""}catch(e){}if(MEMO.some(m=>!m.done)&&last!=memoToday()){try{localStorage.setItem("memoJour",memoToday())}catch(e){}memoOpen()}}},()=>{})}catch(e){}}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("#memob,#memoban,#memox,#memoadd,#memomic,#memoundo,[data-memo-del]");if(!t)return;
  if(t.id=="memoundo"){e.preventDefault();const i=document.getElementById("memoin");if(i&&memoOrig)i.value=memoOrig;const m=document.getElementById("memomsg");if(m)m.textContent="";return}
  if(t.id=="memomic"){if(!dict)return;const i=document.getElementById("memoin");if(mic===t){dict.stop();return}tgt=i;if(mic)mic.classList.remove("live");mic=t;t.classList.add("live");i.focus();if(!live)dict.start({language:"fr"}).catch(()=>{t.classList.remove("live");mic=null});return}
- if(t.id=="memob"||t.id=="memoban"){memoOpen();return}if(t.id=="memox"){memoClose();return}if(t.id=="memoadd"){memoAdd();return}
+ if(t.id=="memob"||t.id=="memoban"){memoGate();return}if(t.id=="memox"){memoClose();return}if(t.id=="memoadd"){memoAdd();return}
  const id=t.dataset.memoDel,m=MEMO.find(x=>x.id==id);if(!m)return;MEMO=MEMO.filter(x=>x.id!=id);memoBin(m);memoList();memoBadge()});
 document.addEventListener("change",e=>{const c=e.target;if(!c.dataset||!c.dataset.memoDone)return;const m=MEMO.find(x=>x.id==c.dataset.memoDone);if(!m)return;m.done=c.checked;memoList();memoBadge();try{db.doc("memos/"+m.id).set(m)}catch(er){}});
 document.addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target&&e.target.id=="memoin"){e.preventDefault();memoAdd()}});
@@ -1760,7 +1765,7 @@ async function appGate(){if(Date.now()-PINT<9e5)return true;if(Date.now()<PINL){
 /* tant que l’appli est utilisée, les zones privées restent ouvertes ; elles se referment après 15 min sans toucher l’appli */
 ["pointerdown","keydown"].forEach(t=>document.addEventListener(t,()=>{if(Date.now()-PINT<9e5)PINT=Date.now()},true));
 /* agenda : les tournées chevaux demandent le code, le planning du cabinet reste libre */
-window.__relock=()=>{PINT=0;if(finLocked(fin)){fin="";cur=null;renderSide();renderMain()}if(prAct().length>1)prGate(false)};
+window.__relock=()=>{PINT=0;try{memoClose();memoBadge()}catch(e){}if(finLocked(fin)){fin="";cur=null;renderSide();renderMain()}if(prAct().length>1)prGate(false)};
 const onlyP0=()=>st("Réservé à "+prName(prGet("p0"))+" : ce sont ses données personnelles.");
 const p0Zone=f=>f=="math"||(f=="agenda"&&window.__agTab&&window.__agTab()=="h");
 const finLocked=f=>PR!="p0"&&p0Zone(f)||(f=="pay"||f=="rec"||f=="math"||(f=="agenda"&&window.__agTab&&window.__agTab()=="h"))&&Date.now()-PINT>=9e5;
@@ -2612,7 +2617,7 @@ const prHd=(p,hu)=>{const w=prWeb(p.web),t=p.por?"Portable : "+p.por:p.cab?"Cabi
 function prSave(p){const i=PST.findIndex(x=>x.id==p.id);if(i<0)PST.push(p);else PST[i]=p;try{localStorage.setItem("pratsCache",JSON.stringify(PST))}catch(e){}prChip();return db?db.doc("prats/"+p.id).set(p):Promise.reject(new Error("stockage indisponible"))}
 /* pastille du praticien en haut de l'appli */
 function prChip(){const a=document.querySelector("aside");if(!a)return;let b=document.getElementById("prchip");if(!b){b=document.createElement("button");b.type="button";b.id="prchip";b.title="Changer de praticien";a.insertBefore(b,a.firstChild)}const mb=document.querySelector('#finnav [data-fin="math"]');if(mb)mb.style.display=PR=="p0"?"":"none";b.innerHTML=prAv(prCur(),28)+'<b>'+esc(prName(prCur()))+'</b><small>Changer</small>'}
-const prSet=id=>{if(id!=PR){PINT=0;if(fin)fin=""}PR=id;PRok=true;try{sessionStorage.setItem("prat",JSON.stringify({id,t:Date.now()}))}catch(e){}prChip();document.body.classList.remove("prgate")};
+const prSet=id=>{if(id!=PR){PINT=0;if(fin)fin=""}PR=id;PRok=true;try{memoMine();memoClose();memoBadge()}catch(e){}try{sessionStorage.setItem("prat",JSON.stringify({id,t:Date.now()}))}catch(e){}prChip();document.body.classList.remove("prgate")};
 function prBox(id,html){const o=document.createElement("div");o.id=id;o.className="prov";o.innerHTML='<div class="prin">'+html+'</div>';const old=document.getElementById(id);if(old)old.remove();document.body.appendChild(o);return o}
 /* code personnel */
 let PRF=0,PRL=0;
@@ -3319,6 +3324,7 @@ if(document.readyState=="loading")document.addEventListener("DOMContentLoaded",s
 <script src="kine.js"></script>
 <script src="mail.js"></script>
 <script src="stats.js"></script>
+<script src="reprise.js"></script>
 <script src="menu.js"></script>
 <script src="accueil.js"></script>
 <script src="perso.js"></script>
