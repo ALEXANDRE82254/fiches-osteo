@@ -37,7 +37,7 @@ async function backup(A,force){const F=await files(A),L=k=>F.find(f=>f.appProper
 /* appelé après chaque synchronisation réussie (toutes les 2 minutes au plus) */
 let next=0;
 window.addEventListener("coffre",()=>{next=0});
-window.__sauve=async()=>{if(busy||Date.now()<next||!window.CompressionStream)return;busy=true;try{await backup(main);await coffre(main,4);s("sv_at",String(Date.now()));s("sv_er","");next=Date.now()+5*6e4}catch(e){s("sv_er",String(e&&e.message||e));next=Date.now()+5*6e4}busy=false;info();rappel()};
+window.__sauve=async()=>{/* un appareil de collègue n'a pas tout : il ne fait pas la sauvegarde du cabinet */if((window.__devCol&&window.__devCol())||busy||Date.now()<next||!window.CompressionStream)return;busy=true;try{await backup(main);await coffre(main,4);s("sv_at",String(Date.now()));s("sv_er","");next=Date.now()+5*6e4}catch(e){s("sv_er",String(e&&e.message||e));next=Date.now()+5*6e4}busy=false;info();rappel()};
 /* --- deuxième adresse --- */
 function login2(){return new Promise((ok,ko)=>{if(!(window.google&&google.accounts&&google.accounts.oauth2))return ko(new Error("connecte d’abord Google Drive"));
  const h=g("gd2_hint"),c=google.accounts.oauth2.initTokenClient({client_id:window.OSTEO_CFG.clientId,scope:"https://www.googleapis.com/auth/drive.file",callback:r=>{if(r&&r.access_token){t2=r.access_token;x2=Date.now()+((r.expires_in||3600)-60)*1000;ok()}else ko(new Error(r&&r.error||"connexion refusée"))},error_callback:e=>ko(new Error(e&&e.type=="popup_closed"?"fenêtre fermée":e&&e.type||"connexion annulée"))});

@@ -1770,11 +1770,13 @@ async function appGate(){if(Date.now()-PINT<9e5)return true;PINL=Math.max(PINL,w
  const bad=()=>{const w=window.__try.bad("s");if(w){PINL=Date.now()+w;st("Trop d’essais : réessaie dans "+window.__try.txt(w));return true}};
  const quest=async t=>{const o=prGet("p0");if(o.sh)return secAsk(o,bad);let er="";for(;;){const dq=await dateBox(t,er+"Date de naissance de ton fils");if(!dq)return false;if(Q.includes(await sha("dn:"+dq)))return true;er="Date incorrecte. ";if(bad())return false}};
  const fresh=async()=>{const p=await privNew("Choisis ton code secret (4 chiffres), différent du code d’entrée",true);if(!p)return false;try{await privPut(p)}catch(e){st("Code non enregistré");return false}PINT=Date.now();PINF=0;window.__try.ok("s");st("Code secret enregistré");return true};
+ const DC=window.__devCol();if(!ph&&!own&&DC){st("Le code de "+prName(prGet("p0"))+" n’est pas encore arrivé sur cet appareil.");return false}
  if(!ph&&!own)return fresh(); /* aucun code privé encore : on le choisit une fois ; la question ne sert qu’après une erreur de code */
- let err="";for(;;){const p=await pinBox("Ton code secret",false,false,err,true);if(!p)return false;
-  if(p=="__fp"){PINT=Date.now();PINF=0;window.__try.ok("s");return true}
+ let err="";for(;;){const p=await pinBox(DC?"Code secret de "+esc(prName(prGet("p0"))):"Ton code secret",false,false,err,!DC);if(!p)return false;
+  /* l’empreinte enregistrée sur l’appareil d’un collègue est la sienne : elle n’ouvre pas la partie du titulaire */
+  if(p=="__fp"&&DC){err="Il faut le code.";continue}if(p=="__fp"){PINT=Date.now();PINF=0;window.__try.ok("s");return true}
   if(p=="__forgot"){if(!Q.length&&!prGet("p0").sh){st("Aucune date enregistrée : demande-moi de réinitialiser le code");return false}if(!await quest("Code oublié")){if(Date.now()<PINL)return false;continue}return fresh()}
-  const hp=await sha(p);if((ph&&hp==ph)||(own&&await sha("pr:p0:"+p)==own)){PINT=Date.now();PINF=0;window.__try.ok("s");if(!own&&prAct().length>1){try{await prSave(Object.assign({},prGet("p0"),{h:await sha("pr:p0:"+p)}))}catch(e){}}return true}
+  const hp=await sha(p);if((ph&&hp==ph&&!DC)||(own&&await sha("pr:p0:"+p)==own)){PINT=Date.now();PINF=0;window.__try.ok("s");if(!own&&prAct().length>1){try{await prSave(Object.assign({},prGet("p0"),{h:await sha("pr:p0:"+p)}))}catch(e){}}return true}
   err=A&&A.h==hp?"C’est le code d’entrée. Ici, il faut ton code secret.":"Code incorrect.";if(bad())return false}}
 /* tant que l’appli est utilisée, les zones privées restent ouvertes ; elles se referment après 15 min sans toucher l’appli */
 ["pointerdown","keydown"].forEach(t=>document.addEventListener(t,()=>{if(Date.now()-PINT<9e5)PINT=Date.now()},true));
@@ -2639,7 +2641,7 @@ const prSet=id=>{if(id!=PR){PINT=0;if(fin)fin=""}PR=id;PRok=true;if(id!="p0"&&se
 function prBox(id,html){const o=document.createElement("div");o.id=id;o.className="prov";o.innerHTML='<div class="prin">'+html+'</div>';const old=document.getElementById(id);if(old)old.remove();document.body.appendChild(o);return o}
 /* code personnel */
 let PRF=0,PRL=0;
-async function prCode(p){if(!p.h)return true;if(p.id=="p0"){const t0=PINT;if(PR!="p0")PINT=0;const r=await appGate();if(PR!="p0")PINT=t0;return r}let er0="";for(;;){if(Date.now()<PRL){prSay("Trop d’essais : réessaie dans 30 secondes.");return false}
+async function prCode(p){/* le nom du titulaire demande toujours son code dès qu’il y a un collègue */if(!p.h&&(p.id!="p0"||(prAct().length<2&&!window.__devCol())))return true;if(p.id=="p0"){const t0=PINT;if(PR!="p0")PINT=0;const r=await appGate();if(PR!="p0")PINT=t0;return r}let er0="";for(;;){if(Date.now()<PRL){prSay("Trop d’essais : réessaie dans 30 secondes.");return false}
   const v=await pinBox("Code de "+esc(p.pre||prName(p)),false,false,er0,p.id!="p0"&&p.id==PR&&"info");if(!v)return false;
   if(v=="__forgot"){if(!db){prSay("Stockage indisponible.");return false}let k=false;
    if(p.sh){k=await secAsk(p,()=>{if(++PRF>=5){PRF=0;PRL=Date.now()+30000;return true}});if(!k)continue}
