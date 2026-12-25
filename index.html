@@ -2609,7 +2609,9 @@ const PJ=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"],PCO
 const P0BLANK={id:"p0",nom:"",pre:"",tit:"",dip:"",num:"",siret:"",adr:"",cp:"",vil:"",cab:"",por:"",web:"",webh:"",spe:"",iban:"",bic:"",jours:[],col:"#2f6f5e",ico:""};
 let PST=[],PR="p0",PRok=false,PRseen=false;
 try{PST=JSON.parse(localStorage.getItem("pratsCache")||"[]")||[]}catch(e){}
-const prAll=()=>{const s=PST.find(p=>p.id=="p0"),o=PST.filter(p=>p.id!="p0").sort((a,b)=>String(a.id).localeCompare(String(b.id)));return[Object.assign({},(!s&&window.__newProfile&&window.__newProfile())?P0BLANK:P0,s||{})].concat(o)};
+/* nom et prénom saisis à l'envers dans la fiche du praticien : remis à l'endroit partout (accueil, pastille, factures, bilans) */
+const prDroit=p=>{const N=nz(P0.nom).trim(),f=nz(p.pre||"").trim(),n=nz(p.nom||"").trim();return f==N&&n&&!n.includes(N)?Object.assign({},p,{nom:p.pre,pre:p.nom}):p};
+const prAll=()=>prAll0().map(prDroit),prAll0=()=>{const s=PST.find(p=>p.id=="p0"),o=PST.filter(p=>p.id!="p0").sort((a,b)=>String(a.id).localeCompare(String(b.id)));return[Object.assign({},(!s&&window.__newProfile&&window.__newProfile())?P0BLANK:P0,s||{})].concat(o)};
 const prGet=id=>prAll().find(p=>p.id==id)||prAll()[0],prCur=()=>prGet(PR),prAct=()=>prAll().filter(p=>!p.off);
 const prOf=c=>prGet((c&&c.prat)||"p0");
 const prName=p=>[p.pre,p.nom].filter(Boolean).join(" ")||"Praticien";
@@ -2643,7 +2645,7 @@ const prHd=(p,hu)=>{const w=prWeb(p.web),t=p.por?"Portable : "+p.por:p.cab?"Cabi
 function prSave(p){const i=PST.findIndex(x=>x.id==p.id);if(i<0)PST.push(p);else PST[i]=p;try{localStorage.setItem("pratsCache",JSON.stringify(PST))}catch(e){}prChip();return db?db.doc("prats/"+p.id).set(p):Promise.reject(new Error("stockage indisponible"))}
 /* à l'écran : la photo et le prénom, jamais le nom (initiale ajoutée seulement si deux praticiens ont le même prénom). Le nom complet reste sur les factures, bilans et messages aux patients */
 /* prénom vide dans la fiche du praticien (ancienne fiche, saisie incomplète) : on le retrouve plutôt que d'afficher le nom de famille */
-const prPre=p=>{let f=String(p&&p.pre||"").trim();/* nom et prénom inversés */if(p&&p.id=="p0"&&nz(f).includes(nz(P0.nom))){const r=f.replace(new RegExp(P0.nom.replace(/\s+/g,"\\s+"),"i"),"").trim(),m=String(p.nom||"").trim();return r||(m&&!nz(m).includes(nz(P0.nom))?m:P0.pre)}if(f||!p)return f;const n=nz(p.nom||"").trim();if(p.id=="p0"&&n&&(n==nz(P0.nom)||n.replace(/\s/g,"")==nz(P0.nom).replace(/\s/g,"")))return P0.pre;const w=String(p.nom||"").trim().split(/\s+/);return p.id=="p0"&&nz(w[0])==nz(P0.pre)?w[0]:""};
+const prPre=p=>{let f=String(p&&p.pre||"").trim();/* nom de famille resté dans la case prénom */if(p&&nz(f).includes(nz(P0.nom))){const r=f.replace(new RegExp(P0.nom.replace(/\s+/g,"\\s+"),"i"),"").trim(),m=String(p.nom||"").trim();return r||(m&&!nz(m).includes(nz(P0.nom))?m:p.id=="p0"?P0.pre:"")}if(f||!p)return f;const n=nz(p.nom||"").trim();if(p.id=="p0"&&n&&(n==nz(P0.nom)||n.replace(/\s/g,"")==nz(P0.nom).replace(/\s/g,"")))return P0.pre;const w=String(p.nom||"").trim().split(/\s+/);return p.id=="p0"&&nz(w[0])==nz(P0.pre)?w[0]:""};
 function prP(p){const f=prPre(p);if(!f)return prName(p);const n=nz(f).trim();return prAct().some(q=>q.id!=p.id&&nz(q.pre||"").trim()==n)&&p.nom?f+" "+String(p.nom).trim().charAt(0).toUpperCase()+".":f}
 /* pastille du praticien en haut de l'appli */
 function prChip(){const a=document.querySelector("aside");if(!a)return;let b=document.getElementById("prchip");if(!b){b=document.createElement("button");b.type="button";b.id="prchip";b.title="Changer de praticien";a.insertBefore(b,a.firstChild)}const mb=document.querySelector('#finnav [data-fin="math"]');if(mb)mb.style.display=PR=="p0"?"":"none";b.innerHTML=prAv(prCur(),44)+'<b>'+esc(prP(prCur()))+'</b><small>Changer</small>'}
