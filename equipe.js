@@ -10,7 +10,7 @@ function rows(){const r=[],now=today();Object.keys(TYP).forEach(k=>(D[k]||[]).fo
  const nm=k=="horse"?(d.nom||"")+" · "+cname(byId("client",d.cl)):k=="dog"?[d.nom,[d.pn,d.pp].filter(Boolean).join(" ")].filter(Boolean).join(" · "):fnm(d);
  r.push({d:dt.slice(0,10),pr:c.prat||SN,pn:c.pratn||"",k,id:k+d.id,nm,a:a||0,ok:pay(k,c),st:c.pay===true?"Payé":String(c.pay||"")})})));return r.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
 function who(R){const L=prAct().map(p=>p.id);R.forEach(x=>{if(x.pr!=SN&&!L.includes(x.pr))L.push(x.pr)});if(R.some(x=>x.pr==SN))L.push(SN);
- return L.map(id=>{const p=prAll().find(z=>z.id==id),y=!p&&R.find(x=>x.pr==id&&x.pn);return{id,n:id==SN?"Sans nom":p?prName(p):y?y.pn:"Ancien praticien"}})}
+ return L.map(id=>{const p=prAll().find(z=>z.id==id),y=!p&&R.find(x=>x.pr==id&&x.pn);return{id,n:id==SN?"Sans nom":p?prP(p):y?y.pn:"Ancien praticien"}})}
 const days=l=>new Set(l.map(x=>x.d)).size,sum=l=>Math.round(l.reduce((s,x)=>s+x.a,0)*100)/100,yr=R=>R.filter(x=>x.d.slice(0,4)==String(RY)),per=()=>(RM?MN[+RM-1]+" ":"")+RY;
 function html(){const Y=yr(rows()),W=who(Y),F=Y.filter(x=>!RM||x.d.slice(5,7)==RM),c=l=>l.length?'<b>'+l.length+'</b> <span class="sub" style="white-space:nowrap">('+days(l)+' j)</span>':"";
  return'<div class="card" id="equipe"><h3>👥 Séances de l’équipe en '+RY+'</h3><p class="sub">Nombre de séances notées au nom de chacun, même si le règlement n’a pas été validé. Entre parenthèses : les jours où il est venu. Toi seul vois ce tableau.</p>'
