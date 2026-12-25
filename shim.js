@@ -45,7 +45,7 @@ window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 /* même numéro que V dans sw.js : à changer ensemble */
-var VER="262";window.__ver=VER;
+var VER="263";window.__ver=VER;
 var ov=null;
 /* écran d'ouverture, d'après l'image d'Alex : ses dessins autour, le logo, le nom et le code au milieu */
 var GCSS=`#gateov{position:fixed;inset:0;z-index:9999;overflow:auto;box-sizing:border-box;color:#f2f6fa;color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#05080d radial-gradient(60% 55% at 50% 45%,#12303a 0,#0a141c 55%,#05080d 100%)}
@@ -108,9 +108,14 @@ var FP={ok:false,
    return !!c&&fpb(c.rawId)===id&&(new Uint8Array(c.response.authenticatorData)[32]&4)===4},function(){return false})},
  del:function(){try{localStorage.removeItem("fpId");localStorage.setItem("fpNo","1")}catch(e){}}};
 window.__fp=FP;
+/* code de secours : 20 caractères au hasard (sans 0, O, 1, I, L, qui se confondent) */
+var RA="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+window.__rec={gen:function(){var o="";while(o.length<20){var x=rnd(1)[0];if(x<248)o+=RA[x%31]}return o.match(/.{4}/g).join("-")},norm:function(t){return String(t||"").toUpperCase().replace(/[^A-Z0-9]/g,"")},hash:function(t){return sha("rec:"+window.__rec.norm(t))}};
+function showRec(c){return new Promise(function(res){show('<h2>Ton code de secours</h2><p>Il te servira si tu oublies tes 4 chiffres.</p><p id="rkc" style="font:700 19px/1.6 ui-monospace,Consolas,monospace;letter-spacing:1px;user-select:text"></p><p><b>✍ Écris-le sur papier</b> et range-le. Il ne sera plus affiché.</p><p><label style="display:inline-flex;gap:8px;align-items:center"><input id="rk" type="checkbox" style="width:20px;height:20px"> Je l’ai écrit sur papier</label></p><p id="m" role="alert"></p><button id="ok" '+BP+'>CONTINUER</button><button id="rkn" '+BS+' style="font-size:13px;font-weight:500">J’en ai déjà un, d’un autre appareil</button>');q("rkn").onclick=function(){res(false)};q("rkc").textContent=c;q("ok").onclick=function(){q("rk").checked?res(true):msg("Écris-le d’abord, puis coche la case.")}})}
+function askRec(){return new Promise(function(res){show('<h2>Code oublié</h2><p>Tape ton code de secours, celui que tu as écrit sur papier.</p><input id="rc" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="Code de secours" style="width:100%;box-sizing:border-box;font-size:16px;min-height:46px;padding:8px;border-radius:9px;border:1px solid #8fb3cc;text-transform:uppercase;text-align:center"><p id="m" role="alert"></p><button id="ok" '+BP+'>Valider</button><button id="no" '+BS+'>Retour</button>');q("rc").focus();var go=function(){window.__rec.norm(q("rc").value).length==20?res(q("rc").value):msg("Il y a 20 lettres et chiffres.")};q("ok").onclick=go;ov.onkeydown=function(e){if(e.key=="Enter"&&e.target.tagName!="BUTTON")go()};q("no").onclick=function(){res(null)}})}
 /* opts : create = nouveau code (tapé une seule fois, chiffres visibles) ; date = question de secours ; err = message ; forgot = bouton « Code oublié ? » (après une erreur) */
 function ask(title,opts){return new Promise(function(res){opts=opts||{};var f=!opts.create&&FP.has(),act=!opts.create&&FP.ok&&!f;
- show('<h2>'+title+'</h2>'+(f?'<button id="fp" '+BP+'>👆 Ouvrir avec mon empreinte</button><p>ou tape ton code</p>':"<p>"+(opts.create?"Choisis 4 chiffres faciles à retenir":"Saisis ton code d’accès")+"</p>")+pad()+(opts.date?'<p style="font-size:13px">Pour retrouver ton code si tu l’oublies : date de naissance de ton fils (ou une autre date que tu retiendras)</p><input id="d" type="date" aria-label="Date de secours">':"")+'<button id="ok" '+BP+'>VALIDER</button>'+(f?'<button id="fx" '+BS+' style="font-size:13px;font-weight:500">On me demande un code PIN : retirer l’empreinte ici</button>':"")+(act?'<p><label style="display:inline-flex;gap:8px;align-items:center"><input id="fa" type="checkbox" style="width:20px;height:20px"> 👆 Activer mon empreinte (à cocher avant le code)</label></p>':"")+(opts.forgot?'<button id="fg" '+BS+'>Code oublié ? Répondre à la question</button>':""));padOn(opts.create,opts.create?null:function(){q("ok").click()});
+ show('<h2>'+title+'</h2>'+(f?'<button id="fp" '+BP+'>👆 Ouvrir avec mon empreinte</button><p>ou tape ton code</p>':"<p>"+(opts.create?"Choisis 4 chiffres faciles à retenir":"Saisis ton code d’accès")+"</p>")+pad()+(opts.date?'<p style="font-size:13px">Pour retrouver ton code si tu l’oublies : date de naissance de ton fils (ou une autre date que tu retiendras)</p><input id="d" type="date" aria-label="Date de secours">':"")+'<button id="ok" '+BP+'>VALIDER</button>'+(f?'<button id="fx" '+BS+' style="font-size:13px;font-weight:500">On me demande un code PIN : retirer l’empreinte ici</button>':"")+(act?'<p><label style="display:inline-flex;gap:8px;align-items:center"><input id="fa" type="checkbox" style="width:20px;height:20px"> 👆 Activer mon empreinte (à cocher avant le code)</label></p>':"")+(opts.forgot?'<button id="fg" '+BS+'>Code oublié ?</button>':""));padOn(opts.create,opts.create?null:function(){q("ok").click()});
   if(opts.err)msg(opts.err);
   var go=function(){var a=q("a").value;if(!/^\d{4}$/.test(a)){msg("Le code comporte 4 chiffres.");return}if(opts.date&&!q("d").value){msg("Indique la date de naissance.");return}res({p:a,d:opts.date?q("d").value:"",f:!!(q("fa")&&q("fa").checked)})};
   q("ok").onclick=go;ov.onkeydown=function(e){if(e.key=="Enter"&&e.target.tagName!="BUTTON")go()};var fg=q("fg");if(fg)fg.onclick=function(){res("forgot")};
@@ -125,12 +130,16 @@ function askDate(){return new Promise(function(res){show('<h2>Code oublié</h2><
 async function gate(){
  await FP.init();
  var cur=await db.doc("cfg/applock").get(),dat=cur.exists?cur.data():null,err="";
- if(!dat){var r=await ask("Crée ton code à 4 chiffres",{create:1,date:1});await db.doc("cfg/applock").set({h:await sha(r.p),q:await sha("dn:"+r.d)});await offerFp();return}
+ if(!dat){var r=await ask("Crée ton code à 4 chiffres",{create:1}),rc=window.__rec.gen(),kr=await showRec(rc),al={h:await sha(r.p)};if(kr)al.rh=await window.__rec.hash(rc);await db.doc("cfg/applock").set(al);await offerFp();return}
  for(;;){
   lock=window.__try.until("e");if(Date.now()<lock){show('<p>Trop d’essais. Réessaie dans <b id="gw"></b>.</p>');await new Promise(function(r){var f=function(){var d=lock-Date.now(),e=q("gw");if(d<=0)return r();if(e)e.textContent=window.__try.txt(d);setTimeout(f,Math.min(1000,d))};f()});err="";continue}
   var r=await ask("Code d’entrée",{forgot:!!err,err:err});
   if(r=="fp")return;
   if(r=="forgot"){var P=null;try{var ps=await db.doc("prats/p0").get();P=ps.exists?ps.data():null}catch(e){}
+   /* code de secours : celui de cet appareil ou du titulaire ; sur l'appareil d'un collègue, le sien aussi. La date de naissance ne sert que si aucun n'existe encore */
+   var RH=[dat.rh,P&&P.rh];if(window.__devCol())try{(await allRaw()).forEach(function(x){if(x.c=="prats"&&x.d&&!x.del)RH.push(x.d.rh)})}catch(e){}RH=RH.filter(Boolean);
+   if(RH.length){var z=await askRec();if(!z)continue;if(RH.indexOf(await window.__rec.hash(z))<0){err="Ce n’est pas le bon code de secours.";window.__try.bad("e");continue}var n2=await ask("Nouveau code à 4 chiffres",{create:1});dat.h=await sha(n2.p);await db.doc("cfg/applock").set(dat);return}
+   if(!(P&&P.sh)&&!dat.q){err="Pas de code de secours sur cet appareil. Réessaie ton code.";continue}
    var d=P&&P.sh?await askSec(P.sq):await askDate();if(!d)continue;if(P&&P.sh?await sha("sq:p0:"+d)!==P.sh:await sha("dn:"+d)!==dat.q){err="Ce n’est pas la bonne réponse.";window.__try.bad("e");continue}
    var n=await ask("Nouveau code à 4 chiffres",{create:1});dat.h=await sha(n.p);await db.doc("cfg/applock").set(dat);return}
   if(await sha(r.p)===dat.h){await offerFp(r.f);return}
