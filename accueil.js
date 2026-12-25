@@ -28,7 +28,7 @@ const wk=d=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())
 const cap1=s=>s.charAt(0).toUpperCase()+s.slice(1),dt=()=>cap1(new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}));
 /* un dessin n'apparaît que si le bouton d'origine est permis (métiers activés, praticien) */
 const allowed=s=>{if(!s||s[0]!="["&&s[0]!="#")return true;const e=$q(s);return!!e&&getComputedStyle(e).display!="none"};
-const kids=k=>SUB[k][1].filter(z=>allowed(z[2])&&(!z[3]||allowed(z[3]))&&!(z[0]=="tournees"&&(PR!="p0"||document.body.classList.contains("no-cheval")))&&!(z[0]=="cabinet"&&document.body.classList.contains("no-cab")));
+const kids=k=>SUB[k][1].filter(z=>!(z[0]=="gustave"&&document.body.classList.contains("no-gustave"))&&allowed(z[2])&&(!z[3]||allowed(z[3]))&&!(z[0]=="tournees"&&(PR!="p0"||document.body.classList.contains("no-cheval")))&&!(z[0]=="cabinet"&&document.body.classList.contains("no-cab")));
 const shown=()=>HOME.filter(z=>z[2]=="v"?kids(z[0]).length:allowed(z[2]));
 function cnt(k){try{if(k=="memo")return memoLocked()?0:MEMO.filter(m=>!m.done).length;if(k=="impayes"||k=="compta")return unpaid().length+unpaidOther().length;if(k=="agenda"||k=="cabinet")return window.__cab?window.__cab.tom().length:0;if(k=="reglages"){let s=null;try{s=document.querySelector("#gear .mnd")}catch(e){}return s?"!":0}}catch(e){}return 0}
 const badge=k=>{const n=cnt(k);return n?'<span class="hbg">'+n+"</span>":""};
