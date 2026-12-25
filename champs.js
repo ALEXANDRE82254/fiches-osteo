@@ -6,18 +6,19 @@ const $=i=>document.getElementById(i),e2=s=>String(s==null?"":s).replace(/[&<>"]
 const L=[["Mes fiches",[["humain","👤 Adultes"],["ped","👶 Enfants"],["chien","🐕 Chiens et chats"],["cheval","🐴 Chevaux, écuries, tournées"]]],
 ["Dans la consultation",[["acu","🪡 Acupuncture (pouls, langue, points)"],["dj","🦵 Test de Dejarnette"],["corps","🤲 Méthode C.O.R.P.S."],["mon","🤲 Méthode Moneyron"],["tors","🌀 Torsion crânienne (enfants)"],["photo","📷 Photos posture et podologie"]]],
 ["Dans les antécédents (adultes)",[["pg","Pathologie générale"],["fr","Fractures"],["ch","Chirurgie"],["dg","Digestif"],["rev","Réveil nocturne"],["gu","Génito-urinaire"],["orl","O.R.L."],["md","Médicaments"],["trv","Travail"],["sp","Sport"]]],
-["Ailleurs",[["math","🐎 Ventes MATH®"],["gustave","🗓 Lien Gustave"]]]];
-const ALL=L.flatMap(g=>g[1].map(z=>z[0])),ANIM=["chien","cheval","math","gustave"],TIT=id=>id=="p0";
+["Ailleurs",[["math","🐎 Ventes MATH®"],["gus","🗓 Gustave (agenda)"]]]];
+/* Gustave : dans l'appli de base pour tous les praticiens. Aucun modèle ne le retire ; l'ancienne clé « gustave » est ignorée */
+const ALL=L.flatMap(g=>g[1].map(z=>z[0])),ANIM=["chien","cheval","math"],TIT=id=>id=="p0";
 const PRE=[["hum","👤 Humains seulement",()=>Object.fromEntries(ANIM.map(k=>[k,0]))],["simple","👤 Humains, version simple",()=>Object.fromEntries(ANIM.concat("acu","dj","corps","mon","rev","gu").map(k=>[k,0]))],["tout","☑ Tout voir",()=>({})]];
 const base=()=>{try{return window.__optAct?window.__optAct():{}}catch(e){return{}}};
 /* réglage commun d'avant, tant que le praticien n'a rien choisi */
 const eff=p=>p&&p.voir?p.voir:Object.fromEntries(Object.entries(base()).filter(z=>z[1]===0));
 const cur1=()=>{try{return eff(prCur())}catch(e){return{}}},off=k=>cur1()[k]===0;
 /* le même bloc dans la fiche du praticien, le pas à pas et les réglages */
-function mount(el,p,save){let v=Object.assign({},eff(p));const draw=()=>{const same=o=>ALL.every(k=>(o[k]===0)==(v[k]===0)||(k=="cheval"||k=="math"||k=="gustave")&&!TIT(p.id));
- el.innerHTML='<div class="vrp">'+PRE.map(z=>'<button type="button" data-vp="'+z[0]+'" aria-pressed="'+same(z[2]())+'">'+z[1]+"</button>").join("")+"</div>"+L.map((g,i)=>{const I=g[1].filter(z=>TIT(p.id)||!/^(cheval|math|gustave)$/.test(z[0]));return I.length?(i?"<details"+(el._o&&el._o[i]?" open":"")+' data-vi="'+i+'"><summary>'+g[0]+" <small>("+I.filter(z=>v[z[0]]!==0).length+" / "+I.length+")</small></summary>":"<h4>"+g[0]+"</h4>")+I.map(z=>'<label class="vrl"><input type="checkbox" data-vk="'+z[0]+'"'+(v[z[0]]!==0?" checked":"")+"> "+z[1]+"</label>").join("")+(i?"</details>":""):""}).join("")+'<p class="vrm" role="status"></p>'};draw();
+function mount(el,p,save){let v=Object.assign({},eff(p));const draw=()=>{const same=o=>ALL.every(k=>(o[k]===0)==(v[k]===0)||k=="gus"||(k=="cheval"||k=="math")&&!TIT(p.id));
+ el.innerHTML='<div class="vrp">'+PRE.map(z=>'<button type="button" data-vp="'+z[0]+'" aria-pressed="'+same(z[2]())+'">'+z[1]+"</button>").join("")+"</div>"+L.map((g,i)=>{const I=g[1].filter(z=>TIT(p.id)||!/^(cheval|math)$/.test(z[0]));return I.length?(i?"<details"+(el._o&&el._o[i]?" open":"")+' data-vi="'+i+'"><summary>'+g[0]+" <small>("+I.filter(z=>v[z[0]]!==0).length+" / "+I.length+")</small></summary>":"<h4>"+g[0]+"</h4>")+I.map(z=>'<label class="vrl"><input type="checkbox" data-vk="'+z[0]+'"'+(v[z[0]]!==0?" checked":"")+"> "+z[1]+"</label>").join("")+(i?"</details>":""):""}).join("")+'<p class="vrm" role="status"></p>'};draw();
  const put=()=>{if(v.humain===0&&v.ped===0&&v.chien===0&&(v.cheval===0||!TIT(p.id))){v.humain=1;delete v.humain;draw();el.querySelector(".vrm").textContent="Il faut garder au moins un type de fiche.";return}save(Object.assign({},v))};
- el.onclick=e=>{const b=e.target.closest("[data-vp]");if(!b)return;e.stopPropagation();v=PRE.find(z=>z[0]==b.dataset.vp)[2]();draw();put()};
+ el.onclick=e=>{const b=e.target.closest("[data-vp]");if(!b)return;e.stopPropagation();const g=v.gus;v=PRE.find(z=>z[0]==b.dataset.vp)[2]();if(g===0&&b.dataset.vp!="tout")v.gus=0;draw();put()};
  el.onchange=e=>{const k=e.target.dataset.vk;if(!k)return;e.stopPropagation();if(e.target.checked)delete v[k];else v[k]=0;el._o={};el.querySelectorAll("[data-vi]").forEach(d=>el._o[d.dataset.vi]=d.open);draw();put();const n=el.querySelector('[data-vk="'+k+'"]');n&&n.focus()}}
 const live=el=>mount(el,prCur(),async v=>{const m=t=>{const e=el.querySelector(".vrm");if(e)e.textContent=t};try{await prSave(Object.assign({},prCur(),{voir:v}));m("✓ Enregistré, pour toi seulement.");try{window.__applyAct();renderMain()}catch(e){}}catch(e){m("Pas enregistré : "+(e&&e.message||e))}});
 /* --- masquer dans la fiche ouverte --- */
@@ -34,7 +35,7 @@ function cache(){const m=M();if(!m)return;m.querySelectorAll(".chx").forEach(e=>
  /* ligne « Traitement ostéopathique » vide : son titre part aussi */
  if(V.corps===0&&V.mon===0)m.querySelectorAll('[data-f="moneron"]').forEach(e=>{const r=row(e);if(r&&[...r.querySelectorAll("select,input")].every(x=>x.closest(".chx")))r.classList.add("chx")})}
 const RM=window.renderMain;window.renderMain=function(){const r=RM.apply(this,arguments);try{cache()}catch(e){}return r};
-const AA=window.__applyAct;window.__applyAct=function(){const r=AA&&AA.apply(this,arguments);try{const b=document.body.classList;b.toggle("no-math",off("math"));b.toggle("no-gustave",off("gustave"));
+const AA=window.__applyAct;window.__applyAct=function(){const r=AA&&AA.apply(this,arguments);try{const b=document.body.classList;b.toggle("no-math",off("math"));b.toggle("no-gustave",off("gus"));
  if(!fin&&((sec=="chien"&&off("chien"))||(sec=="cheval"&&off("cheval")))&&!cur){sec=off("humain")&&off("ped")?sec=="chien"?"cheval":"chien":"humain"}if(sec=="humain"&&off("humain")&&!off("ped"))hsub="ped";else if(sec=="humain"&&off("ped")&&!cur)hsub="adulte"}catch(e){}return r};
 /* la fiche praticien peut arriver d'un autre appareil : les menus suivent */
 let LAST="";const PC=window.prChip;window.prChip=function(){const r=PC.apply(this,arguments);try{const s=PR+JSON.stringify(cur1());if(s!=LAST){LAST=s;window.__applyAct();try{window.__homeDraw&&window.__homeDraw()}catch(e){}}}catch(e){}return r};
