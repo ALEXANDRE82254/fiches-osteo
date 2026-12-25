@@ -4,7 +4,7 @@
 "use strict";
 const $=i=>document.getElementById(i),e2=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const L=[["Mes fiches",[["humain","👤 Adultes"],["ped","👶 Enfants"],["chien","🐕 Chiens et chats"],["cheval","🐴 Chevaux, écuries, tournées"]]],
-["Dans la consultation",[["acu","🪡 Acupuncture (pouls, langue, points)"],["dj","🦵 Test de Dejarnette"],["corps","🤲 Méthode C.O.R.P.S."],["mon","🤲 Méthode Moneyron"],["tors","🌀 Torsion crânienne (enfants)"],["photo","📷 Photos posture et podologie"]]],
+["Dans la consultation",[["acu","🪡 Acupuncture (pouls, langue, docteur Thin, points)"],["dj","🦵 Test de Dejarnette"],["corps","🤲 Méthode C.O.R.P.S."],["mon","🤲 Méthode Moneyron"],["tors","🌀 Torsion crânienne (enfants)"],["photo","📷 Photos posture et podologie"]]],
 ["Dans les antécédents (adultes)",[["pg","Pathologie générale"],["fr","Fractures"],["ch","Chirurgie"],["dg","Digestif"],["rev","Réveil nocturne"],["gu","Génito-urinaire"],["orl","O.R.L."],["md","Médicaments"],["trv","Travail"],["sp","Sport"]]],
 ["Ailleurs",[["math","🐎 Ventes MATH®"],["gus","🗓 Gustave (agenda)"]]]];
 /* Gustave : dans l'appli de base pour tous les praticiens. Aucun modèle ne le retire ; l'ancienne clé « gustave » est ignorée */
@@ -28,7 +28,7 @@ const B={acu:m=>m.querySelectorAll('details[data-mtc="ac"]'),dj:m=>[...m.querySe
  tors:m=>[...m.querySelectorAll('[data-f="tors"]')].flatMap(e=>{const r=row(e);return[r,nx(r,"[data-tors]")]}),photo:m=>[...m.querySelectorAll('input[data-ph="post"]')].map(row),
  pg:m=>m.querySelectorAll("[data-pgw]"),md:m=>m.querySelectorAll(".kmed"),sp:m=>m.querySelectorAll(".kspo"),rev:m=>[...m.querySelectorAll('[data-f="rev_h"]')].flatMap(e=>{const r=row(e);return[r,r.previousElementSibling]}),trv:m=>[...m.querySelectorAll('[data-f="travail"]')].flatMap(e=>{const r=row(e);return[r,r.previousElementSibling]})};
 ["fr","ch","dg","gu","orl"].forEach(k=>B[k]=m=>[...m.querySelectorAll('[data-hplus="'+k+'"]')].map(e=>e.closest(".kz")));
-const REP={acu:/^(ac_|lg|pl|sg)/,dj:/^dj_/,corps:/^corps/,mon:/^moneron$/,tors:/^tors/,photo:/^ph_/,pg:/^pg\d/,fr:/^fr\d/,ch:/^ch\d/,dg:/^dg\d/,gu:/^gu\d/,orl:/^orl\d/,md:/^md\d/,sp:/^sp\d/,rev:/^rev_/,trv:/^travail$/};
+const REP={acu:/^(ac_|lg|pl|sg|thin)/,dj:/^dj_/,corps:/^corps/,mon:/^moneron$/,tors:/^tors/,photo:/^ph_/,pg:/^pg\d/,fr:/^fr\d/,ch:/^ch\d/,dg:/^dg\d/,gu:/^gu\d/,orl:/^orl\d/,md:/^md\d/,sp:/^sp\d/,rev:/^rev_/,trv:/^travail$/};
 const plein=(o,k)=>!!o&&Object.keys(o).some(f=>REP[k].test(f)&&o[f]&&o[f]!=="0"&&!(Array.isArray(o[f])&&!o[f].length));
 function cache(){const m=M();if(!m)return;m.querySelectorAll(".chx").forEach(e=>e.classList.remove("chx"));let d=null;try{if(fin)return;const k=kind();if(!/^(human|ped|dog|horse)$/.test(k))return;d=obj()}catch(e){}if(!d)return;const V=cur1();
  for(const k in B){if(V[k]!==0)continue;for(const e of B[k](m)){if(!e)continue;const a=e.closest("article"),c=a&&(d.consults||[]).find(x=>x.id==a.id);if(!plein(a?c:d,k))e.classList.add("chx")}}
