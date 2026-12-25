@@ -3050,14 +3050,14 @@ function doSave(){const e=VIEW.ed,m=t=>{const z=document.getElementById("cabmsg"
  setTimeout(()=>{const c=document.getElementById("cabcf");if(c&&c.scrollIntoView)c.scrollIntoView({block:"nearest"})},80)}
 /* reprise d'un agenda (Gustave) depuis un fichier : rien n'est remplacé, une case déjà prise est laissée telle quelle */
 function impAg(J,ok){if(!J||J.app!="fiches-osteo"||!J.agenda)throw 0;const DR_=/^\d{4}-\d\d-\d\d$/,HR=/^\d\d:\d\d$/,sx=(v,n)=>String(v||"").replace(/[<>]/g,"").slice(0,n),P=cfg().pr,pr=(P.find(p=>window.__cab.prat({pr:p.id})==PR)||P[0]).id;
- const V=(J.rdv||[]).filter(r=>DR_.test(r.d)&&HR.test(r.h)&&r.n).map(r=>({d:r.d,h:r.h,m:Math.min(720,Math.max(15,+r.m||30)),nom:sx(r.n,60),pre:sx(r.p,60)})),N=V.filter(r=>!conflict(r.d,pr,tm(r.h),r.m,"")),B=(J.blk||[]).filter(r=>DR_.test(r.d)&&HR.test(r.h)&&HR.test(r.f)&&!A.some(x=>x.blk&&x.date==r.d&&x.start==r.h&&x.end==r.f));
+ const V=(J.rdv||[]).filter(r=>DR_.test(r.d)&&HR.test(r.h)&&r.n).map(r=>({d:r.d,h:r.h,m:Math.min(720,Math.max(15,+r.m||30)),nom:sx(r.n,60),pre:sx(r.p,60)})),N=V.filter(r=>!conflict(r.d,pr,tm(r.h),r.m,"")),B=(J.blk||[]).filter(r=>DR_.test(r.d)&&(r.j||HR.test(r.h)&&HR.test(r.f))&&!A.some(x=>x.blk&&x.date==r.d&&(r.j?x.allday&&(x.pr==pr||x.pr=="all"):x.start==r.h&&x.end==r.f)));
  if(!N.length&&!B.length){st("Tout est déjà dans ton agenda.");return}
  if(!ok&&!confirm("Ajouter "+N.length+" rendez-vous"+(B.length?" et "+B.length+" blocage"+(B.length>1?"s":""):"")+" dans la colonne « "+prOf(pr).nom+" » ?"+(V.length>N.length?"\n"+(V.length-N.length)+" sont déjà là, je n’y touche pas.":"")))return;
  const T=Date.now().toString(36),O=[];let sans=0;N.forEach((r,i)=>{const nm=[r.nom.toUpperCase(),r.pre].filter(Boolean).join(" "),x={id:"c"+T+"g"+i,date:r.d,start:r.h,dur:r.m,pr,kind:"",pid:"",ct:"",name:nm,nom:r.nom,pre:r.pre,tel:"",note:"",st:"",typ:"",rem:1};let v=vf(x);
   if(!v&&window.__k4find)try{const L=window.__k4find(nm,6).filter(z=>nz(z.l).trim()==nz(nm).trim());if(L.length==1){const z=window.__k4fiche(L[0].id);if(z)v={k:z[0],d:z[1]}}}catch(er){}
   if(v){x.kind=v.k;x.pid=v.d.id;x.name=labelOf(v.k,v.d);x.tel=v.d.tel||v.d.ptel||"";if(v.k=="dog")x.typ="chien"}else sans++;O.push(x)});
- B.forEach((r,i)=>{const lb=sx(r.t,60);O.push({id:"b"+T+"g"+i,blk:1,date:r.d,pr,allday:false,start:r.h,end:r.f,label:lb});if(lb&&!blkL().some(y=>nz(y)==nz(lb))){cfg().blkl=[lb].concat(blkL());saveCfg()}});
- O.forEach(putA);VIEW.day=O.map(x=>x.date).sort()[0];redraw(true);toast(N.length+" rendez-vous ajoutés"+(sans?", dont "+sans+" sans fiche : touche-les pour créer leur fiche":""),[["↩ Annuler",()=>rmv(O)]])}
+ B.forEach((r,i)=>{const lb=sx(r.t,60);O.push({id:"b"+T+"g"+i,blk:1,date:r.d,pr,allday:!!r.j,start:r.j?"":r.h,end:r.j?"":r.f,label:lb});if(lb&&!blkL().some(y=>nz(y)==nz(lb))){cfg().blkl=[lb].concat(blkL());saveCfg()}});
+ O.forEach(putA);VIEW.day=O.map(x=>x.date).sort()[0];redraw(true);toast((N.length?N.length+" rendez-vous ajoutés":B.length+" jour"+(B.length>1?"s":"")+" bloqué"+(B.length>1?"s":""))+(sans?", dont "+sans+" sans fiche : touche-les pour créer leur fiche":""),[["↩ Annuler",()=>rmv(O)]])}
 function bSave(){const k=VIEW.bk,m=t=>{const z=document.getElementById("cabbmsg");if(z)z.textContent=t};if(!k)return;
  if(!k.date){m("Choisis la date.");return}
  let d2=k.id?k.date:(k.dateEnd||k.date);if(d2<k.date){m("La date de fin est avant le début.");return}
