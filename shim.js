@@ -31,7 +31,7 @@ window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 /* même numéro que V dans sw.js : à changer ensemble */
-var VER="251";window.__ver=VER;
+var VER="252";window.__ver=VER;
 var ov=null;
 /* écran d'ouverture, d'après l'image d'Alex : ses dessins autour, le logo, le nom et le code au milieu */
 var GCSS=`#gateov{position:fixed;inset:0;z-index:9999;overflow:auto;box-sizing:border-box;color:#f2f6fa;color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#05080d radial-gradient(60% 55% at 50% 45%,#12303a 0,#0a141c 55%,#05080d 100%)}
@@ -75,7 +75,10 @@ function padOn(vis,fin){var a=q("a"),tm=0,au=function(){clearTimeout(tm);if(fin&
  ov.querySelector(".gk").onclick=function(e){var n=e.target.dataset&&e.target.dataset.n;if(!n)return;a.value=n=="x"?a.value.slice(0,-1):(a.value+n).slice(0,4);msg("");dr();au()};dr();a.focus({preventScroll:true})}
 function q(id){return ov.querySelector("#"+id)}
 function msg(t){q("m").textContent=t}
-var fails=0,lock=0;
+/* essais de code : comptés sur l'appareil, même si on ferme l'appli. 5 erreurs = 30 s, puis 5 min, puis 30 min à chaque nouvelle série */
+window.__try={get:function(k){try{var o=JSON.parse(localStorage.getItem("try_"+k)||"{}");return o.at&&Date.now()-o.at>864e5?{}:o}catch(e){return{}}},set:function(k,o){try{localStorage.setItem("try_"+k,JSON.stringify(o))}catch(e){}},
+ bad:function(k){var o=this.get(k),n=(o.n||0)+1,w=n%5?0:n<10?3e4:n<15?3e5:18e5;this.set(k,{n:n,at:Date.now(),u:w?Date.now()+w:0});return w},until:function(k){var u=this.get(k).u||0;return u-Date.now()>18e5?0:u},ok:function(k){try{localStorage.removeItem("try_"+k)}catch(e){}},txt:function(w){return w<6e4?Math.ceil(w/1000)+" secondes":Math.ceil(w/6e4)+" minutes"}};
+var lock=0;
 /* plus aucun code gardé sur l'appareil : on efface celui de la version précédente */
 try{localStorage.removeItem("codeMem");localStorage.removeItem("codeMemOff")}catch(e){}
 /* ---- empreinte (ou visage) de l'appareil, par WebAuthn : rien ne sort de l'appareil ---- */
@@ -110,21 +113,21 @@ async function gate(){
  var cur=await db.doc("cfg/applock").get(),dat=cur.exists?cur.data():null,err="";
  if(!dat){var r=await ask("Crée ton code à 4 chiffres",{create:1,date:1});await db.doc("cfg/applock").set({h:await sha(r.p),q:await sha("dn:"+r.d)});await offerFp();return}
  for(;;){
-  if(Date.now()<lock){show('<p>Trop d’essais : réessaie dans quelques secondes.</p>');await new Promise(function(r){setTimeout(r,Math.max(500,lock-Date.now()))});continue}
+  lock=window.__try.until("e");if(Date.now()<lock){show('<p>Trop d’essais. Réessaie dans <b id="gw"></b>.</p>');await new Promise(function(r){var f=function(){var d=lock-Date.now(),e=q("gw");if(d<=0)return r();if(e)e.textContent=window.__try.txt(d);setTimeout(f,Math.min(1000,d))};f()});err="";continue}
   var r=await ask("Code d’entrée",{forgot:!!err,err:err});
   if(r=="fp")return;
   if(r=="forgot"){var P=null;try{var ps=await db.doc("prats/p0").get();P=ps.exists?ps.data():null}catch(e){}
-   var d=P&&P.sh?await askSec(P.sq):await askDate();if(!d)continue;if(P&&P.sh?await sha("sq:p0:"+d)!==P.sh:await sha("dn:"+d)!==dat.q){err="Ce n’est pas la bonne réponse.";fails++;if(fails>=5){lock=Date.now()+30000;fails=0}continue}
+   var d=P&&P.sh?await askSec(P.sq):await askDate();if(!d)continue;if(P&&P.sh?await sha("sq:p0:"+d)!==P.sh:await sha("dn:"+d)!==dat.q){err="Ce n’est pas la bonne réponse.";window.__try.bad("e");continue}
    var n=await ask("Nouveau code à 4 chiffres",{create:1});dat.h=await sha(n.p);await db.doc("cfg/applock").set(dat);return}
   if(await sha(r.p)===dat.h){await offerFp(r.f);return}
-  err="Code incorrect.";fails++;if(fails>=5){lock=Date.now()+30000;fails=0}}}
+  err="Code incorrect.";window.__try.bad("e")}}
 var released=false;
 window.__appReady=new Promise(function(ok){window.__appReadyOk=ok});
 var gating=false;
 function start(){if(gating)return;gating=true;ov=null;
  var st=document.createElement("style");st.id="gatecss";st.textContent="body>*:not(#gatecover):not(#gateov){visibility:hidden}";document.head.appendChild(st);
  var cv=document.createElement("div");cv.id="gatecover";cv.style.cssText="position:fixed;inset:0;background:#05080d;z-index:9998";document.body.appendChild(cv);
- gate().then(function(){released=true;gating=false;if(ov)ov.remove();cv.remove();st.remove();window.__appReadyOk();
+ gate().then(function(){window.__try.ok("e");released=true;gating=false;if(ov)ov.remove();cv.remove();st.remove();window.__appReadyOk();
  /* demande au navigateur de ne pas effacer les fiches tout seul quand la mémoire manque */
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(function(k){return k||navigator.storage.persist()}).catch(function(){})}catch(e){}}).catch(function(e){show('<p>Stockage local indisponible sur ce navigateur.</p>')})}
 /* bandeau « nouvelle version » : compare le numéro en ligne à celui de l'appli ouverte */
@@ -135,6 +138,7 @@ function verCheck(){if(!navigator.onLine||document.getElementById("newver"))retu
 setTimeout(verCheck,8000);setInterval(verCheck,3e5);document.addEventListener("visibilitychange",function(){if(document.visibilityState=="visible")setTimeout(verCheck,1500)});
 if("serviceWorker"in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 /* appli laissée de côté plus de 2 minutes : on redemande le code au retour (rien de ce qui est saisi n'est perdu) */
+window.__lock=function(){if(!released||gating)return;try{window.__relock&&window.__relock()}catch(e){}start()};
 var away=0;document.addEventListener("visibilitychange",function(){if(document.visibilityState=="hidden"){away=Date.now();return}if(away&&released&&!gating&&Date.now()-away>12e4){try{window.__relock&&window.__relock()}catch(e){}start()}away=0});
 if(document.readyState=="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();
