@@ -6,6 +6,7 @@ const $=i=>document.getElementById(i),e2=s=>String(s==null?"":s).replace(/[&<>"'
 const G=[["h","Adultes"],["e","Enfants"],["d","Propriétaires de chiens, chats"],["c","Propriétaires de chevaux"],["r","Responsables d’écurie"]],PH=()=>/Android|iPhone|iPad/i.test(navigator.userAgent);
 let S={pp:{},qui:"t",pk:{},mo:{h:24,e:24,d:24,c:24,r:24},de:"",g:{h:1,e:1,d:1,c:1,r:1},typ:"v",a:"",b:"",col:{},plus:"",txt:"",man:false,rdv:1,q:"",off:{}},P=null,NOD=0,NOR=[],OPEN=false,CA=[],STOP=[],RUN=null,msg="";
 const mob=t=>{const n=telNorm(t);return n&&(!/^\+33/.test(n)||/^\+33[67]/.test(n))?n:""},mail=t=>(/[\w.+-]+@[\w-]+(\.[\w-]+)+/.exec(String(t||""))||[""])[0].toLowerCase();
+const SV=()=>!!(window.__smsa&&window.__smsa.ready());
 const depuis=g=>{const mo=S.mo[g];if(mo=="d")return S.de||"9999";const d=new Date();d.setMonth(d.getMonth()-mo);return d.toLocaleDateString("sv-SE")};
 const GV=()=>G.filter(z=>!(/[cr]/.test(z[0])&&(PR!="p0"||(window.__voir&&window.__voir.off("cheval"))))&&!(z[0]=="d"&&window.__voir&&window.__voir.off("chien")));
 /* patients vus par qui : chaque praticien se coche ; « k » = ancien logiciel, ou praticien parti */
@@ -51,8 +52,8 @@ function body(){if(!OPEN)return'<p>Préviens d’un coup tous les patients vus d
  +(S.typ=="v"?'<div class="ms2">'+inp("ms_a",S.a,"Je pars le")+inp("ms_b",S.b,"jusqu’au")+"</div>"+(S.a&&S.b?'<p style="margin:10px 0 4px"><b>Présents au cabinet pendant ce temps :</b></p>'+cols().map(c=>{const z=Object.assign({on:c.id[0]=="+",a:S.a,b:S.b},S.col[c.id]||{});return'<div class="msp"><label class="msc"><input type="checkbox" data-msk="'+e2(c.id)+'"'+(z.on?" checked":"")+"> "+e2(c.n)+"</label>"+(z.on?'<div class="ms2"><label>du<input type="date" data-mska="'+e2(c.id)+'" value="'+e2(z.a)+'"></label><label>au<input type="date" data-mskb="'+e2(c.id)+'" value="'+e2(z.b)+'"></label></div>':"")+"</div>"}).join("")+'<label>Ajouter un autre collègue (prénom et nom)<input type="text" id="ms_p" value="'+e2(S.plus)+'" placeholder="Anne Facon" autocapitalize="words"></label>'
   +(no?'<div class="msw"><b>'+no+"</b> patient"+(no>1?"s ont":" a")+" déjà rendez-vous avec toi pendant ces dates.<label class=\"msc\"><input type=\"checkbox\" id=\"ms_r\""+(S.rdv?" checked":"")+"> Ajouter dans leur message que ce rendez-vous est à déplacer</label>"+(sans.length?"<small>Sans portable, à appeler : "+sans.map(o=>e2([cap(o.q.pre),cap(o.q.nom)].filter(Boolean).join(" ")||"sans nom")).join(", ")+"</small>":"")+"</div>":""):""):"")
  +(S.typ=="v"&&!(S.a&&S.b)?'<p class="sm2">Choisis les deux dates : j’écris le message.</p>':(S.typ=="v"?'<label class="msc"><input type="checkbox" id="ms_c"'+(S.court?" checked":"")+"> Version courte (un seul SMS si possible)</label>":"")+'<label>Texte (tu peux le changer)<textarea id="ms_t" rows="11">'+e2(S.txt)+'</textarea></label><p class="sm2" id="ms_n">'+info()+"</p>"+(S.man?'<button type="button" data-ms="re">↺ Reprendre le texte proposé</button>':""))
- +'<h3>3. Envoyer</h3>'+(!V(S.txt)?'<p class="sm2">Le message est vide.</p>':(sm>1?'<button type="button" class="pri" data-ms="grp">📱 Par SMS, par tranches ('+sm+")</button>":"")+(sm?'<button type="button"'+(sm>1?"":' class="pri"')+' data-ms="sms">📱 Un par un ('+sm+")</button>":"")+(ml?'<button type="button" data-ms="mail">📧 Par e-mail ('+ml+")</button>":"")+(sm?'<button type="button" data-ms="csv">📄 Liste pour un service d’envoi</button>':"")
- +(sm>150?'<p class="msw">⚠ <b>'+sm+" SMS</b>, c’est beaucoup avec un forfait. Même « illimité », un forfait limite souvent à 200 ou 250 numéros différents <b>par mois</b> : les tranches suivantes attendront. Pour tout envoyer le même jour, réduis la durée, ou utilise la liste avec un service d’envoi.</p>":""))+'<div id="ms_x"></div><p id="ms_m" role="status" style="font-weight:600">'+e2(msg)+'</p><p class="sm2">Un message d’information (absence, horaires) est normal. Pour une publicité, il faut l’accord de la personne.</p>'}
+ +'<h3>3. Envoyer</h3>'+(!V(S.txt)?'<p class="sm2">Le message est vide.</p>':(SV()&&sm?'<button type="button" class="pri" data-ms="svc">🚀 Envoyer d’un coup par le service SMS ('+sm+")</button>":'')+(sm>1?'<button type="button" class="pri" data-ms="grp">📱 Par SMS, par tranches ('+sm+")</button>":"")+(sm?'<button type="button"'+(sm>1?"":' class="pri"')+' data-ms="sms">📱 Un par un ('+sm+")</button>":"")+(ml?'<button type="button" data-ms="mail">📧 Par e-mail ('+ml+")</button>":"")+(sm?'<button type="button" data-ms="csv">📄 Liste pour un service d’envoi</button>':"")
+ +(sm>150&&!SV()?'<p class="msw">⚠ <b>'+sm+" SMS</b>, c’est beaucoup avec un forfait. Même « illimité », un forfait limite souvent à 200 ou 250 numéros différents <b>par mois</b> : les tranches suivantes attendront. Pour tout envoyer le même jour, réduis la durée, ou utilise la liste avec un service d’envoi.</p>":""))+'<div id="ms_x"></div><p id="ms_m" role="status" style="font-weight:600">'+e2(msg)+'</p><p class="sm2">Un message d’information (absence, horaires) est normal. Pour une publicité, il faut l’accord de la personne.</p>'}
 const info=()=>{const x=sel().find(y=>y.t&&!S.off[y.k]),n=nb(pour(S.txt,x||{pre:[]}));return(/\[prénom\]/i.test(S.txt)?"[prénom] sera remplacé pour chacun. ":"")+"Longueur : "+n+" SMS par personne."};
 const ani=x=>x.an&&x.an.length?" · "+e2(x.an.slice(0,4).join(", ")):"",hit=(x,q)=>{const t=nz(nomC(x)+" "+x.nom+" "+(x.an||[]).join(" ")+" "+(x.t||""));return q.split(/\s+/).every(w=>t.includes(w))};
 /* « Quelques personnes » : la recherche ajoute, sans regarder les dates */
@@ -65,7 +66,7 @@ function paint(){const e=$("msz");if(!e)return;e.innerHTML=body()}
    Pas de prénom dans ce mode. Le forfait compte les numéros différents sur 30 jours : la tranche s'arrête à ce qu'il reste. --- */
 const lgk=k=>{try{return localStorage.getItem(k)||""}catch(e){return""}},lsk=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
 const LIM=()=>{const v=lgk("smsLim");return v=="0"?1e9:+v||200},J30=30*864e5;
-function deja(){const M={};CA.filter(c=>c.by==PR).concat(RUN?[RUN]:[]).forEach(c=>Object.keys(c.s||{}).forEach(t=>{const v=c.s[t];if(v>1&&Date.now()-v<J30)M[t]=Math.max(M[t]||0,v)}));
+function deja(){const M={};CA.filter(c=>c.by==PR&&!c.svc).concat(RUN?[RUN]:[]).forEach(c=>Object.keys(c.s||{}).forEach(t=>{const v=c.s[t];if(v>1&&Date.now()-v<J30)M[t]=Math.max(M[t]||0,v)}));
  /* confirmations et rappels déjà partis : ils comptent aussi dans le forfait */
  const plus=(tel,v)=>{const t=mob(tel);v=+v||0;if(t&&v>1&&Date.now()-v<J30)M[t]=Math.max(M[t]||0,v)};try{window.__cab.all().forEach(x=>{if(x.blk||!(x.conf||x.remd||x.remp)||window.__cab.prat(x)!=PR)return;const q=window.__cab.who(x);[x.conf,x.remd,x.remp].forEach(v=>plus(q.tel,v))});if(PR=="p0")AG.forEach(x=>{plus(x.tel,x.doneC);plus(x.tel2,x.doneC2)})}catch(e){}return M}
 /* gardés de côté pour les SMS du quotidien */
@@ -93,7 +94,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.c
  if(v=="rien"){rung(RUN);return}
  if(v=="un"){delete RUN.g;save(RUN);run(RUN)}});
 /* --- envoi un par un : la fenêtre Messages s'ouvre avec le texte, la personne suivante attend au retour --- */
-function run(c){if(c.g){RUN=c;return PH()&&!lgk("smsGrp")?reglage():rung(c)}RUN=c;let o=$("msrun");if(!o){o=document.createElement("div");o.id="msrun";document.body.append(o)}
+function run(c){if(c.svc)return window.__smsa.grp(c);if(c.g){RUN=c;return PH()&&!lgk("smsGrp")?reglage():rung(c)}RUN=c;let o=$("msrun");if(!o){o=document.createElement("div");o.id="msrun";document.body.append(o)}
  const i=c.L.findIndex(x=>!(c.s||{})[x.t]),x=c.L[i],n=fait(c);if(!x){o.innerHTML='<div class="card"><h3 style="margin-top:0">✓ C’est fini</h3><p>'+Object.values(c.s).filter(v=>v>1).length+" message(s) ouverts, "+Object.values(c.s).filter(v=>v<2).length+' passé(s).</p><button type="button" class="pri" data-msr="x">Fermer</button></div>';return}
  const t=x.m||c.msg.replace(/ ?\[prénom\]/gi,()=>x.n?" "+x.n:"");
  o.innerHTML='<div class="card"><p style="margin:0">'+(n+1)+" / "+c.L.length+'</p><progress max="'+c.L.length+'" value="'+n+'"></progress><h3>'+e2(x.f)+'</h3><p class="sm2">'+e2(x.t)+'</p><div class="mst">'+e2(t)+"</div>"
@@ -116,6 +117,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.c
  if(d.ms=="re"){S.man=false;S.txt=texte();paint();return}
  const A=sel().filter(x=>!S.off[x.k]),W=A.filter(x=>x.t);
  if(d.ms=="sms"){const c={id:"c"+Date.now().toString(36),dt:Date.now(),by:PR,msg:S.txt,s:{},L:W.map(x=>{const g=ligne(x),o={t:x.t,n:prn(x),f:nomC(x)};if(g)o.m=pour(S.txt,x,g);return o})};await db.doc("campagne/"+c.id).set(c);window.__jr&&window.__jr("g");run(JSON.parse(JSON.stringify(c)));return}
+ if(d.ms=="svc"){const c={id:"c"+Date.now().toString(36)+"s",dt:Date.now(),by:PR,svc:1,msg:S.txt,s:{},L:W.map(x=>{const g=ligne(x),o={t:x.t,n:prn(x),f:nomC(x)};if(g)o.m=pour(S.txt,x,g);return o})};await db.doc("campagne/"+c.id).set(c);window.__jr&&window.__jr("g");run(JSON.parse(JSON.stringify(c)));return}
  if(d.ms=="grp"){/* ceux qui ont un message particulier (rendez-vous à déplacer) restent en un par un */
   const U=W.filter(x=>ligne(x)),G=W.filter(x=>!ligne(x)),mk=(L,g,i)=>Object.assign({id:"c"+Date.now().toString(36)+i,dt:Date.now(),by:PR,msg:S.txt,s:{},L:L.map(x=>{const q=ligne(x),z={t:x.t,n:prn(x),f:nomC(x)};if(q)z.m=pour(S.txt,x,q);return z})},g?{g}:{});
   const a=G.length?mk(G,200,"g"):null,b=U.length?mk(U,0,"u"):null;for(const c of[b,a])if(c)await db.doc("campagne/"+c.id).set(c);window.__jr&&window.__jr("g");if(b&&a)msg="✓ "+U.length+" personne"+(U.length>1?"s ont":" a")+" un rendez-vous à déplacer : leur message part à part, un par un (voir en haut de la page).";run(JSON.parse(JSON.stringify(a||b)));return}
@@ -133,5 +135,5 @@ claude.use("db").then(d=>d&&d.collection("campagne").onSnapshot(q=>{const L=q.do
 try{BKC.push("campagne")}catch(e){}
 /* rien ne reste ouvert quand l'appli se verrouille */
 const RL=window.__relock;window.__relock=function(){OPEN=false;P=null;const o=$("msrun");if(o&&!PH())o.remove();return RL&&RL.apply(this,arguments)};
-window.__msg={html:()=>{setTimeout(paint,0);return'<div id="msz"></div>'}};
+window.__msg={paint:paint,html:()=>{setTimeout(paint,0);return'<div id="msz"></div>'}};
 })();
