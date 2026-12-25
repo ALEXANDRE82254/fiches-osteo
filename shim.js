@@ -32,13 +32,20 @@ function dictation(){var SR=window.SpeechRecognition||window.webkitSpeechRecogni
 var DICT=null;try{DICT=dictation()}catch(e){}
 /* appareil d'un collègue ou d'un remplaçant : les données réservées au titulaire (chevaux, clients, écuries, tournées, MATH®) n'y sont pas gardées */
 window.__devCol=function(){try{return localStorage.getItem("devCol")=="1"}catch(e){return false}};
+/* tout ce qui arrive de l'extérieur (Google Drive, sauvegarde restaurée) passe ici avant d'entrer dans la base :
+   une image doit être une image, un identifiant ne contient ni guillemet ni balise. Rend null si la fiche est refusée */
+window.__sain=function(o){if(!o||typeof o!="object"||typeof o.c!="string"||!/^[a-z]{1,30}$/.test(o.c)||(typeof o.id!="string"&&typeof o.id!="number")||/["<>`]/.test(String(o.id))||String(o.id).length>200||(o.d!=null&&typeof o.d!="object"))return null;
+ var IMG=/^data:image\/(jpeg|jpg|png|webp|gif|svg\+xml)(;[\w=.-]+)*,[^"'<>`\s\\]*$/i;
+ function w(v,k,n){if(n>40)return null;if(typeof v=="string"){if(/^(photo\d?|phg|img)$/.test(k)||(o.c=="photos"&&k=="d"&&n==1))return IMG.test(v)?v:"";return /^(id|pid|cl|ec|ct|cid|pr|prat|dev)$/.test(k)?v.replace(/["<>`]/g,""):v}
+  if(Array.isArray(v))return v.map(function(x){return w(x,k,n+1)});if(v&&typeof v=="object"){var r={};Object.keys(v).forEach(function(x){if(x!="__proto__")r[x]=w(v[x],x,n+1)});return r}return v}
+ o.d=o.d==null?o.d:w(o.d,"",0);return o};
 window.__privC={horses:1,clients:1,ecuries:1,agenda:1,math:1,mathcli:1,mathstock:1};
 window.__osteo={/* retire de cet appareil seulement, sans rien effacer ailleurs */drop:function(L){return tx("readwrite",function(s){L.forEach(function(p){s.delete(p)})})},raw:allRaw,fire:fire,put:function(row,quiet){return tx("readwrite",function(s){return s.put(row)}).then(function(){if(!quiet)fire(row.c)})}};
 window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?dl:n=="dictation"?DICT:null)}};
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 /* même numéro que V dans sw.js : à changer ensemble */
-var VER="261";window.__ver=VER;
+var VER="262";window.__ver=VER;
 var ov=null;
 /* écran d'ouverture, d'après l'image d'Alex : ses dessins autour, le logo, le nom et le code au milieu */
 var GCSS=`#gateov{position:fixed;inset:0;z-index:9999;overflow:auto;box-sizing:border-box;color:#f2f6fa;color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#05080d radial-gradient(60% 55% at 50% 45%,#12303a 0,#0a141c 55%,#05080d 100%)}
