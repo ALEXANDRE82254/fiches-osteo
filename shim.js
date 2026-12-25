@@ -26,12 +26,12 @@ function dictation(){var SR=window.SpeechRecognition||window.webkitSpeechRecogni
   rec.onend=function(){state("idle")};rec.onerror=function(){state("idle")};rec.start();state("listening");ok()}catch(er){ko(er)}})},
   stop:function(){try{rec&&rec.stop()}catch(e){}return Promise.resolve()},onFinal:function(f){fin.push(f)},onState:function(f){stt.push(f)},onPartial:function(){}}}
 var DICT=null;try{DICT=dictation()}catch(e){}
-window.__osteo={raw:allRaw,fire:fire,put:function(row){return tx("readwrite",function(s){return s.put(row)}).then(function(){fire(row.c)})}};
+window.__osteo={raw:allRaw,fire:fire,put:function(row,quiet){return tx("readwrite",function(s){return s.put(row)}).then(function(){if(!quiet)fire(row.c)})}};
 window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?dl:n=="dictation"?DICT:null)}};
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 /* même numéro que V dans sw.js : à changer ensemble */
-var VER="250";
+var VER="251";window.__ver=VER;
 var ov=null;
 /* écran d'ouverture, d'après l'image d'Alex : ses dessins autour, le logo, le nom et le code au milieu */
 var GCSS=`#gateov{position:fixed;inset:0;z-index:9999;overflow:auto;box-sizing:border-box;color:#f2f6fa;color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#05080d radial-gradient(60% 55% at 50% 45%,#12303a 0,#0a141c 55%,#05080d 100%)}

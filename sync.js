@@ -11,7 +11,7 @@ var needAuth=false;
 try{if(localStorage.getItem("gd_on")=="1"&&!localStorage.getItem("gd_synced"))localStorage.setItem("gd_synced","1")}catch(e){}
 /* premier branchement d'un appareil sur un Drive déjà rempli : l'équipe, le planning, les tarifs et la signature du Drive passent avant ceux de l'appareil.
    Si un collègue a rempli la première fiche à son nom, elle devient une fiche de plus au lieu de remplacer celle du titulaire. */
-var SHARED=/^(prats|cabcfg|tarifs|settings)$/;
+var SHARED=/^(prats|cabcfg|tarifs|settings|reglage)$/;
 function premier(remote,rows){if(lsg("gd_synced")=="1")return Promise.resolve(rows);
  var me=rows.filter(function(r){return r.c=="prats"&&r.id=="p0"&&!r.del&&r.d&&r.d.nom})[0],x=remote["prats__p0.json"],add=Promise.resolve([]);
  if(me&&x)add=gj(API+"/files/"+x.id+"?alt=media").then(function(r){return r.json()}).then(function(o){var k=function(p){return String((p.nom||"")+"|"+(p.pre||"")).trim().toLowerCase()};if(!o||!o.d||!o.d.nom||k(o.d)==k(me.d))return[];
@@ -30,17 +30,25 @@ function reqOpts(interactive){var o={},hint=lsg("gd_hint");
 function whoAmI(t){return fetch(API+"/about?fields=user(emailAddress)",{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.ok?r.json():null}).then(function(j){var m=j&&j.user&&j.user.emailAddress;if(m){lss("gd_hint",m);showAcc()}}).catch(function(){})}
 var accEl=null;
 function showAcc(){if(!accEl)return;var m=lsg("gd_hint");accEl.textContent=m?"Compte Drive : "+m+" · ":"";var a=document.createElement("a");a.href="#";a.textContent="changer de compte";a.style.cssText="color:inherit;text-decoration:underline";a.onclick=function(e){e.preventDefault();lss("gd_hint","");lss("gd_consented","");lss("gd_synced","0");fid=null;forceChooser=true;tok=null;needAuth=false;showAcc();connect(true).then(function(){forceChooser=false;if(tok&&btn)btn.textContent="☁ Synchroniser maintenant"})};accEl.appendChild(a);accEl.style.display=m?"":"none"}
+/* une seule demande à Google à la fois, et chaque attente reçoit la réponse. (Avant : seule la toute première demande était servie ; après une heure ou une reconnexion, la synchronisation restait bloquée sans rien dire.) */
+var WAIT=[],asking=0,lastTry=0;
+function served(t,e){var W=WAIT;WAIT=[];asking=0;W.forEach(function(w){t?w[0](t):w[1](e)});tell()}
 function token(interactive){return loadGsi().then(function(){return new Promise(function(ok,ko){
  if(tok&&Date.now()<tokExp-60000)return ok(tok);
- if(!client)client=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:SCOPE,callback:function(r){if(r&&r.access_token){tok=r.access_token;tokExp=Date.now()+(r.expires_in||3600)*1000;try{localStorage.setItem("gd_on","1");localStorage.setItem("gd_consented","1")}catch(e){}needAuth=false;whoAmI(tok);ok(tok)}else{needAuth=true;ko(new Error(r&&r.error||"connexion refusée"))}},error_callback:function(e){needAuth=true;ko(new Error(e&&e.type||"connexion annulée"))}});
- if(!interactive&&needAuth)return ko(new Error("reconnexion nécessaire"));client.requestAccessToken(reqOpts(interactive))})})}
-function gj(path,opt){return token(false).then(function(t){opt=opt||{};opt.headers=Object.assign({Authorization:"Bearer "+t},opt.headers||{});return fetch(path,opt)}).then(function(r){if(!r.ok)return r.text().then(function(x){throw new Error("Drive "+r.status+" "+x.slice(0,120))});return r})}
+ if(!interactive&&needAuth)return ko(new Error("reconnexion nécessaire"));
+ WAIT.push([ok,ko]);if(asking&&!interactive)return;asking=Date.now();lastTry=asking;
+ if(!interactive)setTimeout(function(){if(asking&&WAIT.length&&Date.now()-asking>=24000){needAuth=true;served(null,new Error("reconnexion nécessaire"))}},25000);
+ if(!client)client=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:SCOPE,callback:function(r){if(r&&r.access_token){tok=r.access_token;tokExp=Date.now()+(r.expires_in||3600)*1000;try{localStorage.setItem("gd_on","1");localStorage.setItem("gd_consented","1")}catch(e){}needAuth=false;whoAmI(tok);served(tok)}else{needAuth=true;served(null,new Error(r&&r.error||"connexion refusée"))}},error_callback:function(e){needAuth=true;served(null,new Error(e&&e.type||"connexion annulée"))}});
+ client.requestAccessToken(reqOpts(interactive))})})}
+function gj(path,opt){return token(false).then(function(t){opt=opt||{};opt.headers=Object.assign({Authorization:"Bearer "+t},opt.headers||{});var ac=new AbortController(),tm=setTimeout(function(){ac.abort()},120000);opt.signal=ac.signal;return fetch(path,opt).then(function(r){clearTimeout(tm);return r},function(e){clearTimeout(tm);throw new Error(e&&e.name=="AbortError"?"réseau trop lent":"pas de réseau")})}).then(function(r){if(r.status==401)tok=null;if(!r.ok)return r.text().then(function(x){throw new Error("Drive "+r.status+" "+x.slice(0,120))});return r})}
+/* deux appareils reliés en même temps ont pu créer chacun leur dossier : on écrit dans le plus ancien et on lit dans tous */
+var fids=[];
 function folder(){if(fid)return Promise.resolve(fid);
  var q=encodeURIComponent("name='"+CFG.dossier.replace(/'/g,"\\'")+"' and mimeType='application/vnd.google-apps.folder' and trashed=false");
- return gj(API+"/files?q="+q+"&fields=files(id)").then(function(r){return r.json()}).then(function(j){if(j.files&&j.files.length){fid=j.files[0].id;return fid}
-  return gj(API+"/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:CFG.dossier,mimeType:"application/vnd.google-apps.folder"})}).then(function(r){return r.json()}).then(function(f){fid=f.id;return fid})})}
-function listRemote(){var out={};function page(tk){var q=encodeURIComponent("'"+fid+"' in parents and trashed=false");
- return gj(API+"/files?q="+q+"&pageSize=1000&fields=nextPageToken,files(id,name,mimeType,appProperties)"+(tk?"&pageToken="+tk:"")).then(function(r){return r.json()}).then(function(j){(j.files||[]).forEach(function(f){if(f.mimeType=="application/vnd.google-apps.folder"||!/\.json$/.test(f.name))return;out[f.name]={id:f.id,t:+((f.appProperties||{}).t||0)}});return j.nextPageToken?page(j.nextPageToken):out})}return page()}
+ return gj(API+"/files?q="+q+"&orderBy=createdTime&fields=files(id)").then(function(r){return r.json()}).then(function(j){if(j.files&&j.files.length){fid=j.files[0].id;fids=j.files.map(function(f){return f.id});return fid}
+  return gj(API+"/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:CFG.dossier,mimeType:"application/vnd.google-apps.folder"})}).then(function(r){return r.json()}).then(function(f){fid=f.id;fids=[fid];return fid})})}
+function listRemote(){var out={};function page(tk){var q=encodeURIComponent("("+(fids.length?fids:[fid]).map(function(i){return"'"+i+"' in parents"}).join(" or ")+") and trashed=false");
+ return gj(API+"/files?q="+q+"&pageSize=1000&fields=nextPageToken,files(id,name,mimeType,appProperties)"+(tk?"&pageToken="+tk:"")).then(function(r){return r.json()}).then(function(j){(j.files||[]).forEach(function(f){if(f.mimeType=="application/vnd.google-apps.folder"||!/\.json$/.test(f.name))return;var t=+((f.appProperties||{}).t||0);if(!out[f.name]||out[f.name].t<t)out[f.name]={id:f.id,t:t}});return j.nextPageToken?page(j.nextPageToken):out})}return page()}
 var fname=function(r){return (r.c+"__"+r.id).replace(/[\\/:*?"<>|]/g,"_")+".json"};
 function upload(r,ex){var meta={name:fname(r),appProperties:{t:String(r.t)}};if(!ex)meta.parents=[fid];
  var b="osteo"+Date.now(),body="--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+"\r\n--"+b+"\r\nContent-Type: application/json\r\n\r\n"+JSON.stringify({c:r.c,id:r.id,d:r.d,t:r.t,del:r.del||0})+"\r\n--"+b+"--";
@@ -50,14 +58,23 @@ function pool(items,n,fn){var i=0,err=null;return new Promise(function(ok){var r
 function noPh(d){return d&&!d.photo&&!d.noph}
 function keepPh(r,x){if(r.c!="prats"||!x||!noPh(r.d))return Promise.resolve(r);
  return gj(API+"/files/"+x.id+"?alt=media").then(function(q){return q.json()}).then(function(o){if(!o||!o.d||!o.d.photo)return r;r.d.photo=o.d.photo;return window.__osteo.put(r).then(function(){return r})})}
-function sync(){if(busy){again=true;return Promise.resolve()}busy=true;set("Synchronisation…");var up=0,down=0;
+var ST={at:0,er:"",done:0,tot:0},sayT=0;try{ST.at=+localStorage.getItem("gd_at")||0}catch(e){}
+function tell(){try{window.__part&&window.__part.changed()}catch(e){}}
+window.__gdst=function(){return{on:lsg("gd_on")=="1",need:lsg("gd_on")=="1"&&needAuth,busy:busy,at:ST.at,er:ST.er,done:ST.done,tot:ST.tot}};
+/* l'essentiel d'abord : réglages et praticiens, puis fiches et rendez-vous, puis anciens patients, bilans et photos */
+var RK={prats:0,reglage:0,cabcfg:0,tarifs:0,settings:0,appareil:0,humans:1,peds:1,dogs:1,horses:1,cab:1,cabct:1,kine:2,kineb:3,photos:4};
+function rk(n){var c=n.split("__")[0];return c in RK?RK[c]:1}
+function step(){ST.done++;if(Date.now()-sayT>800){sayT=Date.now();set("Synchronisation… "+ST.done+" / "+ST.tot);tell()}}
+function sync(){if(busy){again=true;return Promise.resolve()}busy=true;ST.done=ST.tot=0;tell();var dirty={},ft=null;function later(c){dirty[c]=1;if(!ft)ft=setTimeout(flush,4000)}function flush(){clearTimeout(ft);ft=null;var D=Object.keys(dirty);dirty={};D.forEach(function(c){window.__osteo.fire(c)})}
+ set("Synchronisation…");var up=0,down=0;
  return folder().then(function(){return Promise.all([listRemote(),window.__osteo.raw().then(function(r){return r.filter(function(x){return x.c!="cfg"})})])}).then(function(a){return premier(a[0],a[1]).then(function(r){return[a[0],r]})}).then(function(a){var remote=a[0],rows=a[1],local={};
   var ups=[],downs=[];rows.forEach(function(r){var n=fname(r);local[n]=1;var x=remote[n];if(!x||(r.t||0)>x.t)ups.push([r,x])});
   var byName={};rows.forEach(function(r){byName[fname(r)]=r});
   Object.keys(remote).forEach(function(n){var r=byName[n];if(!r||remote[n].t>(r.t||0))downs.push([n,remote[n]])});
-  var e1=null;return pool(ups,4,function(u){up++;return keepPh(u[0],u[1]).then(function(r){return upload(r,u[1])})}).then(function(x){e1=x;return pool(downs,4,function(d){down++;return gj(API+"/files/"+d[1].id+"?alt=media").then(function(r){return r.json()}).then(function(o){if(!o||!o.c||!o.id||o.c=="cfg")return;var L=byName[d[0]],T=o.t||d[1].t;if(o.c=="prats"&&noPh(o.d)&&L&&L.d&&L.d.photo){o.d.photo=L.d.photo;T=Math.max(T,d[1].t)+1;again=true}return window.__osteo.put({p:o.c+"/"+o.id,c:o.c,id:o.id,d:o.d,t:T,del:o.del?1:undefined})})})}).then(function(e2){if(e1||e2)throw (e1||e2)})})
- .then(function(){lss("gd_synced","1");try{window.__sauve&&window.__sauve()}catch(e){}set("Drive à jour ✓ "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+(up||down?" (↑"+up+" ↓"+down+")":""))})
- .catch(function(e){set("Drive : "+(e&&e.message||e))}).then(function(){busy=false;if(again){again=false;return sync()}})}
+  ups.sort(function(a,b){return rk(fname(a[0]))-rk(fname(b[0]))});downs.sort(function(a,b){return rk(a[0])-rk(b[0])});ST.tot=ups.length+downs.length;
+  var e1=null;return pool(ups,4,function(u){up++;return keepPh(u[0],u[1]).then(function(r){return upload(r,u[1])}).then(step)}).then(function(x){e1=x;return pool(downs,4,function(d){down++;return gj(API+"/files/"+d[1].id+"?alt=media").then(function(r){return r.json()}).then(function(o){if(!o||!o.c||!o.id||o.c=="cfg")return;var L=byName[d[0]],T=o.t||d[1].t;if(o.c=="prats"&&noPh(o.d)&&L&&L.d&&L.d.photo){o.d.photo=L.d.photo;T=Math.max(T,d[1].t)+1;again=true}return window.__osteo.put({p:o.c+"/"+o.id,c:o.c,id:o.id,d:o.d,t:T,del:o.del?1:undefined},true).then(function(){later(o.c)})}).then(step)})}).then(function(e2){flush();if(e1||e2)throw (e1||e2)})})
+ .then(function(){lss("gd_synced","1");ST.at=Date.now();ST.er="";lss("gd_at",String(ST.at));try{window.__part&&window.__part.synced()}catch(e){}try{window.__sauve&&window.__sauve()}catch(e){}set("Drive à jour ✓ "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+(up||down?" (↑"+up+" ↓"+down+")":""))})
+ .catch(function(e){flush();ST.er=e&&e.message||String(e);set("Drive : "+ST.er)}).then(function(){busy=false;ST.tot=0;tell();if(again&&!needAuth){again=false;return sync()}})}
 function schedule(){if(!tok)return;clearTimeout(timer);timer=setTimeout(function(){sync()},4000)}
 
 /* Copie des PDF (comptes rendus, factures) dans le Drive : PDF / client / animal */
@@ -88,6 +105,9 @@ function ui(){var st=document.getElementById("st");if(!st)return;var w=document.
  btn.onclick=function(){connect(true).then(function(){if(tok)btn.textContent="☁ Synchroniser maintenant"})};
  var on=false;try{on=localStorage.getItem("gd_on")=="1"}catch(e){}
  if(on)window.__appReady.then(function(){connect(false).then(function(){if(tok)btn.textContent="☁ Synchroniser maintenant"})});
- setInterval(function(){if(tok&&document.visibilityState=="visible")sync()},120000)}
+ setInterval(function(){if(tok&&document.visibilityState=="visible")sync()},120000);
+ /* l'autorisation Google dure une heure : elle se renouvelle au toucher d'un dessin ou d'une fiche, sans rien demander si le compte est encore ouvert */
+ document.addEventListener("click",function(e){if(!CFG.clientId||lsg("gd_on")!="1"||!e.target.closest||!e.target.closest("[data-h],#hb,.it,.icnav")||(tok&&Date.now()<tokExp-300000)||Date.now()-lastTry<600000||!navigator.onLine)return;lastTry=Date.now();tok=null;needAuth=false;connect(false).then(function(){if(tok&&btn)btn.textContent="☁ Synchroniser maintenant"})});
+ window.addEventListener("online",function(){if(tok)sync()})}
 if(document.readyState=="loading")document.addEventListener("DOMContentLoaded",ui);else ui();
 })();
