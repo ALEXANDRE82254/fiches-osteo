@@ -3,7 +3,7 @@
 (function(){
 "use strict";
 const $=i=>document.getElementById(i),e2=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const AC={o:"a ouvert",m:"a modifié",s:"a supprimé",p:"a enregistré le PDF de",i:"a imprimé",t:"a partagé",w:"a envoyé par WhatsApp",e:"a envoyé par e-mail",l:"a créé un lien pour",r:"a relancé",x:"a exporté tous les dossiers",b:"a fait une sauvegarde complète",c:"code faux à l’entrée",d:"a ouvert l’appli"};
+const AC={o:"a ouvert",m:"a modifié",s:"a supprimé",p:"a enregistré le PDF de",i:"a imprimé",t:"a partagé",w:"a envoyé par WhatsApp",e:"a envoyé par e-mail",l:"a créé un lien pour",r:"a relancé",x:"a exporté tous les dossiers",b:"a fait une sauvegarde complète",g:"a préparé un message groupé",c:"code faux à l’entrée",d:"a ouvert l’appli"};
 const COL={humans:"human",peds:"ped",dogs:"dog",horses:"horse",clients:"client"},dev=()=>{let v="";try{v=localStorage.getItem("devId")||"";if(!v){v=Math.random().toString(36).slice(2,8);localStorage.setItem("devId",v)}}catch(e){}return v};
 const jour=t=>new Date(t).toLocaleDateString("sv-SE");let Q=[],tm=0,LAST={},DAY="",WHO="";
 function add(a,k,id){const key=a+(k||"")+(id||""),n=Date.now();if((a=="m"||a=="o")&&n-(LAST[key]||0)<6e5)return;LAST[key]=n;let p="p0";try{p=PR}catch(e){}Q.push([n,p,a,k||"",id||""]);clearTimeout(tm);tm=setTimeout(flush,8000)}
