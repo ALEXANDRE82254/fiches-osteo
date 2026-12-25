@@ -1965,13 +1965,13 @@ function mathPost(){try{msSub();msPost()}catch(e){}const t=document.getElementBy
 
 
 /* ===== sauvegarde / restauration complète ===== */
-const BKC=["dogs","horses","clients","ecuries","vets","humans","peds","contacts","vetref","photos","math","mathstock","memos","agenda","prats","cab","cabcfg","cabct","tarifs"];
+const BKC=["dogs","horses","clients","ecuries","vets","humans","peds","contacts","vetref","photos","math","mathstock","memos","agenda","prats","cab","cabcfg","cabct","tarifs"],BKX=window.BKX=["mathcli","campagne"];
 async function bkExport(b){if(!db){st("Stockage indisponible");return}b.disabled=true;try{const out={app:"fiches-osteo",date:new Date().toISOString(),c:{}};
  for(const c of BKC){st("Sauvegarde : "+c+"…");const s=await db.collection(c).get();out.c[c]=s.docs.map(x=>({id:x.id||(x.data()||{}).id,data:x.data()}))}
  const dl=await claude.use("downloads");if(!dl){st("Enregistrement impossible ici");return}
  await dl.save({filename:"Sauvegarde osteo "+today()+".json",data:new Blob([JSON.stringify(out)],{type:"application/json"})});try{localStorage.setItem("lastBk",String(Date.now()))}catch(e){}st("Sauvegarde enregistrée ✓")}catch(er){st(er&&er.code=="declined"?"Enregistrement annulé.":"Échec : "+((er&&er.message)||er))}finally{b.disabled=false}}
 async function bkImport(file){if(!db||!file)return;try{const o=JSON.parse(await file.text());if(!o||o.app!="fiches-osteo"||!o.c)throw new Error("fichier non reconnu");let n=0,no=0;
- for(const c of BKC){for(const x of(o.c[c]||[])){const z=window.__sain({c,id:x.id,d:x.data});if(!z||!z.d){no++;continue}await db.doc(c+"/"+z.id).set(z.d);n++;if(n%50==0)st("Restauration… "+n)}}
+ for(const c of BKC.concat(BKX)){for(const x of(o.c[c]||[])){const z=window.__sain({c,id:x.id,d:x.data});if(!z||!z.d){no++;continue}await db.doc(c+"/"+z.id).set(z.d);n++;if(n%50==0)st("Restauration… "+n)}}
  st("Restauration terminée : "+n+" éléments"+(no?", "+no+" refusé"+(no>1?"s":"")+" (format anormal)":""))}catch(er){st("Échec de la restauration : "+((er&&er.message)||er))}}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#bkx");if(b)bkExport(b)});
 document.addEventListener("change",e=>{if(e.target.id=="bkf"){bkImport(e.target.files[0]);e.target.value=""}});
@@ -3419,7 +3419,7 @@ if(document.readyState=="loading")document.addEventListener("DOMContentLoaded",s
 <script src="sauve.js"></script>
 <script src="partage.js"></script>
 <script src="journal.js"></script><script src="securite.js"></script>
-<script src="langue.js"></script><script src="message.js"></script><script src="champs.js"></script><script src="themes.js"></script><script src="secours.js"></script><script src="fusion.js"></script><script src="tournee.js"></script><script src="lien.js"></script><script src="meteo.js"></script><script src="menu.js"></script>
+<script src="langue.js"></script><script src="message.js"></script><script src="champs.js"></script><script src="themes.js"></script><script src="secours.js"></script><script src="fusion.js"></script><script src="tournee.js"></script><script src="lisible.js"></script><script src="transfert.js"></script><script src="lien.js"></script><script src="meteo.js"></script><script src="menu.js"></script>
 <script src="accueil.js"></script>
 <script src="perso.js"></script>
 </body></html>
