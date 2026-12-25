@@ -17,13 +17,17 @@ async function dir(A){if(A.id)return A.id;const r=await A.root(),l=await list(A,
  if(l.length)return A.id=l[0].id;const j=await(await A.call(API+"/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:A.dir,mimeType:"application/vnd.google-apps.folder",parents:[r]})})).json();return A.id=j.id}
 const files=async A=>(await list(A,"'"+await dir(A)+"' in parents and trashed=false","id,name,size,appProperties")).filter(f=>f.appProperties&&f.appProperties.sv).sort((a,b)=>b.appProperties.at-a.appProperties.at);
 const zip=o=>new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream("gzip"))).blob(),unzip=async b=>JSON.parse(await new Response(b.stream().pipeThrough(new DecompressionStream("gzip"))).text());
-async function put(A,kind,rows,sig){const b="sv"+Date.now(),z=await zip({app:"osteo-sauve",v:1,date:new Date().toISOString(),rows:rows.map(r=>({c:r.c,id:r.id,d:r.d,t:r.t,del:r.del}))}),meta={name:(kind=="A"?"Fiches ":"Photos et anciens patients ")+stamp()+".json.gz",parents:[await dir(A)],appProperties:{sv:kind,at:String(Date.now()),sig,n:String(rows.filter(r=>!r.del).length)}};
+async function put(A,kind,rows,sig){const C=window.__cof&&window.__cof.on(),b="sv"+Date.now(),z0=await zip({app:"osteo-sauve",v:1,date:new Date().toISOString(),rows:rows.map(r=>({c:r.c,id:r.id,d:r.d,t:r.t,del:r.del}))}),z=C?await window.__cof.sealB(z0):z0,meta={name:(kind=="A"?"Fiches ":"Photos et anciens patients ")+stamp()+".json.gz"+(C?".osteo":""),parents:[await dir(A)],appProperties:{sv:kind,at:String(Date.now()),sig,n:String(rows.filter(r=>!r.del).length),k:C?window.__cof.kid():""}};
  await A.call(UP+"/files?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body:new Blob(["--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+"\r\n--"+b+"\r\nContent-Type: application/gzip\r\n\r\n",z,"\r\n--"+b+"--"])})}
 const sigOf=R=>R.length+"-"+R.reduce((m,r)=>Math.max(m,r.t||0),0)+"-"+R.reduce((m,r)=>(m+(r.t||0)%1000003)%1000000007,0);
-const split=async()=>{const R=(await window.__osteo.raw()).filter(r=>r.c!="cfg");return{A:R.filter(r=>!BIG.test(r.c)),B:R.filter(r=>BIG.test(r.c))}};
+const split=async()=>{const R=(await window.__osteo.raw()).filter(r=>r.c!="cfg"&&r.c!="journal"&&r.c!="appareil");return{A:R.filter(r=>!BIG.test(r.c)),B:R.filter(r=>BIG.test(r.c))}};
 /* ce qu'on garde : tout sur 2 jours, une par jour sur 30 jours, une par mois sur 12 mois ; les autres vont à la corbeille du Drive */
 function keep(F){const now=Date.now(),K=new Set(),seen=new Set();[["A",2*DAY,30*DAY],["B",0,3*DAY]].forEach(([k,a,b])=>F.filter(f=>f.appProperties.sv==k).forEach((f,i)=>{const at=+f.appProperties.at,d=new Date(at),day=k+d.toDateString(),mo=k+d.getFullYear()+"m"+d.getMonth();
   if(i<2||now-at<a){K.add(f.id);seen.add(day);seen.add(mo);return}if(now-at<b&&!seen.has(day)){seen.add(day);seen.add(mo);K.add(f.id);return}if(k=="A"&&now-at<370*DAY&&!seen.has(mo)){seen.add(mo);K.add(f.id)}}));return F.filter(f=>!K.has(f.id))}
+/* anciennes copies encore lisibles (ou faites avec l'ancien mot de passe) : chiffrées à leur tour, relues avant de remplacer l'original */
+async function coffre(A,max){const C=window.__cof;if(!C||!C.on())return 0;const F=(await files(A)).filter(f=>f.appProperties.k!=C.kid()&&(!f.appProperties.k||C.has(f.appProperties.k))).slice(0,max);let n=0;
+ for(const f of F){const p=await C.openB(await(await A.call(API+"/files/"+f.id+"?alt=media")).blob()),z=await C.sealB(p);if((await C.openB(z)).size!=p.size)throw new Error("copie illisible");const b="sc"+Date.now();
+  await A.call(UP+"/files/"+f.id+"?uploadType=multipart&fields=id",{method:"PATCH",headers:{"Content-Type":"multipart/related; boundary="+b},body:new Blob(["--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify({name:f.name.replace(/\.osteo$/,"")+".osteo",appProperties:{k:C.kid()}})+"\r\n--"+b+"\r\nContent-Type: application/octet-stream\r\n\r\n",z,"\r\n--"+b+"--"])});n++}return n}
 let busy=false;
 async function backup(A,force){const F=await files(A),L=k=>F.find(f=>f.appProperties.sv==k),R=await split();let n=0;
  if(!R.A.some(r=>!r.del))return 0;
@@ -32,7 +36,8 @@ async function backup(A,force){const F=await files(A),L=k=>F.find(f=>f.appProper
  return n}
 /* appelé après chaque synchronisation réussie (toutes les 2 minutes au plus) */
 let next=0;
-window.__sauve=async()=>{if(busy||Date.now()<next||!window.CompressionStream)return;busy=true;try{await backup(main);s("sv_at",String(Date.now()));s("sv_er","");next=Date.now()+5*6e4}catch(e){s("sv_er",String(e&&e.message||e));next=Date.now()+5*6e4}busy=false;info();rappel()};
+window.addEventListener("coffre",()=>{next=0});
+window.__sauve=async()=>{if(busy||Date.now()<next||!window.CompressionStream)return;busy=true;try{await backup(main);await coffre(main,4);s("sv_at",String(Date.now()));s("sv_er","");next=Date.now()+5*6e4}catch(e){s("sv_er",String(e&&e.message||e));next=Date.now()+5*6e4}busy=false;info();rappel()};
 /* --- deuxième adresse --- */
 function login2(){return new Promise((ok,ko)=>{if(!(window.google&&google.accounts&&google.accounts.oauth2))return ko(new Error("connecte d’abord Google Drive"));
  const h=g("gd2_hint"),c=google.accounts.oauth2.initTokenClient({client_id:window.OSTEO_CFG.clientId,scope:"https://www.googleapis.com/auth/drive.file",callback:r=>{if(r&&r.access_token){t2=r.access_token;x2=Date.now()+((r.expires_in||3600)-60)*1000;ok()}else ko(new Error(r&&r.error||"connexion refusée"))},error_callback:e=>ko(new Error(e&&e.type=="popup_closed"?"fenêtre fermée":e&&e.type||"connexion annulée"))});
@@ -40,12 +45,12 @@ function login2(){return new Promise((ok,ko)=>{if(!(window.google&&google.accoun
 async function copy2(){if(busy){say("Une sauvegarde est en cours. Réessaie dans une minute.");return}
  try{if(!t2||Date.now()>x2){say("Choisis ta deuxième adresse Google…");await login2()}busy=true;const m=((await(await second.call(API+"/about?fields=user(emailAddress)")).json()).user||{}).emailAddress||"";
   if(m&&m==g("gd_hint")){t2=null;s("gd2_hint","");throw new Error("c’est la même adresse que celle de l’appli. Choisis-en une autre.")}
-  if(m&&m!=g("gd2_hint")){second.id=null;s("gd2_hint",m)}say("Copie en cours… laisse cette page ouverte.");const n=await backup(second,true);s("gd2_at",String(Date.now()));busy=false;draw();say(n?"Copie faite ✓":"Déjà à jour ✓")}catch(e){busy=false;say("Copie non faite : "+(e&&e.message||e))}rappel()}
+  if(m&&m!=g("gd2_hint")){second.id=null;s("gd2_hint",m)}say("Copie en cours… laisse cette page ouverte.");const n=await backup(second,true);await coffre(second,99);s("gd2_at",String(Date.now()));busy=false;draw();say(n?"Copie faite ✓":"Déjà à jour ✓")}catch(e){busy=false;say("Copie non faite : "+(e&&e.message||e))}rappel()}
 function rappel(){let b=$i("sv2r");const on=PR=="p0"&&g("gd2_hint")&&Date.now()-(+g("gd2_at")||0)>7*DAY;if(!on){if(b)b.remove();return}if(b)return;const h=$i("finnav");if(!h)return;b=document.createElement("button");b.type="button";b.id="sv2r";b.dataset.sv="c2";b.style.cssText="width:100%;margin:6px 0";b.textContent="🛟 Refaire la copie sur la 2e adresse";h.after(b)}
 /* --- revenir en arrière --- */
 const NC={humans:"Adulte",peds:"Enfant",dogs:"Chien ou chat",horses:"Cheval",clients:"Propriétaire",ecuries:"Écurie",cab:"Rendez-vous"};let DIFF=null,FL=null;
 const nom=r=>{const d=r.d||{};return[d.nom,d.pre,d.pn||d.pp?"("+[d.pn,d.pp].filter(Boolean).join(" ")+")":"",r.c=="cab"&&d.date?d.date.split("-").reverse().join("/")+" "+(d.start||""):""].filter(Boolean).join(" ")||"Sans nom"};
-async function openS(id){say("Lecture de la sauvegarde…");const o=await unzip(await(await main.call(API+"/files/"+id+"?alt=media")).blob()),now=new Map((await window.__osteo.raw()).map(r=>[r.c+"/"+r.id,r]));
+async function openS(id){say("Lecture de la sauvegarde…");const bl=await(await main.call(API+"/files/"+id+"?alt=media")).blob(),o=await unzip(window.__cof?await window.__cof.openB(bl):bl),now=new Map((await window.__osteo.raw()).map(r=>[r.c+"/"+r.id,r]));
  DIFF=(o.rows||[]).filter(r=>NC[r.c]&&!r.del&&r.d).map(r=>{const n=now.get(r.c+"/"+r.id);return{r,s:!n||n.del?"supprimée depuis":(n.t||0)>(r.t||0)&&JSON.stringify(n.d)!=JSON.stringify(r.d)?"modifiée depuis":""}}).filter(x=>x.s);say("");dif("")}
 function dif(q){const e=$i("dsd");if(!e||!DIFF)return;const L=DIFF.map((x,i)=>[x,i]).filter(([x])=>!q||nz(nom(x.r)).includes(nz(q))).sort((a,b)=>(a[0].s<b[0].s?1:a[0].s>b[0].s?-1:0)||nom(a[0].r).localeCompare(nom(b[0].r),"fr"));
  if(!$i("dsq"))e.innerHTML='<input type="search" id="dsq" placeholder="Chercher un nom" aria-label="Chercher un nom" style="width:100%;box-sizing:border-box;margin:8px 0"><div id="dsl"></div>';

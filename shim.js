@@ -16,7 +16,7 @@ var db={
  doc:function(path){var i=path.indexOf("/"),col=path.slice(0,i),id=path.slice(i+1);return{
   set:function(v){return tx("readwrite",function(s){return s.put({p:path,c:col,id:id,d:JSON.parse(JSON.stringify(v)),t:Date.now()})}).then(function(){fire(col);changed()})},
   get:function(){return open().then(function(d){return new Promise(function(ok,ko){var r=d.transaction(ST).objectStore(ST).get(path);r.onsuccess=function(){var x=r.result;if(x&&x.del)x=null;ok({exists:!!x,id:id,data:function(){return x?JSON.parse(JSON.stringify(x.d)):undefined}})};r.onerror=function(){ko(r.error)}})})},
-  delete:function(){return tx("readwrite",function(s){return s.put({p:path,c:col,id:id,d:null,del:1,t:Date.now()})}).then(function(){fire(col);changed()})}}}
+  delete:function(){try{window.__jrDel&&window.__jrDel(path)}catch(e){}return tx("readwrite",function(s){return s.put({p:path,c:col,id:id,d:null,del:1,t:Date.now()})}).then(function(){fire(col);changed()})}}}
 };
 var dl={save:function(o){return new Promise(function(ok){var u=URL.createObjectURL(o.data),a=document.createElement("a");a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(u)},4000);ok()})}};
 function dictation(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;var rec=null,fin=[],stt=[];
@@ -31,7 +31,7 @@ window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 /* même numéro que V dans sw.js : à changer ensemble */
-var VER="252";window.__ver=VER;
+var VER="253";window.__ver=VER;
 var ov=null;
 /* écran d'ouverture, d'après l'image d'Alex : ses dessins autour, le logo, le nom et le code au milieu */
 var GCSS=`#gateov{position:fixed;inset:0;z-index:9999;overflow:auto;box-sizing:border-box;color:#f2f6fa;color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#05080d radial-gradient(60% 55% at 50% 45%,#12303a 0,#0a141c 55%,#05080d 100%)}
@@ -120,7 +120,7 @@ async function gate(){
    var d=P&&P.sh?await askSec(P.sq):await askDate();if(!d)continue;if(P&&P.sh?await sha("sq:p0:"+d)!==P.sh:await sha("dn:"+d)!==dat.q){err="Ce n’est pas la bonne réponse.";window.__try.bad("e");continue}
    var n=await ask("Nouveau code à 4 chiffres",{create:1});dat.h=await sha(n.p);await db.doc("cfg/applock").set(dat);return}
   if(await sha(r.p)===dat.h){await offerFp(r.f);return}
-  err="Code incorrect.";window.__try.bad("e")}}
+  err="Code incorrect.";window.__try.bad("e");window.__jr&&window.__jr("c")}}
 var released=false;
 window.__appReady=new Promise(function(ok){window.__appReadyOk=ok});
 var gating=false;
