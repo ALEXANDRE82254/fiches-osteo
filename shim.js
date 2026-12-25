@@ -1,6 +1,8 @@
 /* Couche autonome : stockage local (IndexedDB), téléchargements, dictée, code d'entrée à 4 chiffres */
 (function(){
 "use strict";
+/* fond blanc par défaut, même si l'appareil est en mode sombre. Choix gardé sur l'appareil (Réglages, Couleurs) */
+window.__theme=function(){var t="",g="",D=document.documentElement;try{t=localStorage.getItem("thm")||"";g=localStorage.getItem("thg")||""}catch(e){}if(t=="auto")D.removeAttribute("data-theme");else D.setAttribute("data-theme",t=="sombre"?"dark":"light");D.setAttribute("data-gate",g=="nuit"?"nuit":"clair")};window.__theme();
 var DBN="fiches-osteo",ST="docs",dbp=null,LS={};
 function open(){if(dbp)return dbp;dbp=new Promise(function(ok,ko){var r=indexedDB.open(DBN,1);r.onupgradeneeded=function(){r.result.createObjectStore(ST,{keyPath:"p"})};r.onsuccess=function(){ok(r.result)};r.onerror=function(){ko(r.error)}});return dbp}
 function tx(mode,fn){return open().then(function(d){return new Promise(function(ok,ko){var t=d.transaction(ST,mode),s=t.objectStore(ST),res=fn(s);t.oncomplete=function(){ok(res&&res.result!==undefined?res.result:undefined)};t.onerror=function(){ko(t.error)}})})}
@@ -31,7 +33,7 @@ window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 /* même numéro que V dans sw.js : à changer ensemble */
-var VER="258";window.__ver=VER;
+var VER="259";window.__ver=VER;
 var ov=null;
 /* écran d'ouverture, d'après l'image d'Alex : ses dessins autour, le logo, le nom et le code au milieu */
 var GCSS=`#gateov{position:fixed;inset:0;z-index:9999;overflow:auto;box-sizing:border-box;color:#f2f6fa;color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#05080d radial-gradient(60% 55% at 50% 45%,#12303a 0,#0a141c 55%,#05080d 100%)}
