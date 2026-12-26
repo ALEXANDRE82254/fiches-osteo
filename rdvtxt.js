@@ -9,3 +9,11 @@ adr2:"19 place du Centre Commercial, 82710 Bressols",
 acc2:"L’entrée et la salle d’attente sont différentes de celles du cabinet d’ostéopathie humaine.\nÀ 20 m à droite du Crédit Agricole. Parking gratuit sur la place.\nLa porte est ouverte au moment de la consultation.\nPaiement par chèque ou en espèces, pas de carte bancaire.",
 ad:"La méthode C.O.R.P.S. est une approche posturale en ostéopathie. Le corps est travaillé des pieds à la tête, avec des techniques précises sur les cervicales et les côtes.\n\n• Entre les séances, évitez de dormir sur le ventre et de rester debout en appui sur une seule jambe.\n• Gardez votre traitement : ne l’arrêtez pas et ne le changez pas sans l’avis de votre médecin.\n• En cas de crise d’asthme ou de gêne pour respirer, appelez le 15.",
 en:"La méthode C.O.R.P.S. est une approche posturale en ostéopathie, adaptée à l’âge de l’enfant. Le corps est travaillé des pieds à la tête.\n\n• Évitez que votre enfant s’endorme la tête penchée, en poussette ou en voiture, et qu’il dorme sur le ventre.\n• Ne le soulevez pas sous les bras.\n• Pas de trampoline après la séance.\n• Gardez son traitement : ne l’arrêtez pas et ne le changez pas sans l’avis de son médecin.\n• En cas de crise d’asthme ou de gêne pour respirer, appelez le 15."};
+/* places montrées dans une journée, parmi les places libres : r = réparties (début, milieu, fin), d = plutôt au début, f = plutôt à la fin, t = boucher les trous (liste déjà classée). Même règle dans le relais. */
+window.RDV_CHOIX=function (L, n, m) {
+  if (m == "t") return L.slice(0, n).sort();
+  L = L.slice().sort();
+  var et = function (A, k) { if (A.length <= k) return A; if (k <= 0) return []; if (m == "d") return A.slice(0, k); if (m == "f") return A.slice(-k); if (k == 1) return [A[A.length >> 1]]; var o = [], i; for (i = 0; i < k; i++) o.push(A[Math.round(i * (A.length - 1) / (k - 1))]); return o; };
+  var a = L.filter(function (x) { return x < "12:30"; }), b = L.filter(function (x) { return x >= "12:30"; });
+  return a.length && b.length && n > 1 ? et(a, 1).concat(et(b, n - 1)) : et(b.length ? b : a, n);
+};

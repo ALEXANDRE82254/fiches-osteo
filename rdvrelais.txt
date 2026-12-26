@@ -15,6 +15,14 @@ function wr(k, o) {
 }
 function dem() { var A = P.getProperties(), o = []; Object.keys(A).forEach(function (k) { if (k.slice(0, 2) == "q_") try { o.push(JSON.parse(A[k])); } catch (e) { } }); return o; }
 function cle(p, d, h) { return "g_" + p + "_" + d + "_" + h; }
+/* places montrees dans une journee (meme regle que dans l'appli) */
+var choix = function (L, n, m) {
+  if (m == "t") return L.slice(0, n).sort();
+  L = L.slice().sort();
+  var et = function (A, k) { if (A.length <= k) return A; if (k <= 0) return []; if (m == "d") return A.slice(0, k); if (m == "f") return A.slice(-k); if (k == 1) return [A[A.length >> 1]]; var o = [], i; for (i = 0; i < k; i++) o.push(A[Math.round(i * (A.length - 1) / (k - 1))]); return o; };
+  var a = L.filter(function (x) { return x < "12:30"; }), b = L.filter(function (x) { return x >= "12:30"; });
+  return a.length && b.length && n > 1 ? et(a, 1).concat(et(b, n - 1)) : et(b.length ? b : a, n);
+};
 /* places encore libres : celles publiees par l'appli, moins les demandes en cours et les places gardees */
 function libres(E, moi) {
   var n = now(), Q = {}, K = [], S = {}, nb = 0;
@@ -22,7 +30,8 @@ function libres(E, moi) {
   Object.keys(E.s || {}).forEach(function (p) { Object.keys(E.s[p]).forEach(function (d) { E.s[p][d].forEach(function (h) { if (d + " " + h > n && !Q[cle(p, d, h)]) K.push([p, d, h]); }); }); });
   var G = {}, i; for (i = 0; i < K.length; i += 90) { var g = C.getAll(K.slice(i, i + 90).map(function (z) { return cle(z[0], z[1], z[2]); })); for (var k in g) G[k] = g[k]; }
   K.forEach(function (z) { var g = G[cle(z[0], z[1], z[2])]; if (g) nb++; if (g && g != moi) return; S[z[0]] = S[z[0]] || {}; (S[z[0]][z[1]] = S[z[0]][z[1]] || []).push(z[2]); });
-  return { S: S, nb: nb };
+  var V = {}; Object.keys(S).forEach(function (p) { var r = (E.rg || {})[p] || {}; V[p] = {}; Object.keys(S[p]).forEach(function (d) { V[p][d] = choix(S[p][d], +r.n || 3, r.m || "r"); }); });
+  return { S: S, V: V, nb: nb };
 }
 function lache(g) { if (!/^[\w-]{20,60}$/.test(g || "")) return; var k = C.get("t_" + g); if (k && C.get(k) == g) C.remove(k); C.remove("t_" + g); }
 function doPost(e) {
@@ -42,7 +51,7 @@ function patient(d) {
   }
   if (!E || !E.on || Date.now() - E.t > 7 * 864e5) return { er: "ferme", tel: E && E.tel, n: E && E.n };
   if (a == "photos") return { ok: 1, p: rd("photos") || [] };
-  if (a == "etat") { var o = {};["n", "adr", "adr2", "tel", "geo", "acc", "acc2", "inf", "rp", "chv", "pr", "k", "sms", "nph"].forEach(function (z) { o[z] = E[z]; }); o.s = libres(E).S; o.j = now(); return o; }
+  if (a == "etat") { var o = {};["n", "adr", "adr2", "tel", "geo", "acc", "acc2", "inf", "rp", "chv", "pr", "k", "sms", "nph"].forEach(function (z) { o[z] = E[z]; }); o.s = libres(E).V; o.j = now(); return o; }
   if (a == "garde") {
     lache(d.g); var l = libres(E), D = (l.S[d.pr] || {})[d.d] || []; if (D.indexOf(d.h) < 0) return { er: "pris" }; if (l.nb >= 24) return { er: "occupe" };
     var g = Utilities.getUuid(), c = cle(d.pr, d.d, d.h); C.put(c, g, J15); C.put("t_" + g, c, J15 + 60); return { ok: 1, g: g };
