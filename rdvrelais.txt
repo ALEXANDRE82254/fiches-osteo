@@ -44,11 +44,12 @@ function patient(d) {
   if (a == "photos") return { ok: 1, p: rd("photos") || [] };
   if (a == "etat") { var o = {};["n", "adr", "adr2", "tel", "geo", "acc", "acc2", "inf", "rp", "chv", "pr", "k", "sms", "nph"].forEach(function (z) { o[z] = E[z]; }); o.s = libres(E).S; o.j = now(); return o; }
   if (a == "garde") {
-    lache(d.g); var l = libres(E), D = (l.S[d.pr] || {})[d.d] || []; if (D.indexOf(d.h) < 0) return { er: "pris" }; if (l.nb >= 15) return { er: "occupe" };
+    lache(d.g); var l = libres(E), D = (l.S[d.pr] || {})[d.d] || []; if (D.indexOf(d.h) < 0) return { er: "pris" }; if (l.nb >= 24) return { er: "occupe" };
     var g = Utilities.getUuid(), c = cle(d.pr, d.d, d.h); C.put(c, g, J15); C.put("t_" + g, c, J15 + 60); return { ok: 1, g: g };
   }
   if (a == "lache") { lache(d.g); return { ok: 1 }; }
   var k = /^[\w-]{20,60}$/.test(d.g || "") && C.get("t_" + d.g); if (!k || C.get(k) != d.g) return { er: "expire" };
+  var k2 = ""; if (d.g2) { k2 = /^[\w-]{20,60}$/.test(d.g2) && d.g2 != d.g && C.get("t_" + d.g2); if (!k2 || C.get(k2) != d.g2) return { er: "expire" }; }
   var t = String(d.tel || ""), S = P.getProperty("s"), th = sha(S + t); if (!/^\+33[67]\d{8}$/.test(t)) return { er: "numero" };
   if (a == "code") {
     if (!E.sms) return { er: "inconnu" }; var j = now().slice(0, 10), N; try { N = JSON.parse(P.getProperty("n")); } catch (x) { } if (!N || N.j != j) N = { j: j, t: 0, h: {} };
@@ -60,10 +61,11 @@ function patient(d) {
   }
   if (a == "demande") {
     if (E.sms) { var c2; try { c2 = JSON.parse(C.get("c_" + d.g)); } catch (x) { } if (!c2 || c2.th != th || c2.n >= 5) return { er: "code0" }; if (String(d.code) !== c2.v) { c2.n++; C.put("c_" + d.g, JSON.stringify(c2), J15); return { er: "code" }; } }
-    var A = dem().filter(function (z) { return z.st == "a"; }); if (A.length >= MAXD || A.filter(function (z) { return z.th == th; }).length >= 3) return { er: "trop", tel: E.tel };
+    var A = dem().filter(function (z) { return z.st == "a"; }); if (A.length >= MAXD || A.filter(function (z) { return z.th == th; }).length >= 4) return { er: "trop", tel: E.tel };
     if (typeof d.e != "string" || d.e.length < 40 || d.e.length > 4000 || !/^[\w+\/=.]+$/.test(d.e)) return { er: "illisible" };
     var m = k.split("_"), kk = Utilities.getUuid(); q = { id: Utilities.getUuid(), pr: m[1], d: m[2], h: m[3], c: Date.now(), m: Date.now(), st: "a", v: E.sms ? 1 : 0, th: th, k: sha(kk), e: d.e };
-    P.setProperty("q_" + q.id, JSON.stringify(q)); lache(d.g); C.remove("c_" + d.g); avis(E, "Une demande de rendez-vous attend ta reponse dans l'appli."); return { ok: 1, id: q.id, k: kk };
+    P.setProperty("q_" + q.id, JSON.stringify(q)); var i2 = ""; if (k2) { var m2 = k2.split("_"), q3 = JSON.parse(JSON.stringify(q)); q3.id = i2 = Utilities.getUuid(); q3.pr = m2[1]; q3.d = m2[2]; q3.h = m2[3]; q3.gr = q.id; P.setProperty("q_" + q3.id, JSON.stringify(q3)); lache(d.g2); }
+    lache(d.g); C.remove("c_" + d.g); avis(E, "Une demande de rendez-vous attend ta reponse dans l'appli."); return { ok: 1, id: q.id, id2: i2, k: kk };
   }
 }
 function avis(E, t) { try { if (E && E.mail) MailApp.sendEmail(E.mail, "Rendez-vous en ligne", t + "\n\nOuvre l'appli, puis le planning du cabinet."); } catch (x) { } }
