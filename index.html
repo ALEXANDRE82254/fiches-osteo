@@ -1293,7 +1293,7 @@ const fdt=x=>dfr(x);
 const fnum=c=>(c.date||today()).replace(/-/g,"")+"-"+String(c.id).slice(-3).toUpperCase();
 const fn=x=>(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function factHtml(k,d,c){const pz=prOf(c),own=k=="horse"?byId("client",d.cl):null,e=k=="horse"?byId("ecurie",d.ec||(own&&own.ec)):null,
- prop=k=="horse"?(own?cname(own):""):[(d.pn||"").toUpperCase(),d.pp].filter(Boolean).join(" "),dt=c.date||today(),tot=c.tarif?String(c.tarif).replace(/\s*(€|euros?)\s*$/i,""):(k=="dog"?String(dogDef(d)):""),paid=c.pay=="Payé",tx=pz.tvaf?prSplit(pz,tot):null,tvr=pz.tvaf?[["Total hors taxe (HT)",tx&&tx.ht],["TVA "+prPct(pz),tx&&tx.tva]].map(x=>'<tr><td style="padding:6px 10px;text-align:right">'+x[0]+'</td><td style="padding:6px 10px;text-align:right">'+(x[1]!=null?eur(x[1]):'........ €')+'</td></tr>').join(''):'';
+ prop=c.fcli||(k=="horse"?(own?cname(own):""):[(d.pn||"").toUpperCase(),d.pp].filter(Boolean).join(" ")),dt=c.date||today(),tot=c.tarif?String(c.tarif).replace(/\s*(€|euros?)\s*$/i,""):(k=="dog"?String(dogDef(d)):""),paid=c.pay=="Payé",tx=pz.tvaf?prSplit(pz,tot):null,tvr=pz.tvaf?[["Total hors taxe (HT)",tx&&tx.ht],["TVA "+prPct(pz),tx&&tx.tva]].map(x=>'<tr><td style="padding:6px 10px;text-align:right">'+x[0]+'</td><td style="padding:6px 10px;text-align:right">'+(x[1]!=null?eur(x[1]):'........ €')+'</td></tr>').join(''):'';
  const row=(a,b)=>b?'<tr><td style="padding:4px 0;width:150px;color:#555">'+a+'</td><td style="padding:4px 0"><b>'+eh(b)+'</b></td></tr>':"";
  return '<div data-factn="Facture-'+fn(d.nom||"animal")+"-"+dt+'.pdf" style="font-family:Arial,sans-serif;color:#23302b;padding:14px;background:#fff">'
  +'<div style="display:flex;justify-content:space-between;gap:12px">'+FH(false,pz)+'<div style="text-align:right;font-size:13px">'+(pz.vil?eh(pz.vil)+', le ':'Le ')+'<b>'+fdt(dt)+'</b></div></div>'
@@ -3456,7 +3456,7 @@ if(document.readyState=="loading")document.addEventListener("DOMContentLoaded",s
 <script src="sauve.js"></script>
 <script src="partage.js"></script>
 <script src="journal.js"></script><script src="securite.js"></script>
-<script src="langue.js"></script><script src="message.js"></script><script src="smsauto.js"></script><script src="cheques.js"></script><script src="rdvtxt.js"></script><script src="rdvl.js"></script><script src="thin.js"></script><script src="champs.js"></script><script src="themes.js"></script><script src="secours.js"></script><script src="fusion.js"></script><script src="tournee.js"></script><script src="lisible.js"></script><script src="transfert.js"></script><script src="lien.js"></script><script src="meteo.js"></script><script src="menu.js"></script>
+<script src="langue.js"></script><script src="message.js"></script><script src="smsauto.js"></script><script src="cheques.js"></script><script src="facture.js"></script><script src="rdvtxt.js"></script><script src="rdvl.js"></script><script src="thin.js"></script><script src="champs.js"></script><script src="themes.js"></script><script src="secours.js"></script><script src="fusion.js"></script><script src="tournee.js"></script><script src="lisible.js"></script><script src="transfert.js"></script><script src="lien.js"></script><script src="meteo.js"></script><script src="menu.js"></script>
 <script src="accueil.js"></script>
 <script src="perso.js"></script>
 </body></html>
