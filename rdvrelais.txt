@@ -42,7 +42,7 @@ function patient(d) {
   }
   if (!E || !E.on || Date.now() - E.t > 7 * 864e5) return { er: "ferme", tel: E && E.tel, n: E && E.n };
   if (a == "photos") return { ok: 1, p: rd("photos") || [] };
-  if (a == "etat") { var o = {};["n", "adr", "adr2", "tel", "geo", "acc", "acc2", "inf", "pr", "k", "sms", "nph"].forEach(function (z) { o[z] = E[z]; }); o.s = libres(E).S; o.j = now(); return o; }
+  if (a == "etat") { var o = {};["n", "adr", "adr2", "tel", "geo", "acc", "acc2", "inf", "rp", "chv", "pr", "k", "sms", "nph"].forEach(function (z) { o[z] = E[z]; }); o.s = libres(E).S; o.j = now(); return o; }
   if (a == "garde") {
     lache(d.g); var l = libres(E), D = (l.S[d.pr] || {})[d.d] || []; if (D.indexOf(d.h) < 0) return { er: "pris" }; if (l.nb >= 15) return { er: "occupe" };
     var g = Utilities.getUuid(), c = cle(d.pr, d.d, d.h); C.put(c, g, J15); C.put("t_" + g, c, J15 + 60); return { ok: 1, g: g };

@@ -1,5 +1,9 @@
 /* Textes d'origine du site de rendez-vous (modifiables dans Réglages, Rendez-vous en ligne). Repris des sites du cabinet. */
 window.RDV_TXT={
+cva:"Ostéopathe D.O. de l’école d’ostéopathie de Genève, pratique exclusive depuis 2002\nMasseur-kinésithérapeute D.E.\nFormé en médecine traditionnelle chinoise (I.T.T.S., 2022)\nSpécialiste du nourrisson, intervenant à la maternité Boyé de Montauban depuis 2014\nPraticien certifié à la méthode C.O.R.P.S.\nÉtiopathe animalier depuis 2006",
+cvb:"Ostéopathe D.O. de l’école d’ostéopathie de Genève (2008)\nMasseur-kinésithérapeute\nAncien ostéopathe de l’équipe de France de rugby à 7\nTitulaire d’un D.U. en micronutrition",
+cvr:"Ostéopathe humain\nÉtiopathe animalier\nPraticienne certifiée à la méthode C.O.R.P.S.",
+chv:"Les chevaux sont vus à l’écurie, en tournée, le mardi et le jeudi. Pour un rendez-vous, envoyez un SMS avec votre nom, le lieu de l’écurie et le nombre de chevaux.",chvt:"06 99 81 06 00",
 adr:"17 place du Centre Commercial, 82710 Bressols",
 adr2:"19 place du Centre Commercial, 82710 Bressols",
 acc2:"L’entrée et la salle d’attente sont différentes de celles du cabinet d’ostéopathie humaine.\nÀ 20 m à droite du Crédit Agricole. Parking gratuit sur la place.\nLa porte est ouverte au moment de la consultation.\nPaiement par chèque ou en espèces, pas de carte bancaire.",
