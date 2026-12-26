@@ -1,0 +1,80 @@
+/* Relais des rendez-vous en ligne. A coller dans Google Apps Script (projet a part), puis Deployer > Application Web > Executer en tant que : moi, acces : tout le monde.
+   Il ne connait que les places libres. Les coordonnees des patients y arrivent chiffrees : seule l'appli du cabinet peut les lire. */
+var P = PropertiesService.getScriptProperties(), C = CacheService.getScriptCache();
+var J15 = 900, MAXJ = 40, MAXD = 40;
+function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function doGet() { return out({ ok: 1 }); }
+function hex(b) { return b.map(function (x) { return ("0" + (x & 255).toString(16)).slice(-2); }).join(""); }
+function sha(t) { return hex(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t, Utilities.Charset.UTF_8)); }
+function now() { return Utilities.formatDate(new Date(), "Europe/Paris", "yyyy-MM-dd HH:mm"); }
+function rd(k) { var n = +P.getProperty(k + "#") || 0, s = "", i; for (i = 0; i < n; i++) s += P.getProperty(k + "#" + i) || ""; try { return JSON.parse(s); } catch (e) { return null; } }
+function wr(k, o) {
+  var s = JSON.stringify(o).replace(/[\u0080-\uffff]/g, function (c) { return "\\u" + ("000" + c.charCodeAt(0).toString(16)).slice(-4); }), n = Math.ceil(s.length / 8800), a = +P.getProperty(k + "#") || 0, m = {}, i;
+  for (i = 0; i < n; i++) m[k + "#" + i] = s.slice(i * 8800, (i + 1) * 8800);
+  m[k + "#"] = String(n); P.setProperties(m); for (i = n; i < a; i++) P.deleteProperty(k + "#" + i);
+}
+function dem() { var A = P.getProperties(), o = []; Object.keys(A).forEach(function (k) { if (k.slice(0, 2) == "q_") try { o.push(JSON.parse(A[k])); } catch (e) { } }); return o; }
+function cle(p, d, h) { return "g_" + p + "_" + d + "_" + h; }
+/* places encore libres : celles publiees par l'appli, moins les demandes en cours et les places gardees */
+function libres(E, moi) {
+  var n = now(), Q = {}, K = [], S = {}, nb = 0;
+  dem().forEach(function (q) { if (q.st == "a" || (q.st == "o" && q.m > E.t)) Q[cle(q.pr, q.d, q.h)] = 1; });
+  Object.keys(E.s || {}).forEach(function (p) { Object.keys(E.s[p]).forEach(function (d) { E.s[p][d].forEach(function (h) { if (d + " " + h > n && !Q[cle(p, d, h)]) K.push([p, d, h]); }); }); });
+  var G = {}, i; for (i = 0; i < K.length; i += 90) { var g = C.getAll(K.slice(i, i + 90).map(function (z) { return cle(z[0], z[1], z[2]); })); for (var k in g) G[k] = g[k]; }
+  K.forEach(function (z) { var g = G[cle(z[0], z[1], z[2])]; if (g) nb++; if (g && g != moi) return; S[z[0]] = S[z[0]] || {}; (S[z[0]][z[1]] = S[z[0]][z[1]] || []).push(z[2]); });
+  return { S: S, nb: nb };
+}
+function lache(g) { if (!/^[\w-]{20,60}$/.test(g || "")) return; var k = C.get("t_" + g); if (k && C.get(k) == g) C.remove(k); C.remove("t_" + g); }
+function doPost(e) {
+  var d; try { if (e.postData.contents.length > 400000) throw 0; d = JSON.parse(e.postData.contents); } catch (x) { return out({ er: "illisible" }); }
+  var L = LockService.getScriptLock(); try { L.waitLock(15000); } catch (x) { return out({ er: "occupe" }); }
+  try { return out((d.s ? admin : patient)(d) || { er: "inconnu" }); } catch (x) { return out({ er: "erreur" }); } finally { L.releaseLock(); }
+}
+function patient(d) {
+  var E = rd("etat"), a = d.a, q;
+  if (a == "suivi" || a == "annuler") {
+    if (!/^[\w-]{8,40}$/.test(d.id || "")) return { er: "inconnu" }; try { q = JSON.parse(P.getProperty("q_" + d.id)); } catch (x) { } if (!q || q.k !== sha(String(d.k))) return { er: "inconnu" };
+    if (a == "annuler" && (q.st == "a" || q.st == "o")) {
+      if (q.st == "o" && new Date(q.d + "T" + q.h + ":00+01:00").getTime() - Date.now() < 864e5) return { er: "tard", tel: E && E.tel };
+      q.st = "x"; q.m = Date.now(); P.setProperty("q_" + q.id, JSON.stringify(q)); avis(E, "Un patient a annule son rendez-vous en ligne.");
+    }
+    return { ok: 1, st: q.st, d: q.d, h: q.h };
+  }
+  if (!E || !E.on || Date.now() - E.t > 7 * 864e5) return { er: "ferme", tel: E && E.tel, n: E && E.n };
+  if (a == "photos") return { ok: 1, p: rd("photos") || [] };
+  if (a == "etat") { var o = {};["n", "adr", "tel", "geo", "acc", "pr", "k", "sms", "nph"].forEach(function (z) { o[z] = E[z]; }); o.s = libres(E).S; o.j = now(); return o; }
+  if (a == "garde") {
+    lache(d.g); var l = libres(E), D = (l.S[d.pr] || {})[d.d] || []; if (D.indexOf(d.h) < 0) return { er: "pris" }; if (l.nb >= 15) return { er: "occupe" };
+    var g = Utilities.getUuid(), c = cle(d.pr, d.d, d.h); C.put(c, g, J15); C.put("t_" + g, c, J15 + 60); return { ok: 1, g: g };
+  }
+  if (a == "lache") { lache(d.g); return { ok: 1 }; }
+  var k = /^[\w-]{20,60}$/.test(d.g || "") && C.get("t_" + d.g); if (!k || C.get(k) != d.g) return { er: "expire" };
+  var t = String(d.tel || ""), S = P.getProperty("s"), th = sha(S + t); if (!/^\+33[67]\d{8}$/.test(t)) return { er: "numero" };
+  if (a == "code") {
+    if (!E.sms) return { er: "inconnu" }; var j = now().slice(0, 10), N; try { N = JSON.parse(P.getProperty("n")); } catch (x) { } if (!N || N.j != j) N = { j: j, t: 0, h: {} };
+    var hh = th.slice(0, 12); if (N.t >= MAXJ || (N.h[hh] || 0) >= 3) return { er: "trop" }; N.t++; N.h[hh] = (N.h[hh] || 0) + 1; P.setProperty("n", JSON.stringify(N));
+    var v = String(parseInt(sha(Utilities.getUuid() + S).slice(0, 10), 16) % 1000000); while (v.length < 6) v = "0" + v;
+    var q2 = { apiKey: P.getProperty("sms"), phoneNumbers: t, message: "Votre code pour demander un rendez-vous : " + v, tag: "code" }; if (E.snd) q2.sender = E.snd;
+    var r; try { r = JSON.parse(UrlFetchApp.fetch("https://api.smspartner.fr/v1/send", { method: "post", contentType: "application/json", payload: JSON.stringify(q2), muteHttpExceptions: true }).getContentText()); } catch (x) { r = {}; }
+    if (!r.success) return { er: "sms", tel: E.tel }; C.put("c_" + d.g, JSON.stringify({ v: v, th: th, n: 0 }), J15); return { ok: 1 };
+  }
+  if (a == "demande") {
+    if (E.sms) { var c2; try { c2 = JSON.parse(C.get("c_" + d.g)); } catch (x) { } if (!c2 || c2.th != th || c2.n >= 5) return { er: "code0" }; if (String(d.code) !== c2.v) { c2.n++; C.put("c_" + d.g, JSON.stringify(c2), J15); return { er: "code" }; } }
+    var A = dem().filter(function (z) { return z.st == "a"; }); if (A.length >= MAXD || A.filter(function (z) { return z.th == th; }).length >= 3) return { er: "trop", tel: E.tel };
+    if (typeof d.e != "string" || d.e.length < 40 || d.e.length > 4000 || !/^[\w+\/=.]+$/.test(d.e)) return { er: "illisible" };
+    var m = k.split("_"), kk = Utilities.getUuid(); q = { id: Utilities.getUuid(), pr: m[1], d: m[2], h: m[3], c: Date.now(), m: Date.now(), st: "a", v: E.sms ? 1 : 0, th: th, k: sha(kk), e: d.e };
+    P.setProperty("q_" + q.id, JSON.stringify(q)); lache(d.g); C.remove("c_" + d.g); avis(E, "Une demande de rendez-vous attend ta reponse dans l'appli."); return { ok: 1, id: q.id, k: kk };
+  }
+}
+function avis(E, t) { try { if (E && E.mail) MailApp.sendEmail(E.mail, "Rendez-vous en ligne", t + "\n\nOuvre l'appli, puis le planning du cabinet."); } catch (x) { } }
+/* cote cabinet : la premiere appli qui se presente devient la seule autorisee */
+function admin(d) {
+  var S = P.getProperty("s"); if (!/^[0-9a-f]{48,}$/.test(d.s)) return { er: "secret" }; if (!S) { P.setProperty("s", d.s); S = d.s; } if (S !== d.s) return { er: "secret" };
+  if (d.a == "pub") {
+    var E = d.etat; if (!E || typeof E != "object") return { er: "illisible" }; E.t = Date.now(); if (d.cle !== undefined) { if (d.cle) P.setProperty("sms", d.cle); else P.deleteProperty("sms"); } if (!P.getProperty("sms")) E.sms = 0;
+    if (d.photos) wr("photos", d.photos); E.nph = (rd("photos") || []).length; wr("etat", E);
+    dem().forEach(function (q) { if (Date.now() - q.m > 30 * 864e5 && q.d < now().slice(0, 10)) P.deleteProperty("q_" + q.id); }); return { ok: 1, sms: E.sms, q: dem() };
+  }
+  if (d.a == "liste") return { ok: 1, q: dem() };
+  if (d.a == "fait") { var q; try { q = JSON.parse(P.getProperty("q_" + d.id)); } catch (x) { } if (!q) return { er: "inconnu" }; if (d.st == "o" && q.st != "a") return { er: q.st == "x" || q.st == "v" ? "annule" : "deja" }; if (/^[onv]$/.test(d.st)) { q.st = d.st; q.m = Date.now(); if (d.st == "v" || d.st == "n") q.e = ""; P.setProperty("q_" + q.id, JSON.stringify(q)); } return { ok: 1 }; }
+}
