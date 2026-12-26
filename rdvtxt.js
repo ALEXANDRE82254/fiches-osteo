@@ -1,6 +1,6 @@
 /* Textes d'origine du site de rendez-vous (modifiables dans Réglages, Rendez-vous en ligne). Repris des sites du cabinet. */
 window.RDV_TXT={
-cva:"Ostéopathe D.O. de l’école d’ostéopathie de Genève, pratique exclusive depuis 2002\nMasseur-kinésithérapeute D.E.\nFormé en médecine traditionnelle chinoise (I.T.T.S., 2022)\nSpécialiste du nourrisson, intervenant à la maternité Boyé de Montauban de 2014 à 2026\nPraticien certifié à la méthode C.O.R.P.S.\nÉtiopathe animalier depuis 2006",
+cva:"Spécialisé en ostéopathie pédiatrique, du nourrisson à l’enfant : intervenant à la maternité Boyé de Montauban de 2014 à 2026\nOstéopathe D.O. de l’école d’ostéopathie de Genève, pratique exclusive depuis 2002\nMasseur-kinésithérapeute D.E.\nFormé en médecine traditionnelle chinoise (I.T.T.S., 2022)\nPraticien certifié à la méthode C.O.R.P.S.\nÉtiopathe animalier depuis 2006",
 cvb:"Ostéopathe D.O. de l’école d’ostéopathie de Genève (2008)\nMasseur-kinésithérapeute\nAncien ostéopathe de l’équipe de France de rugby à 7\nTitulaire d’un D.U. en micronutrition",
 cvr:"Ostéopathe humain\nÉtiopathe animalier\nPraticienne certifiée à la méthode C.O.R.P.S.",
 chv:"Les chevaux sont vus à l’écurie, en tournée, le mardi et le jeudi. Pour un rendez-vous, envoyez un SMS avec votre nom, le lieu de l’écurie et le nombre de chevaux.",chvt:"06 99 81 06 00",
