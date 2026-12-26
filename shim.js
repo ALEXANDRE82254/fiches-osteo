@@ -45,7 +45,7 @@ window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 /* même numéro que V dans sw.js : à changer ensemble */
-var VER="293";window.__ver=VER;
+var VER="294";window.__ver=VER;
 var ov=null;
 /* écran d'ouverture, d'après l'image d'Alex : ses dessins autour, le logo, le nom et le code au milieu */
 var GCSS=`#gateov{position:fixed;inset:0;z-index:9999;overflow:auto;box-sizing:border-box;color:#f2f6fa;color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#05080d radial-gradient(60% 55% at 50% 45%,#12303a 0,#0a141c 55%,#05080d 100%)}
@@ -79,7 +79,7 @@ var GCSS=`#gateov{position:fixed;inset:0;z-index:9999;overflow:auto;box-sizing:b
 @media(max-width:820px) and (max-height:760px){#gateov .gi img{width:44px;height:44px}#gateov .gk button{height:42px}#gateov .gl{width:52px;height:52px}}
 @media(max-width:820px) and (max-height:640px){#gateov .gc.r{display:none}}`;
 var gi=function(k,t){return'<div class="gi"><img src="icones/'+k+'.webp" alt="">'+t+'</div>'};
-function show(html){if(!ov){var s=document.createElement("style");s.textContent=GCSS;ov=document.createElement("div");ov.id="gateov";ov.innerHTML='<div class="gw"><div class="gc l" aria-hidden="true">'+gi("ecuries","Écuries")+gi("cabinet","Planning du cabinet")+gi("patients","Humains et enfants")+gi("tournees","Tournées chevaux")+'</div><div class="gp"><div class="g1"><div class="g2"><img class="gl" src="icon-192.png" alt="Logo"><div class="gn">Ostéo 360</div><div id="gb"></div><p class="gv">Version '+VER+'</p></div></div></div><div class="gc r" aria-hidden="true">'+gi("chevaux","Chevaux")+gi("chien","Chiens")+gi("chat","Chats")+'</div></div>';ov.prepend(s);(document.body||document.documentElement).appendChild(ov)}
+function show(html){if(!ov){var s=document.createElement("style");s.textContent=GCSS;ov=document.createElement("div");ov.id="gateov";ov.innerHTML='<div class="gw"><div class="gc l" aria-hidden="true">'+gi("ecuries","Écuries")+gi("cabinet","Planning du cabinet")+gi("patients","Humains et enfants")+gi("tournees","Tournées chevaux")+'</div><div class="gp"><div class="g1"><div class="g2"><img class="gl" src="logo-rond.png" alt="Logo"><div class="gn">Ostéo 360</div><div id="gb"></div><p class="gv">Version '+VER+'</p></div></div></div><div class="gc r" aria-hidden="true">'+gi("chevaux","Chevaux")+gi("chien","Chiens")+gi("chat","Chats")+'</div></div>';ov.prepend(s);(document.body||document.documentElement).appendChild(ov)}
  ov.querySelector("#gb").innerHTML=html;ov.onkeydown=null;return ov}
 var BS='class="gb"',BP='class="gb pr"',DS="";
 /* quatre cases et un clavier ; vis = chiffres visibles (création du code) */
