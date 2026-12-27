@@ -6,7 +6,7 @@ function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setM
 function doGet() { return out({ ok: 1 }); }
 function hex(b) { return b.map(function (x) { return ("0" + (x & 255).toString(16)).slice(-2); }).join(""); }
 function sha(t) { return hex(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t, Utilities.Charset.UTF_8)); }
-function now() { return Utilities.formatDate(new Date(), "Europe/Paris", "yyyy-MM-dd HH:mm"); }
+function now(h) { return Utilities.formatDate(new Date(Date.now() + (h || 0) * 36e5), "Europe/Paris", "yyyy-MM-dd HH:mm"); }
 function rd(k) { var n = +P.getProperty(k + "#") || 0, s = "", i; for (i = 0; i < n; i++) s += P.getProperty(k + "#" + i) || ""; try { return JSON.parse(s); } catch (e) { return null; } }
 function wr(k, o) {
   var s = JSON.stringify(o).replace(/[\u0080-\uffff]/g, function (c) { return "\\u" + ("000" + c.charCodeAt(0).toString(16)).slice(-4); }), n = Math.ceil(s.length / 8800), a = +P.getProperty(k + "#") || 0, m = {}, i;
@@ -16,21 +16,23 @@ function wr(k, o) {
 function dem() { var A = P.getProperties(), o = []; Object.keys(A).forEach(function (k) { if (k.slice(0, 2) == "q_") try { o.push(JSON.parse(A[k])); } catch (e) { } }); return o; }
 function cle(p, d, h) { return "g_" + p + "_" + d + "_" + h; }
 /* places montrees dans une journee (meme regle que dans l'appli) */
-var choix = function (L, n, m) {
+var choix = function (L, n, m, am) {
+  var one = /^[DF]$/, p = function (A, k, m) { if (one.test(m)) { k = 1; m = m == "D" ? "d" : "f"; } if (A.length <= k) return A; if (k <= 0) return []; if (m == "d") return A.slice(0, k); if (m == "f") return A.slice(-k); if (k == 1) return [A[A.length >> 1]]; var o = [], i; for (i = 0; i < k; i++) o.push(A[Math.round(i * (A.length - 1) / (k - 1))]); return o; };
+  if (am == "0") L = L.filter(function (x) { return x >= "12:30"; });
   if (m == "t") return L.slice(0, n).sort();
   L = L.slice().sort();
-  var et = function (A, k) { if (A.length <= k) return A; if (k <= 0) return []; if (m == "d") return A.slice(0, k); if (m == "f") return A.slice(-k); if (k == 1) return [A[A.length >> 1]]; var o = [], i; for (i = 0; i < k; i++) o.push(A[Math.round(i * (A.length - 1) / (k - 1))]); return o; };
   var a = L.filter(function (x) { return x < "12:30"; }), b = L.filter(function (x) { return x >= "12:30"; });
-  return a.length && b.length && n > 1 ? et(a, 1).concat(et(b, n - 1)) : et(b.length ? b : a, n);
+  return a.length && b.length && n > 1 ? p(a, 1, am || m).concat(p(b, n - 1, m)) : b.length ? p(b, n, m) : p(a, n, am || m);
 };
+function reg(r, L, d) { var w = (r.w || {})[new Date(d + "T12:00:00Z").getUTCDay()] || {}; return choix(L, +w.n || +r.n || 3, w.m || r.m || "r", w.a || r.a || ""); }
 /* places encore libres : celles publiees par l'appli, moins les demandes en cours et les places gardees */
 function libres(E, moi) {
-  var n = now(), Q = {}, K = [], S = {}, nb = 0;
+  var n = now(E.hm), Q = {}, K = [], S = {}, nb = 0;
   dem().forEach(function (q) { if (q.st == "a" || (q.st == "o" && q.m > E.t)) Q[cle(q.pr, q.d, q.h)] = 1; });
   Object.keys(E.s || {}).forEach(function (p) { Object.keys(E.s[p]).forEach(function (d) { E.s[p][d].forEach(function (h) { if (d + " " + h > n && !Q[cle(p, d, h)]) K.push([p, d, h]); }); }); });
   var G = {}, i; for (i = 0; i < K.length; i += 90) { var g = C.getAll(K.slice(i, i + 90).map(function (z) { return cle(z[0], z[1], z[2]); })); for (var k in g) G[k] = g[k]; }
   K.forEach(function (z) { var g = G[cle(z[0], z[1], z[2])]; if (g) nb++; if (g && g != moi) return; S[z[0]] = S[z[0]] || {}; (S[z[0]][z[1]] = S[z[0]][z[1]] || []).push(z[2]); });
-  var V = {}; Object.keys(S).forEach(function (p) { var r = (E.rg || {})[p] || {}; V[p] = {}; Object.keys(S[p]).forEach(function (d) { V[p][d] = choix(S[p][d], +r.n || 3, r.m || "r"); }); });
+  var V = {}; Object.keys(S).forEach(function (p) { var r = (E.rg || {})[p] || {}; V[p] = {}; Object.keys(S[p]).forEach(function (d) { V[p][d] = reg(r, S[p][d], d); }); });
   return { S: S, V: V, nb: nb };
 }
 function lache(g) { if (!/^[\w-]{20,60}$/.test(g || "")) return; var k = C.get("t_" + g); if (k && C.get(k) == g) C.remove(k); C.remove("t_" + g); }
@@ -44,17 +46,22 @@ function patient(d) {
   if (a == "suivi" || a == "annuler") {
     if (!/^[\w-]{8,40}$/.test(d.id || "")) return { er: "inconnu" }; try { q = JSON.parse(P.getProperty("q_" + d.id)); } catch (x) { } if (!q || q.k !== sha(String(d.k))) return { er: "inconnu" };
     if (a == "annuler" && (q.st == "a" || q.st == "o")) {
-      if (q.st == "o" && new Date(q.d + "T" + q.h + ":00+01:00").getTime() - Date.now() < 864e5) return { er: "tard", tel: E && E.tel };
+      if (q.st == "o" && new Date(q.d + "T" + q.h + ":00+01:00").getTime() - Date.now() < ((E && E.ha) || 24) * 36e5) return { er: "tard", tel: E && E.tel };
       q.st = "x"; q.m = Date.now(); P.setProperty("q_" + q.id, JSON.stringify(q)); avis(E, "Un patient a annule son rendez-vous en ligne.");
     }
     return { ok: 1, st: q.st, d: q.d, h: q.h };
   }
   if (!E || !E.on || Date.now() - E.t > 7 * 864e5) return { er: "ferme", tel: E && E.tel, n: E && E.n };
   if (a == "photos") return { ok: 1, p: rd("photos") || [] };
-  if (a == "etat") { var o = {};["n", "adr", "adr2", "tel", "geo", "acc", "acc2", "inf", "rp", "chv", "pr", "k", "sms", "nph"].forEach(function (z) { o[z] = E[z]; }); o.s = libres(E).V; o.j = now(); return o; }
+  if (a == "etat") { var o = {};["n", "adr", "adr2", "tel", "geo", "acc", "acc2", "inf", "rp", "chv", "hm", "ha", "jm", "cons", "la", "dp", "pr", "k", "sms", "nph"].forEach(function (z) { o[z] = E[z]; }); o.s = libres(E).V; o.j = now(); return o; }
   if (a == "garde") {
     lache(d.g); var l = libres(E), D = (l.S[d.pr] || {})[d.d] || []; if (D.indexOf(d.h) < 0) return { er: "pris" }; if (l.nb >= 24) return { er: "occupe" };
     var g = Utilities.getUuid(), c = cle(d.pr, d.d, d.h); C.put(c, g, J15); C.put("t_" + g, c, J15 + 60); return { ok: 1, g: g };
+  }
+  if (a == "attente") {
+    if (!E.la || typeof d.e != "string" || d.e.length < 40 || d.e.length > 4000 || !/^[\w+\/=.]+$/.test(d.e) || !/^\+33[67]\d{8}$/.test(d.tel || "") || !E.pr.some(function (z) { return z.i == d.pr; })) return { er: "illisible" };
+    var w = dem().filter(function (z) { return z.st == "w"; }), h1 = sha(P.getProperty("s") + d.tel); if (w.some(function (z) { return z.th == h1; })) return { ok: 1, deja: 1 }; if (w.length >= 60) return { er: "trop", tel: E.tel };
+    q = { id: Utilities.getUuid(), pr: d.pr, d: "", h: "", c: Date.now(), m: Date.now(), st: "w", th: h1, k: "", e: d.e }; P.setProperty("q_" + q.id, JSON.stringify(q)); avis(E, "Un patient s'est inscrit sur la liste d'attente."); return { ok: 1 };
   }
   if (a == "lache") { lache(d.g); return { ok: 1 }; }
   var k = /^[\w-]{20,60}$/.test(d.g || "") && C.get("t_" + d.g); if (!k || C.get(k) != d.g) return { er: "expire" };
@@ -84,7 +91,7 @@ function admin(d) {
   if (d.a == "pub") {
     var E = d.etat; if (!E || typeof E != "object") return { er: "illisible" }; E.t = Date.now(); if (d.cle !== undefined) { if (d.cle) P.setProperty("sms", d.cle); else P.deleteProperty("sms"); } if (!P.getProperty("sms")) E.sms = 0;
     if (d.photos) wr("photos", d.photos); E.nph = (rd("photos") || []).length; wr("etat", E);
-    dem().forEach(function (q) { if (Date.now() - q.m > 30 * 864e5 && q.d < now().slice(0, 10)) P.deleteProperty("q_" + q.id); }); return { ok: 1, sms: E.sms, q: dem() };
+    dem().forEach(function (q) { if (Date.now() - q.m > (q.st == "w" ? 60 : 30) * 864e5 && q.d < now().slice(0, 10)) P.deleteProperty("q_" + q.id); }); return { ok: 1, sms: E.sms, q: dem() };
   }
   if (d.a == "liste") return { ok: 1, q: dem() };
   if (d.a == "fait") { var q; try { q = JSON.parse(P.getProperty("q_" + d.id)); } catch (x) { } if (!q) return { er: "inconnu" }; if (d.st == "o" && q.st != "a") return { er: q.st == "x" || q.st == "v" ? "annule" : "deja" }; if (/^[onv]$/.test(d.st)) { q.st = d.st; q.m = Date.now(); if (d.st == "v" || d.st == "n") q.e = ""; P.setProperty("q_" + q.id, JSON.stringify(q)); } return { ok: 1 }; }
