@@ -45,7 +45,7 @@ window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 /* même numéro que V dans sw.js : à changer ensemble */
-var VER="299";window.__ver=VER;
+var VER="300";window.__ver=VER;
 var ov=null;
 /* écran d'ouverture, d'après l'image d'Alex : ses dessins autour, le logo, le nom et le code au milieu */
 var GCSS=`#gateov{position:fixed;inset:0;z-index:9999;overflow:auto;box-sizing:border-box;color:#f2f6fa;color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#05080d radial-gradient(60% 55% at 50% 45%,#12303a 0,#0a141c 55%,#05080d 100%)}
@@ -148,17 +148,20 @@ var released=false;
 window.__appReady=new Promise(function(ok){window.__appReadyOk=ok});
 var gating=false;
 function start(){if(gating)return;gating=true;ov=null;
- var st=document.createElement("style");st.id="gatecss";st.textContent="body>*:not(#gatecover):not(#gateov){visibility:hidden}";document.head.appendChild(st);
- var cv=document.createElement("div");cv.id="gatecover";cv.style.cssText="position:fixed;inset:0;background:#05080d;z-index:9998";document.body.appendChild(cv);
+ var st=document.createElement("style");st.id="gatecss";st.textContent="body>*:not(#gatecover):not(#gateov):not(#ouvre){visibility:hidden}";document.head.appendChild(st);
+ var cv=document.createElement("div");cv.id="gatecover";cv.style.cssText="position:fixed;inset:0;background:#fff;z-index:9998";document.body.appendChild(cv);
  gate().then(function(){window.__try.ok("e");released=true;gating=false;if(ov)ov.remove();cv.remove();st.remove();window.__appReadyOk();
  /* demande au navigateur de ne pas effacer les fiches tout seul quand la mémoire manque */
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(function(k){return k||navigator.storage.persist()}).catch(function(){})}catch(e){}}).catch(function(e){show('<p>Stockage local indisponible sur ce navigateur.</p>')})}
 /* bandeau « nouvelle version » : compare le numéro en ligne à celui de l'appli ouverte */
 function verCheck(){if(!navigator.onLine||document.getElementById("newver"))return;fetch("sw.js?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){var m=t.match(/osteo-v(\d+)/);if(!m||+m[1]<=+VER||document.getElementById("newver"))return;
  var b=document.createElement("button");b.id="newver";b.type="button";b.textContent="🔄 Nouvelle version "+m[1]+" : touche ici pour mettre à jour";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:9000;width:max-content;max-width:calc(100vw - 24px);background:#1d4d3c;color:#fff;border:0;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;box-shadow:0 3px 12px rgba(0,0,0,.35)";
- b.onclick=function(){b.disabled=true;b.textContent="Mise à jour…";try{document.activeElement&&document.activeElement.blur()}catch(e){}var go=function(){location.reload()};var u=navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration().then(function(r){return r&&r.update()}).catch(function(){}):Promise.resolve();Promise.race([u,new Promise(function(r){setTimeout(r,4000)})]).then(function(){setTimeout(go,1200)})};
+ b.onclick=function(){b.disabled=true;b.textContent="Mise à jour…";try{document.activeElement&&document.activeElement.blur()}catch(e){}var go=function(){location.reload()},W=navigator.serviceWorker;if(!W||!W.controller||window.__majLa){go();return}
+  window.__majOk=1;W.getRegistration().then(function(r){if(r)return r.update().then(function(){if(!r.installing&&!r.waiting)go()})}).catch(function(){});setTimeout(function(){b.disabled=false;b.textContent="Le réseau est trop faible pour la mise à jour. L’appli continue de marcher. Touche pour réessayer."},60000)};
  document.body.appendChild(b)}).catch(function(){})}
 setTimeout(verCheck,8000);setInterval(verCheck,3e5);document.addEventListener("visibilitychange",function(){if(document.visibilityState=="visible")setTimeout(verCheck,1500)});
+/* nouvelle version arrivée en entier : on l'ouvre tout de suite si le code n'est pas encore tapé, ou si on l'a demandée */
+if("serviceWorker"in navigator&&navigator.serviceWorker.controller){var rch=0;navigator.serviceWorker.addEventListener("controllerchange",function(){window.__majLa=1;if(!rch&&(window.__majOk||!released)){rch=1;location.reload()}})}
 if("serviceWorker"in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 /* appli laissée de côté plus de 2 minutes : on redemande le code au retour (rien de ce qui est saisi n'est perdu) */
 window.__lock=function(){if(!released||gating)return;try{window.__relock&&window.__relock()}catch(e){}start()};

@@ -4,7 +4,7 @@
    Ne partent jamais : code d'entrée, empreinte, clé Claude, affichages propres à l'écran. */
 (function(){
 "use strict";
-const OK=k=>/^(agRemTpl|cabSmsTpl|agWd|agXtra|geoZone|geoSeen|mathLogo|wizDone|racePh:.*|oldSoft_.*|mailPref:.*)$/.test(k);
+const OK=k=>/^(agRemTpl|cabSmsTpl|agWd|agXtra|geoZone|geoSeen|mathLogo|wizDone|racePh:.*|km(?:Med|Vet|Ecu):.*|oldSoft_.*|mailPref:.*)$/.test(k);
 const $=i=>document.getElementById(i),g=k=>{try{return localStorage.getItem(k)}catch(e){return null}},e2=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const id=k=>encodeURIComponent(k).replace(/%/g,"_"),SP=Storage.prototype,set0=SP.setItem,rm0=SP.removeItem;let mute=false,D0=null,R={},AP=[];
 const wr=(k,v)=>{if(!D0)return;const o=R[k];if(o&&o.v===v)return;R[k]={k,v};D0.doc("reglage/"+id(k)).set({k,v}).catch(()=>{})};
