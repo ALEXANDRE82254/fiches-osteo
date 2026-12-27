@@ -33,6 +33,8 @@ function libres(E, moi) {
   var G = {}, i; for (i = 0; i < K.length; i += 90) { var g = C.getAll(K.slice(i, i + 90).map(function (z) { return cle(z[0], z[1], z[2]); })); for (var k in g) G[k] = g[k]; }
   K.forEach(function (z) { var g = G[cle(z[0], z[1], z[2])]; if (g) nb++; if (g && g != moi) return; S[z[0]] = S[z[0]] || {}; (S[z[0]][z[1]] = S[z[0]][z[1]] || []).push(z[2]); });
   var V = {}; Object.keys(S).forEach(function (p) { var r = (E.rg || {})[p] || {}; V[p] = {}; Object.keys(S[p]).forEach(function (d) { V[p][d] = reg(r, S[p][d], d); }); });
+  /* place qui vient de se liberer : toujours montree */
+  (E.fs || []).forEach(function (f) { var a = (S[f.p] || {})[f.d]; if (a && a.indexOf(f.h) >= 0 && V[f.p][f.d].indexOf(f.h) < 0) { V[f.p][f.d].push(f.h); V[f.p][f.d].sort(); } });
   return { S: S, V: V, nb: nb };
 }
 function lache(g) { if (!/^[\w-]{20,60}$/.test(g || "")) return; var k = C.get("t_" + g); if (k && C.get(k) == g) C.remove(k); C.remove("t_" + g); }
@@ -47,7 +49,7 @@ function patient(d) {
     if (!/^[\w-]{8,40}$/.test(d.id || "")) return { er: "inconnu" }; try { q = JSON.parse(P.getProperty("q_" + d.id)); } catch (x) { } if (!q || q.k !== sha(String(d.k))) return { er: "inconnu" };
     if (a == "annuler" && (q.st == "a" || q.st == "o")) {
       if (q.st == "o" && new Date(q.d + "T" + q.h + ":00+01:00").getTime() - Date.now() < ((E && E.ha) || 24) * 36e5) return { er: "tard", tel: E && E.tel };
-      q.st = "x"; q.m = Date.now(); P.setProperty("q_" + q.id, JSON.stringify(q)); avis(E, "Un patient a annule son rendez-vous en ligne.");
+      q.st = "x"; q.m = Date.now(); P.setProperty("q_" + q.id, JSON.stringify(q)); var pn = ((E && E.pr) || []).filter(function (z) { return z.i == q.pr; })[0], qd = jourFr(q.d) + " a " + q.h.replace(":", "h") + (pn ? ", avec " + pn.p : ""); avis(E, "Un patient a annule sur internet son rendez-vous du " + qd + ".\nSon nom est dans l'appli. La place est de nouveau libre.", "ANNULATION : " + qd);
     }
     return { ok: 1, st: q.st, d: q.d, h: q.h };
   }
@@ -84,7 +86,9 @@ function patient(d) {
     lache(d.g); C.remove("c_" + d.g); avis(E, "Une demande de rendez-vous attend ta reponse dans l'appli."); return { ok: 1, id: q.id, id2: i2, k: kk };
   }
 }
-function avis(E, t) { try { if (E && E.mail) MailApp.sendEmail(E.mail, "Rendez-vous en ligne", t + "\n\nOuvre l'appli, puis le planning du cabinet."); } catch (x) { } }
+function jourFr(d) { var x = new Date(d + "T12:00:00Z"); return ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"][x.getUTCDay()] + " " + x.getUTCDate() + " " + ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"][x.getUTCMonth()]; }
+/* sans adresse dans les reglages : celle du compte Google qui a installe le relais */
+function avis(E, t, s) { try { var m = (E && E.mail) || Session.getEffectiveUser().getEmail(); if (m) MailApp.sendEmail(m, s || "Rendez-vous en ligne", t + "\n\nOuvre l'appli, puis le planning du cabinet."); } catch (x) { } }
 /* cote cabinet : la premiere appli qui se presente devient la seule autorisee */
 function admin(d) {
   var S = P.getProperty("s"); if (!/^[0-9a-f]{48,}$/.test(d.s)) return { er: "secret" }; if (!S) { P.setProperty("s", d.s); S = d.s; } if (S !== d.s) return { er: "secret" };
