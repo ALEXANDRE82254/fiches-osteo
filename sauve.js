@@ -48,7 +48,7 @@ async function run(user){if(busy||!S.key||!S.dirs.length||!db)return false;busy=
 const say=t=>{MSG=t;const e=$("svm");if(e)e.textContent=t};
 function tick(){if(!S.key||!S.dirs.length||document.visibilityState!="visible")return;const t=+lg("lastBk")||0,h=(Date.now()-t)/36e5,neu=!t||new Date(t).toDateString()!=new Date().toDateString();if(neu||(lg("bkDirty")=="1"&&h>=2))run(false)}
 /* --- page --- */
-const when=t=>t?new Date(t).toLocaleDateString("fr-FR",{day:"numeric",month:"long"})+" à "+new Date(t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"jamais";
+const when=t=>t?new Date(t).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})+" à "+new Date(t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"jamais";
 function body(){let h='<h3 style="margin-top:0">💾 Sauvegarde automatique</h3>';
  if(!S.key)h+='<p>Une copie de <b>toutes tes fiches</b>, protégée par un mot de passe, sur un support à toi : clé USB ou disque externe.</p><p><b>1. Choisis le mot de passe du cabinet</b>. C’est le même pour les copies et pour Google.</p><button type="button" class="pri" id="svk">🔑 Choisir le mot de passe du cabinet</button>';
  else if(!CAN)h+='<p>Cet appareil ne permet pas la sauvegarde toute seule. Touche <b>« 💾 Sauvegarde complète »</b> ci-dessous une fois par semaine : le fichier est protégé par ton mot de passe.</p><p>La sauvegarde automatique marche sur ordinateur, avec Chrome ou Edge.</p>';
