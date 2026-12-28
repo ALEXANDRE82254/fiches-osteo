@@ -3,7 +3,7 @@
 "use strict";
 const e2=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),N=n=>(+n||0).toLocaleString("fr-FR"),pl=(n,a,b)=>"<b>"+N(n)+"</b> "+(n>1?b:a);
 const mail=()=>{try{return localStorage.getItem("gd_hint")||""}catch(e){return""}};
-function aller(){const o=document.createElement("div");o.id="retour";o.innerHTML='<div class="card"><img src="logo-rond.png" alt="" width="76" height="76"><h2>Je récupère tes fiches</h2><div id="rtb" role="status"></div></div>';document.body.append(o);let H="",t0=Date.now(),fini=false;
+function aller(){const o=document.createElement("div");o.id="retour";o.innerHTML='<div class="card"><img src="icon-512.png" alt="Ostéo 360" width="100" height="100" style="border-radius:22px"><h2>Je récupère tes fiches</h2><div id="rtb" role="status"></div></div>';document.body.append(o);let H="",t0=Date.now(),fini=false;
  const fin=()=>{fini=true;clearInterval(T);o.remove();try{window.__homeDraw&&window.__homeDraw()}catch(e){}};
  const B=()=>o.querySelector("#rtb"),ligne=(k,t)=>'<p class="rtl">'+(k==1?"✅":k==0?"⏳":"⚪")+" <span>"+t+"</span></p>";
  const dessine=()=>{if(fini)return;const s=window.__gdst?window.__gdst():{},cl=window.__cof&&window.__cof.locked(),p=typeof prGet=="function"&&prGet("p0").ok,done=s.at>=t0&&!s.busy&&!s.er;let h=ligne(1,"Compte Google relié"+(mail()?" : <b>"+e2(mail())+"</b>":""));
