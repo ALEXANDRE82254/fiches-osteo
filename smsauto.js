@@ -34,7 +34,7 @@ const TC="Bonjour, votre rendez-vous est noté : [rendez-vous]. En cas d'imprév
 const TT="Bonjour, je passe [passage]. En cas d'imprévu : [téléphone]. [praticien]";
 const cabT=()=>{const p=prGet("p0")||{};return String(p.cab||p.por||"").trim()};
 const pren=x=>String(window.__cab.pra(x)||"").trim();
-function liste(X){const D={};X.forEach(x=>(D[x.date]=D[x.date]||[]).push(x));return et(Object.keys(D).sort().map(d=>{const L=D[d].sort((a,b)=>a.start<b.start?-1:1),P=[...new Set(L.map(pren))];return jour(d)+" à "+(P.length>1?et(L.map(x=>hh(x.start)+" avec "+pren(x))):et([...new Set(L.map(x=>hh(x.start)))])+(P[0]?" avec "+P[0]:""))}))}
+function liste(X){const D={};X.forEach(x=>(D[x.date]=D[x.date]||[]).push(x));return et(Object.keys(D).sort().map(d=>{const L=D[d].sort((a,b)=>a.start<b.start?-1:1),P=[...new Set(L.map(pren))];return jour(d)+" à "+(P.length>1?et(L.map(x=>hh(x.start)+" avec "+pren(x))):et([...new Set(L.map(x=>hh(x.start)))])+(P[0]?" avec "+P[0]:""))+(L[0].zn&&window.__att?window.__att.lieuT(L[0]):"")}))}
 const texte=(T,X)=>gsm(T.replace(/\[rendez-vous\]/gi,()=>liste(X)).replace(/\[téléphone\]/gi,cabT));
 /* --- service --- */
 class Flou extends Error{}
