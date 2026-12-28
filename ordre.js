@@ -9,7 +9,7 @@ const hach=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;ret
 function carte(L){const M={},pris=new Set(),S=L.filter(x=>!x.pause).slice().sort((a,b)=>a.id<b.id?-1:1),par={};
  S.forEach(x=>{const c=choisi(x);if(c!=null){par[cle(x)]=c;pris.add(c)}});
  S.forEach(x=>{const k=cle(x);if(par[k]==null){let c=hach(k),n=0;while(pris.has(c)&&n++<N)c=(c+1)%N;par[k]=c;pris.add(c)}M[x.id]=par[k]});return M}
-let C0="",CM={};const coul=x=>{const L=agList(x.date),s=L.map(y=>y.id+cle(y)+choisi(y)).join("|");if(s!=C0){C0=s;CM=carte(L)}return PAL[CM[x.id]||0]};
+let C0="",CM={};const coul=x=>{if(x.prov)return["#ffd3d6","#d6303f"];const L=agList(x.date),s=L.map(y=>y.id+cle(y)+choisi(y)).join("|");if(s!=C0){C0=s;CM=carte(L)}return PAL[CM[x.id]||0]};
 const pos=x=>{const e=ecu(x);return(e?ecPos(e):null)||x.pos||agAddrPos(x.addr)||null};
 const route=(a,b)=>{const r=ROUTES[rKey(a,b)];return r?r.m:Math.round(km(a,b)*1.3*60/55)};
 /* minutes de route (retour compris) + attentes devant une heure fixe */
