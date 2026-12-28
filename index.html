@@ -1289,6 +1289,10 @@ function ageFromName(k,n){const c=nz(n).trim().charAt(0).toUpperCase(),L=k=="hor
  const ri=k=="horse"?16:1,N=L.length,Y=new Date().getFullYear();let y=Y;while(((ri+(y-2026))%N+N)%N!=i)y--;const a=Y-y;
  return(a<1?"moins d’un an":a+(a>1?" ans":" an"))+" (né en "+y+")"}
 let CONT=[];
+/* contacts importés du téléphone : chacun voit seulement les siens. Titulaire : « contacts » (jamais copiés chez un collègue) ; les autres : « ctperso » */
+const CTS={p0:null,x:null},ctRef=i=>PR=="p0"?"contacts/k"+i:"ctperso/"+PR+"_k"+i;
+function ctCharge(){const L=PR=="p0"?CTS.p0:(CTS.x||[]).filter(d=>d.pr==PR);CONT=[].concat(...(L||[]).map(d=>d.l||[])).filter(Boolean);updOwn()}
+const ctDoc=l=>PR=="p0"?{l}:{pr:PR,l};
 const cn=x=>[(x.n||"").toUpperCase(),x.p].filter(Boolean).join(" ");
 function updOwn(){const L=$("#owners");if(!L)return;const seen=new Set(),o=[];
  D.client.forEach(c=>{const v=cname(c)||"Sans nom";seen.add(nz(v));const e=byId("ecurie",c.ec);o.push([v,e?e.nom:""])});
@@ -1304,15 +1308,15 @@ function parseCsv(t){const rows=[];let r=[],c="",q=false;t=t.replace(/^\uFEFF/,"
 async function importContacts(files){if(!db){st("Stockage indisponible");return}let add=[];
  for(const f of files){const t=await f.text();add=add.concat(/BEGIN:VCARD/i.test(t)?parseVcf(t):parseCsv(t))}
  if(!add.length){st("Aucun contact avec nom et téléphone trouvé dans ce fichier");return}
- const key=x=>nz(cn(x))+"|"+(x.t||"").replace(/\D/g,"").replace(/^33/,"0"),map=new Map();CONT.concat(add).forEach(x=>{if(!map.has(key(x)))map.set(key(x),x)});
+ const key=x=>nz(cn(x))+"|"+(x.t||"").replace(/\D/g,"").replace(/^33/,"0"),map=new Map();CONT.concat(add).forEach(x=>{const o=map.get(key(x));if(!o)map.set(key(x),x);else if(x.a&&!o.a)o.a=x.a});
  const all=[...map.values()].sort((a,b)=>cn(a).localeCompare(cn(b),"fr")),N=100;st("Enregistrement de "+all.length+" contacts…");
- try{for(let i=0;i*N<all.length;i++)await db.doc("contacts/k"+i).set({l:all.slice(i*N,(i+1)*N)});CONT=all;updOwn();st(all.length+" contacts disponibles ("+add.length+" lus dans le fichier)")}catch(e){st("Erreur : contacts non enregistrés")}}
+ try{for(let i=0;i*N<all.length;i++)await db.doc(ctRef(i)).set(ctDoc(all.slice(i*N,(i+1)*N)));CONT=all;updOwn();st(all.length+" contacts disponibles ("+add.length+" lus dans le fichier)")}catch(e){st("Erreur : contacts non enregistrés")}}
 async function saveContactsList(add){if(!db){st("Stockage indisponible");return 0}if(!add.length){st("Aucun contact avec nom et téléphone choisi");return 0}
- const key=x=>nz(cn(x))+"|"+(x.t||"").replace(/\D/g,"").replace(/^33/,"0"),map=new Map();CONT.concat(add).forEach(x=>{if(!map.has(key(x)))map.set(key(x),x)});
+ const key=x=>nz(cn(x))+"|"+(x.t||"").replace(/\D/g,"").replace(/^33/,"0"),map=new Map();CONT.concat(add).forEach(x=>{const o=map.get(key(x));if(!o)map.set(key(x),x);else if(x.a&&!o.a)o.a=x.a});
  const all=[...map.values()].sort((a,b)=>cn(a).localeCompare(cn(b),"fr")),N=100;st("Enregistrement de "+all.length+" contacts…");
- try{for(let i=0;i*N<all.length;i++)await db.doc("contacts/k"+i).set({l:all.slice(i*N,(i+1)*N)});CONT=all;updOwn();st(all.length+" contacts disponibles");return all.length}catch(e){st("Erreur : contacts non enregistrés");return 0}}
-async function phoneImport(){try{const r=await navigator.contacts.select(["name","tel","email"],{multiple:true}),add=[];
- (r||[]).forEach(c=>{const nm=((c.name&&c.name[0])||"").trim(),t=((c.tel&&c.tel[0])||"").trim(),em=(c.email&&c.email[0])||"";if(!nm||!t)return;const w=nm.split(/\s+/),x={p:w[0],n:w.slice(1).join(" "),t};if(em)x.em=em;add.push(x)});
+ try{for(let i=0;i*N<all.length;i++)await db.doc(ctRef(i)).set(ctDoc(all.slice(i*N,(i+1)*N)));CONT=all;updOwn();st(all.length+" contacts disponibles");return all.length}catch(e){st("Erreur : contacts non enregistrés");return 0}}
+async function phoneImport(){try{let r;try{r=await navigator.contacts.select(await window._ctProps(),{multiple:true})}catch(e){if(!e||e.name!="TypeError")throw e;r=await navigator.contacts.select(["name","tel","email"],{multiple:true})}const add=[];
+ (r||[]).forEach(c=>{const nm=((c.name&&c.name[0])||"").trim(),t=((c.tel&&c.tel[0])||"").trim(),em=(c.email&&c.email[0])||"";if(!nm||!t)return;const w=nm.split(/\s+/),x={p:w[0],n:w.slice(1).join(" "),t};if(em)x.em=em;const ad=window._ctAdr(c);if(ad)x.a=ad;add.push(x)});
  return await saveContactsList(add)}catch(e){if(e&&e.name!="AbortError")st("Import impossible : "+(e.message||e));return 0}}
 function findCt(v){const q=nz(v).trim();if(!q)return null;const ex=CONT.filter(x=>[cn(x),[x.p,x.n].filter(Boolean).join(" ")].some(y=>nz(y)==q));const qw=q.split(/[\s\-',.]+/).filter(Boolean);const co=CONT.filter(x=>{const h=nz(cn(x)+" "+[x.p,x.n].join(" "));return h.includes(q)||qw.every(w=>h.includes(w))});if(ex.length==1&&co.length<=1)return ex[0];if(ex.length&&co.length<=ex.length)return ex.length==1?ex[0]:{many:ex.length,list:ex};const lst=ex.concat(co.filter(x=>!ex.includes(x)));return lst.length==1?lst[0]:(lst.length?{many:lst.length,list:lst}:null)}
 function pickCt(list,cb){const old=document.getElementById("ctpick");if(old)old.remove();const ov=document.createElement("div");ov.id="ctpick";ov.style.cssText="position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px";const bx=document.createElement("div");bx.style.cssText="background:var(--card,#fff);color:var(--tx,#23302b);border-radius:12px;max-width:520px;width:100%;max-height:80vh;overflow:auto;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.35)";const t=document.createElement("b");t.textContent=list.length+" contacts correspondent : choisis le bon"+(list.length>40?" (40 premiers affichés, précise la recherche pour réduire)":"");bx.append(t);
@@ -2052,7 +2056,7 @@ function mathPost(){try{msSub();msPost()}catch(e){}const t=document.getElementBy
 
 
 /* ===== sauvegarde / restauration complète ===== */
-const BKC=["dogs","horses","clients","ecuries","vets","humans","peds","contacts","vetref","photos","math","mathstock","memos","agenda","prats","cab","cabcfg","cabct","tarifs"],BKX=window.BKX=["mathcli","campagne"];
+const BKC=["dogs","horses","clients","ecuries","vets","humans","peds","contacts","vetref","photos","math","mathstock","memos","agenda","prats","cab","cabcfg","cabct","tarifs","ctperso"],BKX=window.BKX=["mathcli","campagne"];
 async function bkExport(b){if(!db){st("Stockage indisponible");return}b.disabled=true;try{const out={app:"fiches-osteo",date:new Date().toISOString(),c:{}};
  for(const c of BKC){st("Sauvegarde : "+c+"…");const s=await db.collection(c).get();out.c[c]=s.docs.map(x=>({id:x.id||(x.data()||{}).id,data:x.data()}))}
  const dl=await claude.use("downloads");if(!dl){st("Enregistrement impossible ici");return}
@@ -2160,7 +2164,7 @@ if(dict){dict.onFinal(({text})=>{if(tgt){const cl=cleanDict(text,tgt.value);if(!
  st("Chargement…");const to=setTimeout(()=>st("Chargement long…"),10000);
  memoStart();agStart();
  db.collection("vetref").onSnapshot(s=>{try{vrLoad(s)}catch(e){}},()=>{});
- db.collection("contacts").onSnapshot(s=>{CONT=[].concat(...s.docs.map(x=>(x.data()||{}).l||[])).filter(Boolean);updOwn()},()=>{});
+ db.collection("contacts").onSnapshot(s=>{CTS.p0=s.docs.map(x=>x.data()||{});ctCharge()},()=>{});db.collection("ctperso").onSnapshot(s=>{CTS.x=s.docs.map(x=>x.data()||{});ctCharge()},()=>{});
  Object.keys(K).forEach(k=>db.collection(K[k]).onSnapshot(s=>{clearTimeout(to);const loc=D[k].filter(d=>pend.has(k+d.id));
   D[k]=s.docs.map(x=>x.data()).filter(Boolean).filter(d=>!pend.has(k+d.id)).map(d=>({consults:[],...JSON.parse(JSON.stringify(d))})).concat(loc);D[k].forEach(d=>{let ch=false;(d.consults||[]).forEach(c=>{const m=/^(\d{2})-(\d{2})-(\d{2})$/.exec(c.date||"");if(m){c.date="20"+m[3]+"-"+m[2]+"-"+m[1];ch=true}});if(ch)try{db.doc(K[k]+"/"+d.id).set(d)}catch(e){}});if(k=="dog")D.dog.forEach(d=>{let ch=false;(d.consults||[]).forEach(c=>{if(c.constat&&String(c.constat).trim()){c.motif=((c.motif||"").trim()?c.motif.trim()+"\n":"")+String(c.constat).trim();c.constat="";ch=true}});if(ch)try{db.doc("dogs/"+d.id).set(d)}catch(e){}});
   renderList();if(!loaded[k]){loaded[k]=1;renderMain()}else if(cur&&kind()==k&&!obj()){cur=null;renderMain()}if($("#st").textContent.startsWith("Charg"))st("")},
@@ -2426,26 +2430,26 @@ window.pickOwner=pickOwner;function pickOwner(cb){const old=document.getElementB
  const phOK=()=>!!(navigator.contacts&&navigator.contacts.select);
  window.ctPair=function(sz,mode){/* ordinateur, iPhone : pas d’accès aux contacts de l’appareil, un seul bouton */const m=mode||"1",cl=sz==1?"hcb":"btn np",st1=sz==2?"font-size:12px;padding:3px 9px":(sz==0?"font-size:13px":""),ok=phOK();
   return '<span class="ctpair np" style="display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center"><button type="button" class="'+cl+'" data-ctbase="'+m+'" style="'+st1+'" title="Chercher dans les contacts déjà dans l’appli">📇 '+(ok?"Ma base":"Mes contacts")+'</button>'+(ok?'<button type="button" class="'+cl+'" data-ctphone="'+m+'" style="'+st1+'" title="Choisir dans les contacts de cet appareil">📱 Téléphone</button>':'')+'</span>'};
- const baseList=()=>{const out=[],seen=new Set(),add=(p,n,t,em,src)=>{p=(p||"").trim();n=(n||"").trim();t=(t||"").trim();if(!p&&!n)return;const k=nz(n+" "+p)+"|"+t.replace(/\D/g,"").replace(/^33/,"0");if(seen.has(k))return;seen.add(k);const x={p,n,t,src};if(em)x.em=em;out.push(x)};
+ const baseList=()=>{const out=[],seen=new Set(),add=(p,n,t,em,src,a)=>{p=(p||"").trim();n=(n||"").trim();t=(t||"").trim();if(!p&&!n)return;const k=nz(n+" "+p)+"|"+t.replace(/\D/g,"").replace(/^33/,"0");if(seen.has(k))return;seen.add(k);const x={p,n,t,src};if(em)x.em=em;if(a)x.a=a;out.push(x)};
   (D.client||[]).forEach(c=>add(c.pp,c.nom,c.tel,c.mail,"client cheval"));
   (D.human||[]).forEach(c=>add(c.pre,c.nom,c.tel,c.email,"patient"));
   (D.ped||[]).forEach(c=>{const w=String(c.par||"").trim().split(/\s+/).filter(Boolean);add(w[0]||"",w.slice(1).join(" "),c.tel,c.email,"parent")});
   (D.dog||[]).forEach(c=>add(c.pp,c.pn,c.tel,c.email,"propriétaire chien"));
-  (CONT||[]).forEach(c=>add(c.p,c.n,c.t,c.em,"contact"));
+  (CONT||[]).forEach(c=>add(c.p,c.n,c.t,c.em,"mon téléphone",c.a));
   return out.sort((a,b)=>cn(a).localeCompare(cn(b),"fr"))};
  function pickBase(cb){const old=document.getElementById("ctpick2");if(old)old.remove();
   const ov=document.createElement("div");ov.id="ctpick2";ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99990;display:flex;align-items:flex-start;justify-content:center;padding:12px";
   const bx=document.createElement("div");bx.style.cssText="background:var(--card,#fff);color:var(--tx,#111);width:100%;max-width:520px;max-height:90vh;display:flex;flex-direction:column;border-radius:12px;padding:12px;gap:8px";
-  const h1=document.createElement("b");h1.textContent="📇 Ma base : contacts déjà dans l’appli";
+  const h1=document.createElement("b");h1.textContent="📇 Chercher un contact";const h2=document.createElement("p");h2.className="sm2";h2.style.margin="0";h2.textContent="Je cherche dans les fiches de l’appli, les anciens patients de Kiné 4000"+(CONT.length?" et tes contacts du téléphone ("+CONT.length+").":".");const tb=document.createElement(phOK()?"button":"details");if(phOK()){tb.type="button";tb.className="pri";tb.style.cssText="padding:10px;font-size:15px";tb.textContent="📱 Ouvrir les contacts de mon téléphone";tb.onclick=()=>{ov.remove();pickPhone(cb)}}else{tb.className="sm2";tb.innerHTML=/Android/.test(navigator.userAgent)?"<summary style=\"min-height:40px;cursor:pointer\">📱 Pourquoi pas ceux de mon téléphone ?</summary>Ce navigateur ne le permet pas. Ouvre l’appli avec <b>Chrome</b>, puis ajoute-la à l’écran d’accueil depuis Chrome.":"<summary style=\"min-height:40px;cursor:pointer\">📱 Retrouver ici les contacts de mon téléphone</summary>Cet appareil ne peut pas lire ton téléphone. Une seule fois, <b>sur ton téléphone Android</b> : Réglages, « Mes contacts », « Choisir dans mes contacts », puis tout sélectionner. Ils arriveront ici tout seuls."}
   const q=document.createElement("input");q.type="search";q.placeholder="Tape un nom, un prénom ou un numéro";q.autocomplete="off";q.style.cssText="width:100%;font-size:16px;padding:8px";
   const L=document.createElement("div");L.style.cssText="overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:80px";
   const no=document.createElement("button");no.type="button";no.textContent="Annuler";no.style.cssText="padding:10px";no.onclick=()=>ov.remove();
   const ALL=baseList();
   const draw=()=>{const w=nz(q.value||"").trim().split(/[\s\-',.]+/).filter(Boolean);L.replaceChildren();
-   const r=ALL.filter(x=>{if(!w.length)return true;const s=nz(cn(x)+" "+[x.p,x.n].join(" ")),d2=(x.t||"").replace(/\D/g,"");return w.every(a=>s.includes(a)||(/^\d+$/.test(a)&&d2.includes(a)))}).slice(0,60);
+   const r=ALL.filter(x=>{if(!w.length)return true;const s=nz(cn(x)+" "+[x.p,x.n].join(" ")),d2=(x.t||"").replace(/\D/g,"");return w.every(a=>s.includes(a)||(/^\d+$/.test(a)&&d2.includes(a)))}).slice(0,60);if(w.length&&window.__k4ct){const dj=new Set(r.map(x=>nz(cn(x))+"|"+(x.t||"").replace(/\D/g,"").slice(-9)));window.__k4ct(q.value,40).forEach(x=>{if(!dj.has(nz(cn(x))+"|"+(x.t||"").replace(/\D/g,"").slice(-9)))r.push(x)})}
    if(!r.length){const p=document.createElement("p");p.textContent=ALL.length?"Aucun contact trouvé.":"Aucun contact dans l’appli pour le moment. Tape le nom dans la fiche, ou utilise « 📱 Téléphone » (Android) ou ⚙ Réglages pour importer des contacts.";L.append(p);return}
    r.forEach(x=>{const b=document.createElement("button");b.type="button";b.style.cssText="text-align:left;padding:10px;font-size:15px";b.textContent=cn(x)+(x.t?" · "+x.t:" · sans numéro")+" · "+x.src;b.onclick=()=>{ov.remove();cb(x)};L.append(b)})};
-  q.oninput=draw;bx.append(h1,q,L,no);ov.append(bx);document.body.append(ov);draw();setTimeout(()=>{try{q.focus()}catch(e){}},50)}
+  q.oninput=draw;bx.append(h1,h2,q,tb,L,no);ov.append(bx);document.body.append(ov);draw();setTimeout(()=>{try{q.focus()}catch(e){}},50)}
  /* adresse du contact, quand le téléphone la donne */
  const ctAdr=c=>{const a=(c.address||[])[0];if(!a)return"";const L=(a.addressLine||[]).join(" ").replace(/\s+/g," ").trim(),v=[a.postalCode,a.city].filter(Boolean).join(" ").trim();return[L,v&&!L.includes(v)?v:""].filter(Boolean).join(", ")},ctProps=async()=>{let p=["name","tel","email"];try{if((await navigator.contacts.getProperties()).includes("address"))p.push("address")}catch(e){}return p};
  async function pickPhone(cb){const voir=t=>{st(t);try{window.__cab.dire(t,[["✕",()=>{}]])}catch(e){}};if(!phOK()){voir("Les contacts du téléphone ne s’ouvrent que sur Android, avec Chrome. Voici ceux qui sont déjà dans l’appli.");pickBase(cb);return}
@@ -2472,7 +2476,7 @@ window.pickOwner=pickOwner;function pickOwner(cb){const old=document.getElementB
   if(t.hasAttribute("data-ctbase"))pickBase(cb);else pickPhone(cb)},true);
 
  const rm=renderMain;renderMain=function(){const r=rm.apply(this,arguments);ctBar();return r};
- window._pickOwner=pickOwner;window._pickPhone=pickPhone;window._pickBase=pickBase;
+ window._pickOwner=pickOwner;window._pickPhone=pickPhone;window._ctProps=ctProps;window._ctAdr=ctAdr;window._pickBase=pickBase;
 })();
 (function(){const clr=()=>{try{const q=document.getElementById("q");if(q&&q.value){q.value="";q.dispatchEvent(new Event("input",{bubbles:true}))}}catch(e){}};
  setTimeout(clr,400);setTimeout(clr,1500);window.addEventListener("pageshow",()=>{setTimeout(clr,300)});
@@ -2736,7 +2740,7 @@ const prPre=p=>{let f=String(p&&p.pre||"").trim();/* nom de famille resté dans 
 function prP(p){const f=prPre(p);if(!f)return prName(p);const n=nz(f).trim();return prAct().some(q=>q.id!=p.id&&nz(q.pre||"").trim()==n)&&p.nom?f+" "+String(p.nom).trim().charAt(0).toUpperCase()+".":f}
 /* pastille du praticien en haut de l'appli */
 function prChip(){const a=document.querySelector("aside");if(!a)return;let b=document.getElementById("prchip");if(!b){b=document.createElement("button");b.type="button";b.id="prchip";b.title="Changer de praticien";a.insertBefore(b,a.firstChild)}const mb=document.querySelector('#finnav [data-fin="math"]');if(mb)mb.style.display=PR=="p0"?"":"none";b.innerHTML=prAv(prCur(),44)+'<b>'+esc(prP(prCur()))+'</b><small>Changer</small>'}
-let prSet=id=>{if(id!=PR){PINT=0;if(fin)fin=""}PR=id;PRok=true;if(id!="p0"&&sec=="cheval"){sec="humain";cur=null}try{window.__applyAct&&window.__applyAct()}catch(e){}try{memoMine();memoClose();memoBadge()}catch(e){}try{sessionStorage.setItem("prat",JSON.stringify({id,t:Date.now()}))}catch(e){}prChip();document.body.classList.remove("prgate")};
+let prSet=id=>{const av=PR;if(id!=PR){PINT=0;if(fin)fin=""}PR=id;if(av!=id)try{ctCharge()}catch(e){}PRok=true;if(id!="p0"&&sec=="cheval"){sec="humain";cur=null}try{window.__applyAct&&window.__applyAct()}catch(e){}try{memoMine();memoClose();memoBadge()}catch(e){}try{sessionStorage.setItem("prat",JSON.stringify({id,t:Date.now()}))}catch(e){}prChip();document.body.classList.remove("prgate")};
 function prBox(id,html){const o=document.createElement("div");o.id=id;o.className="prov";o.innerHTML='<div class="prin">'+html+'</div>';const old=document.getElementById(id);if(old)old.remove();document.body.appendChild(o);return o}
 /* code personnel */
 let PRF=0,PRL=0;

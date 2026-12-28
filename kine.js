@@ -110,6 +110,8 @@ function openK(r,quiet){const l=linked(r);if(l){if(quiet)return l;go(l[0],l[1].i
 /* pour le planning du cabinet : retrouver un ancien patient et créer sa fiche sans quitter le planning */
 window.__k4find=(q,max)=>{const w=key(q).split(" ").filter(Boolean);if(!w.length||w.join("").length<2)return[];const I=idx(),o=[];for(let i=0;i<KA.length&&o.length<(max||6);i++)if((KA[i][10]=="h"||KA[i][10]=="dog")&&w.every(x=>(" "+I[i]).includes(" "+x))&&!linked(KA[i]))o.push({id:KA[i][0],l:KA[i][1].toUpperCase()+" "+cap(KA[i][2]),tel:KA[i][4]||KA[i][5],n:fr(KA[i][3])});return o};
 window.__k4n=()=>KA.filter(r=>!r[13]).length;window.__k4bc=()=>{BC={}};
+/* contact (nom, téléphone, adresse) d'un ancien patient, sans créer sa fiche ; recherche par nom ou par numéro */
+window.__k4ct=(q,max)=>{const w=key(q).split(" ").filter(Boolean),n=String(q).replace(/\D/g,""),I=idx(),o=[];if(w.join("").length<2)return o;for(let i=0;i<KA.length&&o.length<(max||20);i++){const r=KA[i];if((r[10]=="h"||r[10]=="dog"||(PR=="p0"&&r[10]))&&(w.every(x=>(" "+I[i]).includes(" "+x))||(n.length>3&&[r[4],r[5]].some(t=>String(t||"").replace(/\D/g,"").includes(n)))))o.push({p:cap(r[2]),n:r[1].toUpperCase(),t:r[4]||r[5]||"",a:[r[6],[r[7],cap(r[8])].filter(Boolean).join(" ")].filter(Boolean).join(", "),src:"Kiné 4000"})}return o};
 window.__k4fiche=id=>{const r=KA.find(x=>x[0]===id);return r?openK(r,true):null};
 /* --- dossier : ce qui a été noté dans tous les bilans, réuni en tête --- */
 const POS=/^(Aligné|Décalage des appuis|Vrille-Bassin|Penché à [DG]|Bassin basculé à [DG])( · |$)/,POT=/^(PENCH|ALIGN|BASCUL|DECALAGE|DÉCALAGE)/i;

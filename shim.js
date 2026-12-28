@@ -39,13 +39,13 @@ window.__sain=function(o){if(!o||typeof o!="object"||typeof o.c!="string"||!/^[a
  function w(v,k,n){if(n>40)return null;if(typeof v=="string"){if(/^(photo\d?|phg|img)$/.test(k)||(o.c=="photos"&&k=="d"&&n==1))return IMG.test(v)?v:"";return /^(id|pid|cl|ec|ct|cid|pr|prat|dev)$/.test(k)?v.replace(/["<>`]/g,""):v}
   if(Array.isArray(v))return v.map(function(x){return w(x,k,n+1)});if(v&&typeof v=="object"){var r={};Object.keys(v).forEach(function(x){if(x!="__proto__")r[x]=w(v[x],x,n+1)});return r}return v}
  o.d=o.d==null?o.d:w(o.d,"",0);return o};
-window.__privC={horses:1,clients:1,ecuries:1,agenda:1,math:1,mathcli:1,mathstock:1};
+window.__privC={contacts:1,horses:1,clients:1,ecuries:1,agenda:1,math:1,mathcli:1,mathstock:1};
 window.__osteo={/* retire de cet appareil seulement, sans rien effacer ailleurs */drop:function(L){return tx("readwrite",function(s){L.forEach(function(p){s.delete(p)})})},raw:allRaw,fire:fire,put:function(row,quiet){return tx("readwrite",function(s){return s.put(row)}).then(function(){if(!quiet)fire(row.c)})}};
 window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?dl:n=="dictation"?DICT:null)}};
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 /* même numéro que V dans sw.js : à changer ensemble */
-var VER="331";window.__ver=VER;
+var VER="332";window.__ver=VER;
 var ov=null;
 /* écran d'ouverture, d'après l'image d'Alex : ses dessins autour, le logo, le nom et le code au milieu */
 var GCSS=`#gateov{position:fixed;inset:0;z-index:9999;overflow:auto;box-sizing:border-box;color:#f2f6fa;color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#05080d radial-gradient(60% 55% at 50% 45%,#12303a 0,#0a141c 55%,#05080d 100%)}

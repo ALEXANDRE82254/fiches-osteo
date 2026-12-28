@@ -29,7 +29,7 @@ const chx=c=>D.horse.filter(h=>h.cl==c.id),dessine=()=>{try{keepScroll(renderMai
 function suite(old,neuf,tel,contact){const T=t9(tel),ok=(n,t)=>meme(n,old)&&(!t9(t)||!T||t9(t)==T);
  AG.forEach(x=>{let ch=0;[["contact","tel"],["contact2","tel2"]].forEach(([n,t])=>{if(x[n]&&ok(x[n],x[t])){x[n]=neuf;ch=1}});if(!x.ec&&x.who&&meme(x.who,old)){x.who=neuf;ch=1}if(x.owner&&meme(x.owner,old))x.owner=neuf;if(ch)agSave(x)});
  D.ecurie.forEach(e=>{const L=e.ctc||[],i=L.findIndex(c=>ok(c.n,c.t));if(i<0)return;const j=L.findIndex((c,k)=>k!=i&&meme(c.n,neuf));if(j>=0){if(!L[j].t)L[j].t=L[i].t;L.splice(i,1)}else L[i].n=neuf;touch("ecurie",e)});
- if(T&&contact&&typeof db!="undefined"&&db){let ch=0;const L=CONT.map(x=>t9(x.t)==T&&meme(cn(x),old)?(ch=1,Object.assign({},x,{n:contact.nom||"",p:contact.pp||""})):x);if(ch){CONT=L;for(let i=0;i*100<L.length;i++)db.doc("contacts/k"+i).set({l:L.slice(i*100,(i+1)*100)}).catch(()=>{});try{updOwn()}catch(e){}}}}
+ if(T&&contact&&typeof db!="undefined"&&db){let ch=0;const L=CONT.map(x=>t9(x.t)==T&&meme(cn(x),old)?(ch=1,Object.assign({},x,{n:contact.nom||"",p:contact.pp||""})):x);if(ch){CONT=L;for(let i=0;i*100<L.length;i++)db.doc(ctRef(i)).set(ctDoc(L.slice(i*100,(i+1)*100))).catch(()=>{});try{updOwn()}catch(e){}}}}
 function renomme(c,z){const old=cname(c);c.nom=z.nom||"";c.pp=z.pp||"";touch("client",c);if(old)suite(old,cname(c),c.tel,z);return old}
 /* fiche cheval : on a retapé le nom du propriétaire. true = c'est réglé ici */
 let AUTRE=0;
