@@ -14,7 +14,7 @@ try{if(localStorage.getItem("gd_on")=="1"&&!localStorage.getItem("gd_synced"))lo
 var SHARED=/^(prats|cabcfg|tarifs|settings|reglage)$/;
 function premier(remote,rows){if(lsg("gd_synced")=="1")return Promise.resolve(rows);
  var me=rows.filter(function(r){return r.c=="prats"&&r.id=="p0"&&!r.del&&r.d&&r.d.nom})[0],x=remote["prats__p0.json"],add=Promise.resolve([]);
- if(me&&x)add=rd(x.id,"prats__p0.json").then(function(o){var k=function(p){return String((p.nom||"")+"|"+(p.pre||"")).trim().toLowerCase()};if(!o||!o.d||!o.d.nom||k(o.d)==k(me.d))return[];
+ if(me&&x)add=rd(x.id,"prats__p0.json").then(function(o){var k=function(p){return String((p.nom||"")+"|"+(p.pre||"")).trim().toLowerCase()};/* même nom et prénom qui se recoupe (« Alexandre » et « Charles-Alexandre ») : c'est la même personne */var mo=function(p){return nrm(p.pre).split(/[^a-z]+/).filter(Boolean)},nrm=function(t){return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()};if(!o||!o.d||!o.d.nom||k(o.d)==k(me.d)||(nrm(o.d.nom)==nrm(me.d.nom)&&mo(o.d).some(function(z){return mo(me.d).indexOf(z)>=0})))return[];
   var id="pr"+Date.now().toString(36),d=Object.assign({},me.d,{id:id});delete d.neuf;delete d.h;var L=[{p:"prats/"+id,c:"prats",id:id,d:d,t:Date.now()}],sg=rows.filter(function(r){return r.c=="settings"&&r.id=="signature"&&!r.del})[0];if(sg)L.push({p:"settings/signature_"+id,c:"settings",id:"signature_"+id,d:sg.d,t:Date.now()});
   return L.reduce(function(q,r){return q.then(function(){return window.__osteo.put(r)})},Promise.resolve()).then(function(){try{prSet(id)}catch(e){}return L})});
  return add.then(function(L){return rows.concat(L).map(function(r){return SHARED.test(r.c)&&remote[fname(r)]&&!L.includes(r)?Object.assign({},r,{t:-1,d:null}):r})})}
