@@ -45,7 +45,7 @@ window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 /* même numéro que V dans sw.js : à changer ensemble */
-var VER="317";window.__ver=VER;
+var VER="318";window.__ver=VER;
 var ov=null;
 /* écran d'ouverture, d'après l'image d'Alex : ses dessins autour, le logo, le nom et le code au milieu */
 var GCSS=`#gateov{position:fixed;inset:0;z-index:9999;overflow:auto;box-sizing:border-box;color:#f2f6fa;color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#05080d radial-gradient(60% 55% at 50% 45%,#12303a 0,#0a141c 55%,#05080d 100%)}
@@ -127,9 +127,15 @@ function offerFp(want){return new Promise(function(res){var no;try{no=localStora
  q("no").onclick=function(){try{localStorage.setItem("fpNo","1")}catch(e){}res()}})}
 function askSec(t){return new Promise(function(res){show('<h2>Code oublié</h2><p id="qt"></p>'+pad()+'<button id="ok" '+BP+'>VALIDER</button><button id="no" '+BS+'>Retour</button>');padOn(0,function(){q("ok").click()});q("qt").textContent=t;ov.onkeydown=function(e){if(e.key=="Enter"&&e.target.tagName!="BUTTON")q("ok").click()};q("ok").onclick=function(){/^\d{4}$/.test(q("a").value)?res(q("a").value):msg("La réponse comporte 4 chiffres.")};q("no").onclick=function(){res(null)}})}
 function askDate(){return new Promise(function(res){show('<h2>Code oublié</h2><p>Date de naissance de ton fils (ou la date que tu avais choisie)</p><input id="d" type="date" '+DS+'><p id="m"></p><button id="ok" '+BP+'>Valider</button><button id="no" '+BS+'>Retour</button>');q("ok").onclick=function(){q("d").value?res(q("d").value):msg("Choisis une date.")};q("no").onclick=function(){res(null)}})}
+/* appareil neuf : d'abord le compte Google, pour retrouver fiches et réglages. Rien n'est téléchargé avant que le code de l'appareil soit créé */
+function neuf(){return new Promise(function(res){show('<h2>Bienvenue</h2><p>Tu utilises déjà Ostéo 360 sur un autre appareil ?</p><button id="gg" '+BP+'>☁ Me connecter avec mon compte Google (Gmail)</button><p style="font-size:13px">Tes fiches, ton planning et tes réglages reviennent tout seuls. Choisis le même compte que sur tes autres appareils.</p><p id="m" role="alert"></p><button id="neuf" '+BS+'>C’est ma première installation</button>');
+ try{window.__driveLogin&&navigator.onLine&&window.__driveLogin.pret().catch(function(){})}catch(e){}
+ q("neuf").onclick=function(){res(false)};var b=q("gg");b.onclick=function(){if(!navigator.onLine){msg("Il faut internet pour retrouver tes fiches. Connecte cet appareil au wifi, puis recommence.");return}if(!window.__driveLogin){msg("Google n’est pas disponible ici.");return}
+  b.disabled=true;msg("Choisis ton compte dans la fenêtre de Google…");window.__driveLogin().then(function(){res(true)},function(e){b.disabled=false;var t=String(e&&e.message||e);msg(/popup_closed|access_denied|annul/.test(t)?"La fenêtre de Google a été fermée. Touche encore le bouton.":/popup_failed/.test(t)?"Le navigateur a bloqué la fenêtre de Google. Touche encore le bouton et autorise-la.":"Connexion non faite : "+t)})}})}
 async function gate(){
  await FP.init();
  var cur=await db.doc("cfg/applock").get(),dat=cur.exists?cur.data():null,err="";
+ if(!dat&&await neuf()){window.__neufG=1;var r0=await ask("Crée le code de cet appareil",{create:1});await db.doc("cfg/applock").set({h:await sha(r0.p)});await offerFp();return}
  if(!dat){var r=await ask("Crée ton code à 4 chiffres",{create:1}),rc=window.__rec.gen(),kr=await showRec(rc),al={h:await sha(r.p)};if(kr)al.rh=await window.__rec.hash(rc);await db.doc("cfg/applock").set(al);await offerFp();return}
  for(;;){
   lock=window.__try.until("e");if(Date.now()<lock){show('<p>Trop d’essais. Réessaie dans <b id="gw"></b>.</p>');await new Promise(function(r){var f=function(){var d=lock-Date.now(),e=q("gw");if(d<=0)return r();if(e)e.textContent=window.__try.txt(d);setTimeout(f,Math.min(1000,d))};f()});err="";continue}
