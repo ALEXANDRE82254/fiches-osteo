@@ -45,7 +45,7 @@ window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 /* même numéro que V dans sw.js : à changer ensemble */
-var VER="319";window.__ver=VER;
+var VER="320";window.__ver=VER;
 var ov=null;
 /* écran d'ouverture, d'après l'image d'Alex : ses dessins autour, le logo, le nom et le code au milieu */
 var GCSS=`#gateov{position:fixed;inset:0;z-index:9999;overflow:auto;box-sizing:border-box;color:#f2f6fa;color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#05080d radial-gradient(60% 55% at 50% 45%,#12303a 0,#0a141c 55%,#05080d 100%)}
@@ -58,7 +58,7 @@ var GCSS=`#gateov{position:fixed;inset:0;z-index:9999;overflow:auto;box-sizing:b
 #gateov .gp{width:330px;max-width:calc(100vw - 32px);filter:drop-shadow(0 0 22px rgba(80,205,210,.42)) drop-shadow(0 0 40px rgba(240,130,100,.18))}
 #gateov .g1{padding:2px;background:linear-gradient(150deg,#ffd9b0,#e98a6a 14%,#4aa6ad 38%,#a8f0ee 52%,#2f7f8c 68%,#f0a27c 90%,#ffe2c4);clip-path:polygon(26px 0,calc(100% - 26px) 0,100% 26px,100% calc(100% - 26px),calc(100% - 26px) 100%,26px 100%,0 calc(100% - 26px),0 26px)}
 #gateov .g2{padding:16px 24px 10px;text-align:center;background:linear-gradient(160deg,#2b2a33,#16323b 35%,#0f2530 70%,#2c2628);clip-path:polygon(25px 0,calc(100% - 25px) 0,100% 25px,100% calc(100% - 25px),calc(100% - 25px) 100%,25px 100%,0 calc(100% - 25px),0 25px)}
-#gateov .gl{width:84px;height:84px;border-radius:50%;display:block;margin:0 auto 4px;box-shadow:0 0 0 2px rgba(168,240,238,.55),0 0 18px rgba(120,220,225,.35)}
+#gateov .gl{width:136px;height:136px;border-radius:30px;display:block;margin:0 auto 8px;box-shadow:0 6px 18px rgba(31,47,134,.32)}
 #gateov .gn{font-size:19px;font-weight:700;letter-spacing:.02em}
 #gateov h2{margin:8px 0 2px;font-size:22px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#fff}
 #gateov p{margin:6px 0;font-size:14px;color:#d5e2e8}
@@ -75,11 +75,11 @@ var GCSS=`#gateov{position:fixed;inset:0;z-index:9999;overflow:auto;box-sizing:b
 #gateov #m{color:#ffb3a6;font-weight:600;min-height:18px;margin:4px 0}
 #gateov input[type=date]{width:100%;box-sizing:border-box;padding:10px;font-size:16px;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(200,225,232,.45);border-radius:9px;margin:6px 0}
 #gateov .gv{font-size:12px;color:#a9bcc5}
-@media(max-width:820px){#gateov .gw{grid-template-columns:1fr;justify-items:center;align-content:center;gap:12px;padding:12px 8px}#gateov .gc{flex-direction:row;justify-content:center;align-items:flex-start;gap:4px;justify-self:center!important;width:100%;max-width:400px}#gateov .gi{flex:1 1 0;width:auto;min-width:0;font-size:9.5px;letter-spacing:0}#gateov .gi img{width:clamp(48px,9vh,74px);height:clamp(48px,9vh,74px)}#gateov .gl{width:64px;height:64px}#gateov .g2{padding:12px 22px 6px}}
-@media(max-width:820px) and (max-height:760px){#gateov .gi img{width:44px;height:44px}#gateov .gk button{height:42px}#gateov .gl{width:52px;height:52px}}
+@media(max-width:820px){#gateov .gw{grid-template-columns:1fr;justify-items:center;align-content:center;gap:12px;padding:12px 8px}#gateov .gc{flex-direction:row;justify-content:center;align-items:flex-start;gap:4px;justify-self:center!important;width:100%;max-width:400px}#gateov .gi{flex:1 1 0;width:auto;min-width:0;font-size:9.5px;letter-spacing:0}#gateov .gi img{width:clamp(48px,9vh,74px);height:clamp(48px,9vh,74px)}#gateov .gl{width:94px;height:94px;border-radius:21px}#gateov .g2{padding:12px 22px 6px}}
+@media(max-width:820px) and (max-height:760px){#gateov .gi img{width:44px;height:44px}#gateov .gk button{height:42px}#gateov .gl{width:72px;height:72px;border-radius:16px}}
 @media(max-width:820px) and (max-height:640px){#gateov .gc.r{display:none}}`;
 var gi=function(k,t){return'<div class="gi"><img src="icones/'+k+'.webp" alt="">'+t+'</div>'};
-function show(html){if(!ov){var s=document.createElement("style");s.textContent=GCSS;ov=document.createElement("div");ov.id="gateov";ov.innerHTML='<div class="gw"><div class="gc l" aria-hidden="true">'+gi("ecuries","Écuries")+gi("cabinet","Planning du cabinet")+gi("patients","Humains et enfants")+gi("tournees","Tournées chevaux")+'</div><div class="gp"><div class="g1"><div class="g2"><img class="gl" src="logo-rond.png" alt="Logo"><div class="gn">Ostéo 360</div><div id="gb"></div><p class="gv">Version '+VER+'</p></div></div></div><div class="gc r" aria-hidden="true">'+gi("chevaux","Chevaux")+gi("chien","Chiens")+gi("chat","Chats")+'</div></div>';ov.prepend(s);(document.body||document.documentElement).appendChild(ov)}
+function show(html){if(!ov){var s=document.createElement("style");s.textContent=GCSS;ov=document.createElement("div");ov.id="gateov";ov.innerHTML='<div class="gw"><div class="gc l" aria-hidden="true">'+gi("ecuries","Écuries")+gi("cabinet","Planning du cabinet")+gi("patients","Humains et enfants")+gi("tournees","Tournées chevaux")+'</div><div class="gp"><div class="g1"><div class="g2"><img class="gl" src="icon-512.png" alt="Ostéo 360"><div id="gb"></div><p class="gv">Version '+VER+'</p></div></div></div><div class="gc r" aria-hidden="true">'+gi("chevaux","Chevaux")+gi("chien","Chiens")+gi("chat","Chats")+'</div></div>';ov.prepend(s);(document.body||document.documentElement).appendChild(ov)}
  ov.querySelector("#gb").innerHTML=html;ov.onkeydown=null;return ov}
 var BS='class="gb"',BP='class="gb pr"',DS="";
 /* quatre cases et un clavier ; vis = chiffres visibles (création du code) */
