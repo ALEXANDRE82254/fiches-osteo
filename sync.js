@@ -121,7 +121,10 @@ function ui(){var st=document.getElementById("st");if(!st)return;var w=document.
  if(!CFG.clientId){btn.textContent="☁ Google Drive : à configurer";btn.onclick=function(){set("Il manque l’identifiant client Google (fichier config.js).")};return}
  btn.onclick=function(){connect(true).then(function(){if(tok)btn.textContent="☁ Synchroniser maintenant"})};
  window.__appReady.then(function(){/* relu ici : un appareil neuf vient peut-être de se connecter sur le premier écran */if(lsg("gd_on")!="1")return;connect(false).then(function(){if(tok)btn.textContent="☁ Synchroniser maintenant"})});
- setInterval(function(){if(tok&&document.visibilityState=="visible")sync()},120000);
+ /* planning ouvert : toutes les 40 secondes, pour que deux téléphones voient les mêmes rendez-vous ; ailleurs, toutes les 2 minutes */
+ setInterval(function(){var ag=false;try{ag=fin=="agenda"&&!document.body.classList.contains("home")}catch(e){}if(tok&&document.visibilityState=="visible"&&Date.now()-(ST.at||0)>(ag?35000:115000))sync()},10000);
+ document.addEventListener("visibilitychange",function(){if(document.visibilityState=="visible"&&tok&&Date.now()-(ST.at||0)>15000)setTimeout(function(){sync()},300)});
+ window.__gdNow=function(){return tok&&navigator.onLine!==false?sync():Promise.resolve()};
  /* l'autorisation Google dure une heure : elle se renouvelle au toucher d'un dessin ou d'une fiche, sans rien demander si le compte est encore ouvert */
  document.addEventListener("click",function(e){if(!CFG.clientId||lsg("gd_on")!="1"||!e.target.closest||!e.target.closest("[data-h],#hb,.it,.icnav")||(tok&&Date.now()<tokExp-300000)||Date.now()-lastTry<600000||!navigator.onLine)return;lastTry=Date.now();tok=null;needAuth=false;connect(false).then(function(){if(tok&&btn)btn.textContent="☁ Synchroniser maintenant"})});
  window.addEventListener("online",function(){if(tok)sync()})}

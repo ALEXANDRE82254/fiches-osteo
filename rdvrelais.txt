@@ -41,7 +41,7 @@ function lache(g) { if (!/^[\w-]{20,60}$/.test(g || "")) return; var k = C.get("
 function doPost(e) {
   var d; try { if (e.postData.contents.length > 400000) throw 0; d = JSON.parse(e.postData.contents); } catch (x) { return out({ er: "illisible" }); }
   var L = LockService.getScriptLock(); try { L.waitLock(15000); } catch (x) { return out({ er: "occupe" }); }
-  try { return out((d.s ? admin : patient)(d) || { er: "inconnu" }); } catch (x) { return out({ er: "erreur" }); } finally { L.releaseLock(); }
+  try { relance(); } catch (x) { } try { return out((d.s ? admin : patient)(d) || { er: "inconnu" }); } catch (x) { return out({ er: "erreur" }); } finally { L.releaseLock(); }
 }
 function patient(d) {
   var E = rd("etat"), a = d.a, q;
@@ -49,11 +49,11 @@ function patient(d) {
     if (!/^[\w-]{8,40}$/.test(d.id || "")) return { er: "inconnu" }; try { q = JSON.parse(P.getProperty("q_" + d.id)); } catch (x) { } if (!q || q.k !== sha(String(d.k))) return { er: "inconnu" };
     if (a == "annuler" && (q.st == "a" || q.st == "o")) {
       if (q.st == "o" && new Date(q.d + "T" + q.h + ":00+01:00").getTime() - Date.now() < ((E && E.ha) || 24) * 36e5) return { er: "tard", tel: E && E.tel };
-      q.st = "x"; q.m = Date.now(); P.setProperty("q_" + q.id, JSON.stringify(q)); var pn = ((E && E.pr) || []).filter(function (z) { return z.i == q.pr; })[0], qd = jourFr(q.d) + " a " + q.h.replace(":", "h") + (pn ? ", avec " + pn.p : ""); avis(E, "Un patient a annule sur internet son rendez-vous du " + qd + ".\nSon nom est dans l'appli. La place est de nouveau libre.", "ANNULATION : " + qd);
+      q.st = "x"; q.m = Date.now(); P.setProperty("q_" + q.id, JSON.stringify(q)); var pn = ((E && E.pr) || []).filter(function (z) { return z.i == q.pr; })[0], qd = jourFr(q.d) + " a " + q.h.replace(":", "h") + (pn ? ", avec " + pn.p : ""); avis(E, "Un patient a annule sur internet son rendez-vous du " + qd + ".\nSon nom est dans l'appli. La place est de nouveau libre.", "ANNULATION : " + qd, q);
     }
     return { ok: 1, st: q.st, d: q.d, h: q.h };
   }
-  if (!E || !E.on || Date.now() - E.t > 7 * 864e5) return { er: "ferme", tel: E && E.tel, n: E && E.n };
+  if (!E || !E.on || Date.now() - E.t > 3 * 864e5) return { er: "ferme", tel: E && E.tel, n: E && E.n };
   if (a == "photos") return { ok: 1, p: rd("photos") || [] };
   if (a == "etat") { var o = {};["n", "adr", "adr2", "tel", "geo", "acc", "acc2", "inf", "rp", "chv", "hm", "ha", "jm", "cons", "la", "pr", "k", "sms", "nph", "reg", "cn", "tf", "tfx", "rmb", "cod"].forEach(function (z) { o[z] = E[z]; }); o.s = libres(E).V; o.j = now(); return o; }
   if (a == "garde") {
@@ -83,21 +83,37 @@ function patient(d) {
     if (typeof d.e != "string" || d.e.length < 40 || d.e.length > 4000 || !/^[\w+\/=.]+$/.test(d.e)) return { er: "illisible" };
     var m = k.split("_"), kk = Utilities.getUuid(); q = { id: Utilities.getUuid(), pr: m[1], d: m[2], h: m[3], c: Date.now(), m: Date.now(), st: "a", v: E.sms ? 1 : 0, th: th, k: sha(kk), e: d.e };
     P.setProperty("q_" + q.id, JSON.stringify(q)); var i2 = ""; if (k2) { var m2 = k2.split("_"), q3 = JSON.parse(JSON.stringify(q)); q3.id = i2 = Utilities.getUuid(); q3.pr = m2[1]; q3.d = m2[2]; q3.h = m2[3]; q3.gr = q.id; P.setProperty("q_" + q3.id, JSON.stringify(q3)); lache(d.g2); }
-    lache(d.g); C.remove("c_" + d.g); avis(E, "Une demande de rendez-vous attend ta reponse dans l'appli."); sms1(E, q); if (i2 && q3.pr != q.pr) sms1(E, q3); return { ok: 1, id: q.id, id2: i2, k: kk };
+    lache(d.g); C.remove("c_" + d.g); avis(E, "Une demande de rendez-vous attend une reponse : " + jourFr(q.d) + " a " + q.h.replace(":", "h") + (nomP(E, q.pr) ? ", avec " + nomP(E, q.pr) : "") + ".", "", q); sms1(E, q); if (i2 && q3.pr != q.pr) sms1(E, q3); return { ok: 1, id: q.id, id2: i2, k: kk };
   }
 }
 function jourFr(d) { var x = new Date(d + "T12:00:00Z"); return ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"][x.getUTCDay()] + " " + x.getUTCDate() + " " + ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"][x.getUTCMonth()]; }
-/* SMS au praticien concerne : jour et heure seulement, jamais le nom du patient (30 par jour au plus) */
+/* qui tient la ligne de telephone en ce moment : semaine type, ou changement a la main jusqu'au prochain passage */
+function ligne(E) {
+  var l = E.li; if (!l || !l.r || !l.r.length) return ""; var n = now(), j = n.slice(0, 10), c = new Date(j + "T12:00:00Z").getUTCDay() * 1440 + (+n.slice(11, 13)) * 60 + (+n.slice(14, 16)), b = null, e = 1e9;
+  l.r.forEach(function (r) { var d = (c - (r[0] * 1440 + (+r[1].slice(0, 2)) * 60 + (+r[1].slice(3, 5))) + 10080) % 10080; if (d < e) { e = d; b = r[2]; } });
+  if (l.o && l.o.p && Date.now() - l.o.at < e * 6e4) return l.o.p; return l.rp && b == l.rp.p && j >= l.rp.du && j <= l.rp.au ? l.rp.q || b : b;
+}
+/* a prevenir : le praticien concerne (ou sa remplacante) et celui qui tient la ligne */
+function dest(E, q) { var r = (E.li || {}).rp, c = r && q.pr == r.p && q.d >= r.du && q.d <= r.au && ((E.av || {}).rp || (E.ml || {}).rp) ? "rp" : q.pr, h = ligne(E), o = E.qui == "l" && h ? [h] : E.qui == "c" || !h ? [c] : [c, h]; return o.filter(function (z, i) { return o.indexOf(z) == i; }); }
+/* pare-feu : demande sans reponse depuis 2 heures, un seul rappel, entre 8 h et 20 h */
+function relance() {
+  var h = +now().slice(11, 13), E; if (h < 8 || h >= 20 || C.get("rl")) return; C.put("rl", "1", 300);
+  dem().forEach(function (q) { if (q.st != "a" || q.gr || q.rr || Date.now() - q.c < 72e5 || q.d + " " + q.h < now()) return; E = E || rd("etat"); q.rr = 1; P.setProperty("q_" + q.id, JSON.stringify(q)); avis(E, "RAPPEL : une demande de rendez-vous attend depuis plus de 2 heures : " + jourFr(q.d) + " a " + q.h.replace(":", "h") + (nomP(E, q.pr) ? ", avec " + nomP(E, q.pr) : "") + ".", "RAPPEL : demande sans reponse", q); sms1(E, q); });
+}
+function nomP(E, i) { return ((E.pr || []).filter(function (z) { return z.i == i; })[0] || {}).p || ""; }
+/* SMS : jour et heure seulement, jamais le nom du patient (60 par jour au plus) */
 function sms1(E, q) {
   try {
-    var t = (E.av || {})[q.pr], ky = P.getProperty("sms"), j = now().slice(0, 10), N; if (!ky || !/^\+33[67]\d{8}$/.test(t || "")) return;
-    try { N = JSON.parse(P.getProperty("na")); } catch (x) { } if (!N || N.j != j) N = { j: j, t: 0 }; if (N.t >= 30) return; N.t++; P.setProperty("na", JSON.stringify(N));
-    var o = { apiKey: ky, phoneNumbers: t, message: "Osteo 360 : demande de rendez-vous " + jourFr(q.d) + " a " + q.h.replace(":", "h") + ". Pour valider ou refuser : " + E.app + "#dem", tag: "demande" }; if (E.snd) o.sender = E.snd;
-    UrlFetchApp.fetch("https://api.smspartner.fr/v1/send", { method: "post", contentType: "application/json", payload: JSON.stringify(o), muteHttpExceptions: true });
+    var ky = P.getProperty("sms"), j = now().slice(0, 10), N, V = {}; if (!ky) return; try { N = JSON.parse(P.getProperty("na")); } catch (x) { } if (!N || N.j != j) N = { j: j, t: 0 };
+    dest(E, q).forEach(function (i) {
+      var t = (E.av || {})[i]; if (!/^\+33[67]\d{8}$/.test(t || "") || V[t] || N.t >= 60) return; V[t] = 1; N.t++;
+      var o = { apiKey: ky, phoneNumbers: t, message: "Osteo 360 : demande de rendez-vous " + jourFr(q.d) + " a " + q.h.replace(":", "h") + ". Pour valider ou refuser : " + E.app + "#dem", tag: "demande" }; if (E.snd) o.sender = E.snd;
+      try { UrlFetchApp.fetch("https://api.smspartner.fr/v1/send", { method: "post", contentType: "application/json", payload: JSON.stringify(o), muteHttpExceptions: true }); } catch (x) { }
+    }); P.setProperty("na", JSON.stringify(N));
   } catch (x) { }
 }
-/* sans adresse dans les reglages : celle du compte Google qui a installe le relais */
-function avis(E, t, s) { try { var m = (E && E.mail) || Session.getEffectiveUser().getEmail(); if (m) MailApp.sendEmail(m, s || "Rendez-vous en ligne", t + "\n\nOuvre l'appli, puis le planning du cabinet."); } catch (x) { } }
+/* e-mail : au cabinet, et a ceux qui doivent valider. Sans adresse dans les reglages : celle du compte Google qui a installe le relais */
+function avis(E, t, s, q) { try { var m = [(E && E.mail) || Session.getEffectiveUser().getEmail()]; if (q) dest(E, q).forEach(function (i) { m.push((E.ml || {})[i]); }); m = m.filter(function (z, i) { return z && m.indexOf(z) == i; }); if (m.length) MailApp.sendEmail(m.join(","), s || "Rendez-vous en ligne", t + "\n\n" + (E && E.app ? "Ouvrir l'appli : " + E.app + "#dem" : "Ouvre l'appli, puis le planning du cabinet.")); } catch (x) { } }
 /* cote cabinet : la premiere appli qui se presente devient la seule autorisee */
 function admin(d) {
   var S = P.getProperty("s"); if (!/^[0-9a-f]{48,}$/.test(d.s)) return { er: "secret" }; if (!S) { P.setProperty("s", d.s); S = d.s; } if (S !== d.s) return { er: "secret" };
