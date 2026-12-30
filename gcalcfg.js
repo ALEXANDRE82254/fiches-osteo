@@ -1,2 +1,2 @@
-/* Adresse du lien vers Google Agenda. Vide : pas encore en service. */
-window.GCAL_URL="";
+/* Adresse du lien vers Google Agenda. */
+window.GCAL_URL="https://script.google.com/macros/s/AKfycbyeMDnrxqJYT8jJW9huM7tEDtLzVdZVuml15CdLPfJI5YNCNkDpsFxbZZOjwmRlyWRTgg/exec";
