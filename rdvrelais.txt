@@ -118,10 +118,10 @@ function avis(E, t, s, q) { try { var m = [(E && E.mail) || Session.getEffective
 function admin(d) {
   var S = P.getProperty("s"); if (!/^[0-9a-f]{48,}$/.test(d.s)) return { er: "secret" }; if (!S) { P.setProperty("s", d.s); S = d.s; } if (S !== d.s) return { er: "secret" };
   if (d.a == "pub") {
-    var E = d.etat; if (!E || typeof E != "object") return { er: "illisible" }; E.t = Date.now(); if (d.cle !== undefined) { if (d.cle) P.setProperty("sms", d.cle); else P.deleteProperty("sms"); } if (!P.getProperty("sms")) E.sms = 0;
+    var E = d.etat; if (!E || typeof E != "object") return { er: "illisible" }; var O = rd("etat"); if (O && (+E.v || 0) < (+O.v || 0)) { /* appli pas encore a jour : seulement le planning, jamais photos ni diplomes */ O.s = E.s; O.fs = E.fs; O.on = E.on; E = O; } E.t = Date.now(); P.setProperty("pt", String(E.t)); if (d.cle !== undefined) { if (d.cle) P.setProperty("sms", d.cle); else P.deleteProperty("sms"); } if (!P.getProperty("sms")) E.sms = 0;
     if (d.photos) wr("photos", d.photos); E.nph = (rd("photos") || []).length; wr("etat", E);
-    dem().forEach(function (q) { if (Date.now() - q.m > (q.st == "w" ? 60 : 30) * 864e5 && q.d < now().slice(0, 10)) P.deleteProperty("q_" + q.id); }); return { ok: 1, sms: E.sms, q: dem() };
+    dem().forEach(function (q) { if (Date.now() - q.m > (q.st == "w" ? 60 : 30) * 864e5 && q.d < now().slice(0, 10)) P.deleteProperty("q_" + q.id); }); return { ok: 1, sms: E.sms, pt: E.t, q: dem() };
   }
-  if (d.a == "liste") return { ok: 1, q: dem() };
+  if (d.a == "liste") return { ok: 1, pt: +P.getProperty("pt") || 0, q: dem() };
   if (d.a == "fait") { var q; try { q = JSON.parse(P.getProperty("q_" + d.id)); } catch (x) { } if (!q) return { er: "inconnu" }; if (d.st == "o" && q.st != "a") return { er: q.st == "x" || q.st == "v" ? "annule" : "deja" }; if (/^[onv]$/.test(d.st)) { q.st = d.st; q.m = Date.now(); if (d.st == "v" || d.st == "n") q.e = ""; P.setProperty("q_" + q.id, JSON.stringify(q)); } return { ok: 1 }; }
 }

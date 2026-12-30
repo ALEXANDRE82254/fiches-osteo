@@ -23,10 +23,13 @@ var db={
   delete:function(){try{window.__jrDel&&window.__jrDel(path)}catch(e){}return tx("readwrite",function(s){return s.put({p:path,c:col,id:id,d:null,del:1,t:Date.now()})}).then(function(){fire(col);changed()})}}}
 };
 var dl={save:function(o){return new Promise(function(ok){var u=URL.createObjectURL(o.data),a=document.createElement("a");a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(u)},4000);ok()})}};
+/* « étiopathe » s'écrit sans h après le é : corrigé dans toute dictée et dans toute case remplie */
+window.__etio=function(t){return String(t).replace(/([éèeÉE])\u0301?th?iopat(?:h)?(?=e|i)/gi,function(m,a){return(a=="É"||a=="E"?(m==m.toUpperCase()?"ÉTIOPATH":"Étiopath"):"étiopath")})};
+window.addEventListener("change",function(e){var t=e.target;if(!t||!/^(TEXTAREA|INPUT)$/.test(t.tagName)||t.tagName=="INPUT"&&!/^(text|search)$/.test(t.type))return;var v=window.__etio(t.value);if(v!==t.value){t.value=v;t.dispatchEvent(new Event("input",{bubbles:true}))}},true);
 function dictation(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;var rec=null,fin=[],stt=[];
  function state(s){stt.forEach(function(f){f({state:s})})}
  return{start:function(o){return new Promise(function(ok,ko){try{rec=new SR();rec.lang=(o&&o.language=="fr"?"fr-FR":(o&&o.language)||"fr-FR");rec.continuous=true;rec.interimResults=false;
-  rec.onresult=function(e){for(var i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)fin.forEach(function(f){f({text:e.results[i][0].transcript})})};
+  rec.onresult=function(e){for(var i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)fin.forEach(function(f){f({text:window.__etio(e.results[i][0].transcript)})})};
   rec.onend=function(){state("idle")};rec.onerror=function(){state("idle")};rec.start();state("listening");ok()}catch(er){ko(er)}})},
   stop:function(){try{rec&&rec.stop()}catch(e){}return Promise.resolve()},onFinal:function(f){fin.push(f)},onState:function(f){stt.push(f)},onPartial:function(){}}}
 var DICT=null;try{DICT=dictation()}catch(e){}
@@ -45,7 +48,7 @@ window.claude={use:function(n){return Promise.resolve(n=="db"?db:n=="downloads"?
 /* ---- code d'entrée ---- */
 function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("ostéo:"+t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
 /* même numéro que V dans sw.js : à changer ensemble */
-var VER="352";window.__ver=VER;
+var VER="353";window.__ver=VER;
 var ov=null;
 /* écran d'ouverture, d'après l'image d'Alex : ses dessins autour, le logo, le nom et le code au milieu */
 var GCSS=`#gateov{position:fixed;inset:0;z-index:9999;overflow:auto;box-sizing:border-box;color:#f2f6fa;color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#05080d radial-gradient(60% 55% at 50% 45%,#12303a 0,#0a141c 55%,#05080d 100%)}
