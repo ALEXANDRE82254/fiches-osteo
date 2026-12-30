@@ -83,10 +83,19 @@ function patient(d) {
     if (typeof d.e != "string" || d.e.length < 40 || d.e.length > 4000 || !/^[\w+\/=.]+$/.test(d.e)) return { er: "illisible" };
     var m = k.split("_"), kk = Utilities.getUuid(); q = { id: Utilities.getUuid(), pr: m[1], d: m[2], h: m[3], c: Date.now(), m: Date.now(), st: "a", v: E.sms ? 1 : 0, th: th, k: sha(kk), e: d.e };
     P.setProperty("q_" + q.id, JSON.stringify(q)); var i2 = ""; if (k2) { var m2 = k2.split("_"), q3 = JSON.parse(JSON.stringify(q)); q3.id = i2 = Utilities.getUuid(); q3.pr = m2[1]; q3.d = m2[2]; q3.h = m2[3]; q3.gr = q.id; P.setProperty("q_" + q3.id, JSON.stringify(q3)); lache(d.g2); }
-    lache(d.g); C.remove("c_" + d.g); avis(E, "Une demande de rendez-vous attend ta reponse dans l'appli."); return { ok: 1, id: q.id, id2: i2, k: kk };
+    lache(d.g); C.remove("c_" + d.g); avis(E, "Une demande de rendez-vous attend ta reponse dans l'appli."); sms1(E, q); if (i2 && q3.pr != q.pr) sms1(E, q3); return { ok: 1, id: q.id, id2: i2, k: kk };
   }
 }
 function jourFr(d) { var x = new Date(d + "T12:00:00Z"); return ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"][x.getUTCDay()] + " " + x.getUTCDate() + " " + ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"][x.getUTCMonth()]; }
+/* SMS au praticien concerne : jour et heure seulement, jamais le nom du patient (30 par jour au plus) */
+function sms1(E, q) {
+  try {
+    var t = (E.av || {})[q.pr], ky = P.getProperty("sms"), j = now().slice(0, 10), N; if (!ky || !/^\+33[67]\d{8}$/.test(t || "")) return;
+    try { N = JSON.parse(P.getProperty("na")); } catch (x) { } if (!N || N.j != j) N = { j: j, t: 0 }; if (N.t >= 30) return; N.t++; P.setProperty("na", JSON.stringify(N));
+    var o = { apiKey: ky, phoneNumbers: t, message: "Osteo 360 : demande de rendez-vous " + jourFr(q.d) + " a " + q.h.replace(":", "h") + ". Pour valider ou refuser : " + E.app + "#dem", tag: "demande" }; if (E.snd) o.sender = E.snd;
+    UrlFetchApp.fetch("https://api.smspartner.fr/v1/send", { method: "post", contentType: "application/json", payload: JSON.stringify(o), muteHttpExceptions: true });
+  } catch (x) { }
+}
 /* sans adresse dans les reglages : celle du compte Google qui a installe le relais */
 function avis(E, t, s) { try { var m = (E && E.mail) || Session.getEffectiveUser().getEmail(); if (m) MailApp.sendEmail(m, s || "Rendez-vous en ligne", t + "\n\nOuvre l'appli, puis le planning du cabinet."); } catch (x) { } }
 /* cote cabinet : la premiere appli qui se presente devient la seule autorisee */
