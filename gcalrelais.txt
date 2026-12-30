@@ -1,0 +1,53 @@
+/* Lien vers Google Agenda. A coller dans Google Apps Script (projet a part), service avance "Calendar" ajoute, puis Deployer > Application Web > Executer en tant que : moi, acces : tout le monde.
+   Un agenda a part pour chaque praticien, partage avec son adresse. Rien n'est jamais ecrit dans son agenda a lui ; seules les heures occupees y sont lues, s'il les partage. */
+var P = PropertiesService.getScriptProperties(), T0 = Date.now();
+function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function doGet() { return out({ ok: 1 }); }
+function rd(k) { var n = +P.getProperty(k + "#") || 0, s = "", i; for (i = 0; i < n; i++) s += P.getProperty(k + "#" + i) || ""; try { return JSON.parse(s) || {}; } catch (e) { return {}; } }
+function wr(k, o) { var s = JSON.stringify(o), n = Math.ceil(s.length / 8800), a = +P.getProperty(k + "#") || 0, m = {}, i; for (i = 0; i < n; i++) m[k + "#" + i] = s.slice(i * 8800, (i + 1) * 8800); m[k + "#"] = String(n); P.setProperties(m); for (i = n; i < a; i++) P.deleteProperty(k + "#" + i); }
+function eid(k, i) { return "o" + Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_1, k + "|" + i, Utilities.Charset.UTF_8).map(function (x) { return ("0" + (x & 255).toString(16)).slice(-2); }).join(""); }
+function doPost(e) {
+  var d; try { if (e.postData.contents.length > 600000) throw 0; d = JSON.parse(e.postData.contents); } catch (x) { return out({ er: "illisible" }); }
+  var L = LockService.getScriptLock(); try { L.waitLock(20000); } catch (x) { return out({ er: "occupe" }); }
+  try { return out(admin(d) || { er: "inconnu" }); } catch (x) { return out({ er: "erreur", m: String(x && x.message || x).slice(0, 160) }); } finally { L.releaseLock(); }
+}
+/* la premiere appli qui se presente devient la seule autorisee */
+function admin(d) {
+  var S = P.getProperty("s"); if (!/^[0-9a-f]{48,}$/.test(d.s || "")) return { er: "secret" }; if (!S) { P.setProperty("s", d.s); S = d.s; } if (S !== d.s) return { er: "secret" };
+  if (!/^\w{1,30}$/.test(d.p || "")) return { er: "praticien" }; var k = d.p, C = rd("c_" + k);
+  if (d.a == "relie") {
+    var m = String(d.mail || "").trim().toLowerCase(); if (!/^[^\s@"<>]+@[^\s@"<>]+\.[a-z]{2,}$/.test(m)) return { er: "adresse" };
+    if (C.id) try { Calendar.Calendars.get(C.id); } catch (x) { C = {}; wr("x_" + k, {}); }
+    if (!C.id) { C = { id: Calendar.Calendars.insert({ summary: "Ostéo 360 " + String(d.nom || "").slice(0, 40), timeZone: "Europe/Paris" }).id }; wr("c_" + k, C); wr("x_" + k, {}); try { Calendar.CalendarList.patch({ hidden: true, selected: false }, C.id); } catch (x) { } }
+    var moi = Calendar.Calendars.get("primary").id;
+    if (C.mail != m) { if (C.mail && C.mail != moi) try { Calendar.Acl.remove(C.id, "user:" + C.mail); } catch (x) { } if (m != moi) Calendar.Acl.insert({ role: "reader", scope: { type: "user", value: m } }, C.id); C.mail = m; wr("c_" + k, C); }
+    return { ok: 1, moi: moi };
+  }
+  if (!C.id) return { er: "arelier" };
+  if (d.a == "coupe") { try { Calendar.Calendars.remove(C.id); } catch (x) { } wr("c_" + k, {}); wr("x_" + k, {}); return { ok: 1 }; }
+  if (d.a == "envoie") {
+    var X = rd("x_" + k), V = {}, reste = 0, chg = 0, plein = function () { return Date.now() - T0 > 25000; };
+    try {
+      (d.ev || []).slice(0, 1500).forEach(function (v) {
+        if (!v || !v.i || !/^\d{4}-\d\d-\d\d/.test(v.a || "")) return; V[v.i] = 1; if (X[v.i] && X[v.i].split("|")[0] == v.h) return; if (plein()) { reste++; return; }
+        var id = eid(k, v.i), z = function (t) { return v.j ? { date: t.slice(0, 10) } : { dateTime: t + ":00", timeZone: "Europe/Paris" }; };
+        var R = { id: id, status: "confirmed", summary: String(v.t || "").slice(0, 200), location: String(v.l || "").slice(0, 300), description: String(v.d || "").slice(0, 600), start: z(v.a), end: z(v.b) }; if (v.c) R.colorId = String(v.c);
+        if (X[v.i]) Calendar.Events.update(R, C.id, id); else try { Calendar.Events.insert(R, C.id); } catch (x) { Calendar.Events.update(R, C.id, id); }
+        X[v.i] = v.h + "|" + v.b.slice(0, 10); chg++;
+      });
+      Object.keys(X).forEach(function (i) {
+        if (V[i]) return; if (X[i].split("|")[1] < d.de) { delete X[i]; return; } if (plein()) { reste++; return; }
+        try { Calendar.Events.remove(C.id, eid(k, i)); } catch (x) { if (!/not found|deleted|410|404/i.test(String(x))) throw x; } delete X[i]; chg++;
+      });
+    } finally { wr("x_" + k, X); }
+    if (!reste) P.setProperty("h_" + k, String(d.h || "")); return { ok: 1, reste: reste, chg: chg };
+  }
+  /* heures occupees de l'agenda du praticien : seulement debut et fin, jamais le titre */
+  if (d.a == "occupe") {
+    var B = [], ko = 0, i; for (i = 0; i < 3 && !ko; i++) {
+      var q = Calendar.Freebusy.query({ timeMin: new Date(Date.now() + (i * 60 - 1) * 864e5).toISOString(), timeMax: new Date(Date.now() + (i * 60 + 59) * 864e5).toISOString(), timeZone: "Europe/Paris", items: [{ id: C.mail }] }), c = (q.calendars || {})[C.mail] || {};
+      if (c.errors && c.errors.length) ko = 1; else (c.busy || []).forEach(function (b) { var f = function (t) { return Utilities.formatDate(new Date(t), "Europe/Paris", "yyyy-MM-dd'T'HH:mm"); }, z = [f(b.start), f(b.end)]; if (!B.some(function (y) { return y[0] == z[0] && y[1] == z[1]; })) B.push(z); });
+    }
+    return { ok: 1, ko: ko, B: B, h: P.getProperty("h_" + k) || "" };
+  }
+}
