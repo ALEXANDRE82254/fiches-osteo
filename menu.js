@@ -3,7 +3,7 @@
 (function(){
 "use strict";
 const T=document.getElementById("tools");if(!T)return;
-const NEWS=[["361","Jour et heure modifiables directement sur chaque rendez-vous et chaque étape de tournée. Chaque rendez-vous peut être au cabinet, à domicile ou en écurie, avec sa couleur et le temps de route. Météo des journées bloquées : aussi à l’étranger (Sardaigne…) ou à une adresse précise. Agenda : glisse une personne en attente sur le planning ou dans une tournée, création de fiche en haut des listes d’attente, et météo sur les journées bloquées."]];
+const NEWS=[["362","Jour et heure modifiables directement sur chaque rendez-vous et chaque étape de tournée. Chaque rendez-vous peut être au cabinet, à domicile ou en écurie, avec sa couleur et le temps de route. Météo des journées bloquées : aussi à l’étranger (Sardaigne…) ou à une adresse précise. Agenda : glisse une personne en attente sur le planning ou dans une tournée, création de fiche en haut des listes d’attente, et météo sur les journées bloquées."]];
 /* [clé, icône, titre, détail, action directe] ; sans action : ouvre une page */
 const M=[["G","Moi et mon cabinet"],
  ["profil","👤","Mon profil","Coordonnées, photo, signature, IBAN, mot de passe",()=>{const w=document.createElement("div"),b=document.createElement("button");w.className="prov";w.style.display="none";b.dataset.predit=prCur().id;w.append(b);document.body.append(w);b.click();w.remove()}],
@@ -64,5 +64,5 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
  if(t.hasAttribute("data-mnb")){show("");return}
  if(t.hasAttribute("data-mnteam")){const c=$i("prset");c&&c.click();return}
  const m=M.find(z=>z[0]==t.dataset.mn);if(!m)return;if(m[4])m[4]();else show(m[0])});
-window.__menu=show;dot();
+window.__menu=show;window.__menuM=M;dot();
 })();
