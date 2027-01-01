@@ -1,5 +1,9 @@
 /* Textes d'origine du site de rendez-vous (modifiables dans Réglages, Rendez-vous en ligne). Repris des sites du cabinet. */
 window.RDV_TXT={
+/* message « téléphonez-nous », en haut du site et au-dessus des dates */
+plt:"Un horaire particulier ? Appelez-nous !",
+pls:"Les créneaux proposés en ligne sont choisis automatiquement : ce ne sont pas toutes nos places libres. Pour un jour ou une heure précise, téléphonez directement au cabinet, comme avant. Nous nous adaptons à vous.",
+plc:"Ces créneaux ne sont pas toutes nos places libres. Si aucun ne vous convient, téléphonez au cabinet : nous chercherons une autre solution avec vous.",
 cva:"Ostéopathe D.O. de l’école d’ostéopathie de Genève (2002)\nMasseur-kinésithérapeute D.E. (1995)\nPraticien diplômé en médecine traditionnelle chinoise (I.T.T.S., 2021)\nÉtiopathe animalier (2006)\nPraticien certifié à la méthode C.O.R.P.S.",
 cvq:"Ostéopathe D.O. de l’école d’ostéopathie de Genève (2002)\nMasseur-kinésithérapeute\nPraticien diplômé en médecine traditionnelle chinoise (I.T.T.S., 2021)\nÉtiopathe animalier (2006)\nPraticien certifié à la méthode C.O.R.P.S.",
 cvp:"Ostéopathe D.O., diplômé de l’école d’ostéopathie de Genève, anciennement école d’étiopathie (2002)\nMasseur-kinésithérapeute D.E., diplômé de l’école de masso-kinésithérapie de Toulouse (1995)\nÉtiopathe animalier (2006)\nFormé en médecine traditionnelle chinoise (I.T.T.S., 2022)\nPraticien certifié à la méthode C.O.R.P.S.",
