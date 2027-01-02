@@ -71,7 +71,7 @@ var ST={at:0,er:"",done:0,tot:0},sayT=0;try{ST.at=+localStorage.getItem("gd_at")
 function tell(){try{window.__part&&window.__part.changed()}catch(e){}}
 window.__gdst=function(){return{on:lsg("gd_on")=="1",need:lsg("gd_on")=="1"&&needAuth,busy:busy,at:ST.at,er:ST.er,done:ST.done,tot:ST.tot,pl:ST.pl||0}};
 /* l'essentiel d'abord : réglages et praticiens, puis fiches et rendez-vous, puis anciens patients, bilans et photos */
-var RK={prats:0,reglage:0,cabcfg:0,tarifs:0,settings:0,appareil:0,humans:1,peds:1,dogs:1,horses:1,cab:1,cabct:1,kine:2,kineb:3,photos:4,journal:4};
+var RK={prats:0,reglage:0,cabcfg:0,tarifs:0,settings:0,appareil:0,humans:1,peds:1,dogs:1,horses:1,cab:1,cabct:1,kine:2,kineb:3,photos:4,kmp:4,kmcp:4,journal:4};
 function rk(n){var c=n.split("__")[0];return c in RK?RK[c]:1}
 function step(){ST.done++;if(Date.now()-sayT>800){sayT=Date.now();set("Synchronisation… "+ST.done+" / "+ST.tot);tell()}}
 var SKIP={};

@@ -3,7 +3,7 @@
 (function(){
 "use strict";
 const T=document.getElementById("tools");if(!T)return;
-const NEWS=[["377","Jour et heure modifiables directement sur chaque rendez-vous et chaque étape de tournée. Chaque rendez-vous peut être au cabinet, à domicile ou en écurie, avec sa couleur et le temps de route. Météo des journées bloquées : aussi à l’étranger (Sardaigne…) ou à une adresse précise. Agenda : glisse une personne en attente sur le planning ou dans une tournée, création de fiche en haut des listes d’attente, et météo sur les journées bloquées."]];
+const NEWS=[["378","Jour et heure modifiables directement sur chaque rendez-vous et chaque étape de tournée. Chaque rendez-vous peut être au cabinet, à domicile ou en écurie, avec sa couleur et le temps de route. Météo des journées bloquées : aussi à l’étranger (Sardaigne…) ou à une adresse précise. Agenda : glisse une personne en attente sur le planning ou dans une tournée, création de fiche en haut des listes d’attente, et météo sur les journées bloquées."]];
 /* [clé, icône, titre, détail, action directe] ; sans action : ouvre une page */
 const M=[["G","Moi et mon cabinet"],
  ["profil","👤","Mon profil","Coordonnées, photo, signature, IBAN, mot de passe",()=>{const w=document.createElement("div"),b=document.createElement("button");w.className="prov";w.style.display="none";b.dataset.predit=prCur().id;w.append(b);document.body.append(w);b.click();w.remove()}],
@@ -16,6 +16,7 @@ const M=[["G","Moi et mon cabinet"],
  ["gcal","📅","Google Agenda","Voir mes rendez-vous dans mon agenda Google, être prévenu si j’ai déjà quelque chose"],
  ["cabinet","🏥","Mon cabinet","Équipe, horaires du planning, zone de travail"],
  ["tarifs","💶","Mes tarifs","Humains, enfants, chiens, chevaux",()=>{const b=document.createElement("button");b.dataset.tarifs="";b.hidden=true;document.body.append(b);b.click();b.remove()}],
+ ["km","🚗","Mes kilomètres et ma voiture","Forfait ou frais réels, factures en photo, évaluation de l’année",()=>{const c=document.getElementById("toolsx");c&&c.click();const b=document.querySelector('#finnav [data-fin="km"]');b&&b.click()}],
  ["abo","💳","Mon abonnement et mes factures","Bientôt : quand l’appli sera proposée à d’autres praticiens"],
  ["G","Mes données"],
  ["kine","📁","Mon ancien logiciel","Kiné 4000, Vega, Topaze, Doctolib, Excel… : récupérer mes patients et leurs bilans"],

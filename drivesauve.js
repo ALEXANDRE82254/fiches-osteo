@@ -3,7 +3,7 @@
    Copie possible vers une deuxième adresse Google (à la demande). Retour en arrière fiche par fiche. Aucune donnée de patient dans ce fichier : il est public. */
 (function(){
 "use strict";
-const API="https://www.googleapis.com/drive/v3",UP="https://www.googleapis.com/upload/drive/v3",BIG=/^(photos|kine|kineb)$/,HR=36e5,DAY=864e5,DIR="Sauvegardes",DIR2="Double sécurité Fiches ostéopathie";
+const API="https://www.googleapis.com/drive/v3",UP="https://www.googleapis.com/upload/drive/v3",BIG=/^(photos|kine|kineb|kmp|kmcp)$/,HR=36e5,DAY=864e5,DIR="Sauvegardes",DIR2="Double sécurité Fiches ostéopathie";
 const g=k=>{try{return localStorage.getItem(k)||""}catch(e){return""}},s=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}},$i=i=>document.getElementById(i);
 const esc2=x=>String(x==null?"":x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const p2=n=>String(n).padStart(2,"0"),lab=t=>{const d=new Date(+t);return p2(d.getDate())+"/"+p2(d.getMonth()+1)+"/"+d.getFullYear()+" à "+p2(d.getHours())+" h "+p2(d.getMinutes())},stamp=()=>{const d=new Date();return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())+" "+p2(d.getHours())+"h"+p2(d.getMinutes())};
