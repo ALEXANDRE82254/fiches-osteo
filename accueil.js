@@ -7,7 +7,7 @@ const HOME=[["patients","Patients","v"],["chiens","Chiens et chats",'[data-top="
 const SUB={patients:["Patients",[["adulte","Ostéo humaine",'[data-top="humain"]','[data-hsub="adulte"]'],["enfant","Pédiatrique",'[data-top="humain"]','[data-hsub="ped"]']]],
  chevaux:["Chevaux",[["chevaux","Chevaux",'[data-top="cheval"]','[data-sub="horse"]'],["clients","Clients",'[data-top="cheval"]','[data-sub="client"]'],["ecuries","Écuries",'[data-top="cheval"]','[data-sub="ecurie"]']]],
  agenda:["Agenda",[["cabinet","Planning du cabinet",'#finnav [data-fin="agenda"]'],["tournees","Tournées chevaux",'#finnav [data-fin="agenda"]'],["gustave","Gustave ↗",""]]],
- compta:["Comptabilité",[["impayes","Impayés",'#finnav [data-fin="pay"]'],["recettes","Recettes",'#finnav [data-fin="rec"]'],["math","MATH®",'#finnav [data-fin="math"]']]]};
+ compta:["Comptabilité",[["impayes","Impayés",'#finnav [data-fin="pay"]'],["recettes","Recettes",'#finnav [data-fin="rec"]'],["math","MATH®",'#finnav [data-fin="math"]'],["km","Kilomètres",'#finnav [data-fin="km"]']]]};
 const css=document.createElement("style");css.textContent=`
 #top,#finnav{display:none!important}
 #hb{height:86px;box-sizing:border-box;display:flex;align-items:center;gap:6px 14px;padding:6px 16px;color:#fff;background:linear-gradient(180deg,#3a6dbb,#234a8a)}
