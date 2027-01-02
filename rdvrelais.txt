@@ -14,6 +14,7 @@ function wr(k, o) {
   m[k + "#"] = String(n); P.setProperties(m); for (i = n; i < a; i++) P.deleteProperty(k + "#" + i);
 }
 function dem() { var A = P.getProperties(), o = []; Object.keys(A).forEach(function (k) { if (k.slice(0, 2) == "q_") try { o.push(JSON.parse(A[k])); } catch (e) { } }); return o; }
+function offres() { var A = P.getProperties(), o = []; Object.keys(A).forEach(function (k) { if (k.slice(0, 2) == "o_") try { o.push(JSON.parse(A[k])); } catch (e) { } }); return o; }
 function cle(p, d, h) { return "g_" + p + "_" + d + "_" + h; }
 /* places montrees dans une journee (meme regle que dans l'appli) */
 var choix = function (L, n, m, am) {
@@ -53,9 +54,16 @@ function patient(d) {
     }
     return { ok: 1, st: q.st, d: q.d, h: q.h };
   }
+  if (a == "place" || a == "prend" || a == "passe") {
+    var f; if (/^[\w-]{16,40}$/.test(d.id || "")) try { f = JSON.parse(P.getProperty("o_" + d.id)); } catch (x) { } if (!f) return { er: "fini", tel: E && E.tel };
+    var pris = f.d + " " + f.h <= now() || offres().some(function (z) { return z.id != f.id && z.st == "y" && z.pr == f.pr && z.d == f.d && z.h == f.h; }) || dem().some(function (z) { return z.st == "a" && z.pr == f.pr && z.d == f.d && z.h == f.h; });
+    if (f.st == "p" && a == "prend" && !pris) { f.st = "y"; P.setProperty("o_" + f.id, JSON.stringify(f)); var fd = jourFr(f.d) + " a " + f.h.replace(":", "h") + (nomP(E, f.pr) ? ", avec " + nomP(E, f.pr) : ""); avis(E, "Un patient voudrait avancer son rendez-vous au " + fd + ".\nSon nom est dans l'appli : il reste a valider.", "PLACE PLUS TOT DEMANDEE : " + fd, f); }
+    if (f.st == "p" && a == "passe") { f.st = "n"; P.setProperty("o_" + f.id, JSON.stringify(f)); }
+    return { ok: 1, st: f.st, pris: pris ? 1 : 0, d: f.d, h: f.h, p: nomP(E, f.pr), tel: E && E.tel };
+  }
   if (!E || !E.on || Date.now() - E.t > 3 * 864e5) return { er: "ferme", tel: E && E.tel, n: E && E.n };
   if (a == "photos") return { ok: 1, p: rd("photos") || [] };
-  if (a == "etat") { var o = {};["n", "adr", "adr2", "tel", "geo", "acc", "acc2", "inf", "rp", "chv", "hm", "ha", "jm", "cons", "la", "pr", "k", "sms", "nph", "reg", "cn", "tf", "tfx", "rmb", "cod"].forEach(function (z) { o[z] = E[z]; }); o.s = libres(E).V; o.j = now(); return o; }
+  if (a == "etat") { var o = {};["n", "adr", "adr2", "tel", "geo", "acc", "acc2", "inf", "rp", "chv", "hm", "ha", "jm", "cons", "la", "pr", "k", "sms", "nph", "reg", "cn", "tf", "tfx", "rmb", "cod"].forEach(function (z) { o[z] = E[z]; }); o.s = libres(E).V; o.j = now(); o.em = 1; return o; }
   if (a == "garde") {
     lache(d.g); var l = libres(E), D = (l.S[d.pr] || {})[d.d] || []; if (D.indexOf(d.h) < 0) return { er: "pris" }; if (l.nb >= 24) return { er: "occupe" };
     var g = Utilities.getUuid(), c = cle(d.pr, d.d, d.h); C.put(c, g, J15); C.put("t_" + g, c, J15 + 60); return { ok: 1, g: g };
@@ -120,8 +128,19 @@ function admin(d) {
   if (d.a == "pub") {
     var E = d.etat; if (!E || typeof E != "object") return { er: "illisible" }; var O = rd("etat"); if (O && (+E.v || 0) < (+O.v || 0)) { /* appli pas encore a jour : seulement le planning, jamais photos ni diplomes */ O.s = E.s; O.fs = E.fs; O.on = E.on; E = O; } E.t = Date.now(); P.setProperty("pt", String(E.t)); if (d.cle !== undefined) { if (d.cle) P.setProperty("sms", d.cle); else P.deleteProperty("sms"); } if (!P.getProperty("sms")) E.sms = 0;
     if (d.photos) wr("photos", d.photos); E.nph = (rd("photos") || []).length; wr("etat", E);
-    dem().forEach(function (q) { if (Date.now() - q.m > (q.st == "w" ? 60 : 30) * 864e5 && q.d < now().slice(0, 10)) P.deleteProperty("q_" + q.id); }); return { ok: 1, sms: E.sms, pt: E.t, q: dem() };
+    dem().forEach(function (q) { if (Date.now() - q.m > (q.st == "w" ? 60 : 30) * 864e5 && q.d < now().slice(0, 10)) P.deleteProperty("q_" + q.id); }); offres().forEach(function (f) { if (f.d < now().slice(0, 10)) P.deleteProperty("o_" + f.id); }); return { ok: 1, sms: E.sms, pt: E.t, q: dem(), of: offres() };
   }
-  if (d.a == "liste") return { ok: 1, pt: +P.getProperty("pt") || 0, q: dem() };
+  if (d.a == "liste") return { ok: 1, pt: +P.getProperty("pt") || 0, q: dem(), of: offres() };
+  /* e-mail gratuit a un patient (place liberee, changement d'heure) : jamais deux fois le meme */
+  if (d.a == "mel") {
+    if (!/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[a-zA-Z]{2,}$/.test(d.to || "") || String(d.to).length > 120 || !d.t) return { er: "illisible" };
+    var M = {}, kx = sha(String(d.key)).slice(0, 16); try { M = JSON.parse(P.getProperty("mk")) || {}; } catch (x) { } if (M[kx]) return { ok: 1, deja: 1 };
+    if (MailApp.getRemainingDailyQuota() < 10) return { er: "quota" };
+    var Em = rd("etat"), op = { name: String((Em && Em.n) || "Cabinet").slice(0, 80) }; if (Em && Em.mail) op.replyTo = Em.mail;
+    if (d.of && /^[\w-]{16,40}$/.test(d.of.id || "")) P.setProperty("o_" + d.of.id, JSON.stringify({ id: d.of.id, pr: d.of.pr, d: d.of.d, h: d.of.h, st: "p", c: Date.now() }));
+    MailApp.sendEmail(d.to, String(d.sj).slice(0, 150), String(d.t).slice(0, 3000), op);
+    M[kx] = Date.now(); var ks = Object.keys(M).sort(function (x, y) { return M[y] - M[x]; }).slice(200); ks.forEach(function (z) { delete M[z]; }); P.setProperty("mk", JSON.stringify(M)); return { ok: 1 };
+  }
+  if (d.a == "offin") { if (/^[\w-]{16,40}$/.test(d.id || "")) P.deleteProperty("o_" + d.id); return { ok: 1 }; }
   if (d.a == "fait") { var q; try { q = JSON.parse(P.getProperty("q_" + d.id)); } catch (x) { } if (!q) return { er: "inconnu" }; if (d.st == "o" && q.st != "a") return { er: q.st == "x" || q.st == "v" ? "annule" : "deja" }; if (/^[onv]$/.test(d.st)) { q.st = d.st; q.m = Date.now(); if (d.st == "v" || d.st == "n") q.e = ""; P.setProperty("q_" + q.id, JSON.stringify(q)); } return { ok: 1 }; }
 }
