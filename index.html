@@ -1168,7 +1168,7 @@ const agHh=m=>agHm(m).replace(/^0/,"").replace(":","h"),agRt=r=>"🚗 "+agDur(r.
 function agTL(C){return(window.__gcal?window.__gcal.tour(C):"")+agTL0(C)}
 function agTL0(C){const R=C.rows.filter(r=>r.arr!=null);
  const f1=R.find(r=>!r.pause),dep=f1?f1.arr-(f1.leg||0):null,ret=(C.fin!=null&&f1)?C.fin+(C.back||0):null;
- const hint=f1?'<div class="aghome"><span>🏠 Départ<b data-agdep>'+agHh(dep)+'</b></span><span>🏠 Retour<b data-agret>'+agHh(ret)+'</b></span></div>':"";
+ const hint=f1?'<div class="aghome"><span>🏠 Départ<b data-agdep>'+agHh(dep)+'</b></span><span>🏠 Retour<b data-agret>'+agHh(ret)+'</b></span>'+(window.__km&&__km.jour(C)?'<span>🚗 Journée<b data-agkm>'+__km.jour(C)+'</b></span>':'')+'</div>':"";
  let a0=480,a1=1200;R.forEach(r=>{const st=r.arr-(r.leg||0);if(st<a0)a0=Math.floor(st/60)*60;if(r.end>a1)a1=Math.ceil(r.end/60)*60});if(ret!=null&&ret>a1)a1=Math.ceil(ret/60)*60;const sc=1.15,H=(a1-a0)*sc;
  let h='<div style="position:relative;height:'+H+'px;margin:8px 0 8px 46px;border-left:2px solid var(--bd,#bbb);background:repeating-linear-gradient(to bottom,transparent 0,transparent '+(60*sc-1)+'px,var(--bd,#ccc) '+(60*sc-1)+'px,var(--bd,#ccc) '+(60*sc)+'px)">';
  for(let m=a0;m<=a1;m+=60)h+='<div class="sm2" style="position:absolute;left:-46px;top:'+((m-a0)*sc-7)+'px;width:40px;text-align:right">'+agP(m/60)+'h</div>';
